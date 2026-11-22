@@ -1028,6 +1028,8 @@
   "endbound_ember.configuration.durabilityHudEnabled": "Durability HUD",
   "endbound_ember.configuration.durabilityHudXOffset": "Durability HUD Horizontal Offset",
   "endbound_ember.configuration.durabilityHudYOffset": "Durability HUD Vertical Offset",
+  "endbound_ember.configuration.highResolutionFlameParticles": "High-Resolution Flame Textures (Particles & Torch)",
+  "endbound_ember.configuration.highResolutionFlameParticles.tooltip": "Use 64×64 textures for flame particles and the accelerator torch; disable to use the 16×16 textures.",
   "key.endbound_ember.zoom": "Zoom",
   "biome.endbound_ember.time_turbulence": "Time Turbulence",
   "endbound_ember.configuration.zoomEnabled": "Zoom",

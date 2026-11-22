@@ -8,31 +8,31 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:dawn_chestplate",
       "title": "Dawn Armor",
-      "text": "§lCrafting: §r Smithing Table: Dawn Template + matching iron armor + Iron Ingot. Each of the four pieces is forged separately. Dawn Templates can be found in loot chests.$(br2)§lStats: §r Armor 3 / 10 / 8 / 4 (helmet / chestplate / leggings / boots), toughness 6.25, knockback resistance 0.25, durability 2500, fire resistant.$(br2)§lBuilt-in enchantments: §r Protection III, Fire Protection III, Projectile Protection III, Blast Protection III, Durability Boost II."
+      "text": "§lCrafting: §r Smithing Table: Dawn Template + matching netherite armor + Dawn Amulet (retained in the addition slot; not consumed). Each of the four pieces is forged separately. Dawn Templates can be found in loot chests.$(br2)§lStats: §r Armor 3 / 10 / 8 / 4 (helmet / chestplate / leggings / boots), toughness 6.25, knockback resistance 0.25, durability 2500, fire resistant.$(br2)§lBuilt-in enchantments: §r Protection III, Fire Protection III, Projectile Protection III, Blast Protection III, Durability Boost II."
     },
     {
       "type": "patchouli:smithing",
       "recipe": "endbound_ember:dawn_helmet",
       "title": "Dawn Helmet",
-      "text": "Requires: Dawn Template + Iron Helmet + Iron Ingot. Armor 3."
+      "text": "Requires: Dawn Template + Netherite Helmet + Dawn Amulet (retained in the addition slot; not consumed). Armor 3."
     },
     {
       "type": "patchouli:smithing",
       "recipe": "endbound_ember:dawn_chestplate",
       "title": "Dawn Chestplate",
-      "text": "Requires: Dawn Template + Iron Chestplate + Iron Ingot. Armor 10."
+      "text": "Requires: Dawn Template + Netherite Chestplate + Dawn Amulet (retained in the addition slot; not consumed). Armor 10."
     },
     {
       "type": "patchouli:smithing",
       "recipe": "endbound_ember:dawn_leggings",
       "title": "Dawn Leggings",
-      "text": "Requires: Dawn Template + Iron Leggings + Iron Ingot. Armor 8."
+      "text": "Requires: Dawn Template + Netherite Leggings + Dawn Amulet (retained in the addition slot; not consumed). Armor 8."
     },
     {
       "type": "patchouli:smithing",
       "recipe": "endbound_ember:dawn_boots",
       "title": "Dawn Boots",
-      "text": "Requires: Dawn Template + Iron Boots + Iron Ingot. Armor 4."
+      "text": "Requires: Dawn Template + Netherite Boots + Dawn Amulet (retained in the addition slot; not consumed). Armor 4."
     }
   ]
 }

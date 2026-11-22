@@ -284,6 +284,11 @@ public class Config {
             .comment("耐久 HUD 相对屏幕垂直中心的垂直偏移，正数向下，单位为 GUI 像素。")
             .defineInRange("durabilityHudYOffset", -30, -2000, 2000);
 
+    /** 火焰粒子分辨率：开启后使用 64×64 贴图，关闭使用 16×16 贴图。 */
+    public static final ModConfigSpec.BooleanValue HIGH_RESOLUTION_FLAME_PARTICLES = CLIENT_BUILDER
+            .comment("使用 64×64 的火焰粒子贴图；关闭时使用 16×16 原版风格贴图。")
+            .define("highResolutionFlameParticles", false);
+
     static final ModConfigSpec SPEC = BUILDER.build();
     static final ModConfigSpec SERVER_SPEC = SERVER_BUILDER.build();
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();

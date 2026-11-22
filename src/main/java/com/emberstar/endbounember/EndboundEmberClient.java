@@ -1,6 +1,8 @@
 package com.emberstar.endbounember;
 
+import com.emberstar.endbounember.client.AcceleratorTorchModelHandler;
 import com.emberstar.endbounember.client.BossMusicConfigScreen;
+import com.emberstar.endbounember.client.FlameParticleProvider;
 import com.emberstar.endbounember.client.HaloLayers;
 import com.emberstar.endbounember.client.TimeHaloLayers;
 import com.emberstar.endbounember.client.TimeTurbulenceSkyEffects;
@@ -40,8 +42,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraft.client.particle.FlameParticle;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = EndboundEmber.MODID, dist = Dist.CLIENT)
@@ -55,13 +57,38 @@ public class EndboundEmberClient {
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (minecraft, parent) -> new ConfigurationScreen(container, parent,
                         (screen, type, config, title) -> new BossMusicConfigScreen(screen, type, config, title)));
+        container.getEventBus().addListener(AcceleratorTorchModelHandler::onModifyBakingResult);
     }
 
     @SubscribeEvent
     static void registerParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(EndboundEmber.ACCELERATOR_FLAME.get(), FlameParticle.Provider::new);
-        event.registerSpriteSet(EndboundEmber.FLAME_OF_THE_TORCH_0.get(), FlameParticle.Provider::new);
-        event.registerSpriteSet(EndboundEmber.FLAME_OF_THE_TORCH_1.get(), FlameParticle.Provider::new);
+        registerFlameParticle(event, EndboundEmber.ACCELERATOR_FLAME.get(), "accelerator_flame_64");
+        registerFlameParticle(event, EndboundEmber.FLAME_OF_THE_TORCH_0.get(), "flame_of_the_torch_0_64");
+        registerFlameParticle(event, EndboundEmber.FLAME_OF_THE_TORCH_1.get(), "flame_of_the_torch_1_64");
+    }
+
+    /** 注册火焰粒子：低分辨率贴图由粒子 JSON 决定，高分辨率贴图按资源路径切换。 */
+    private static void registerFlameParticle(RegisterParticleProvidersEvent event,
+            net.minecraft.core.particles.SimpleParticleType type, String highResolutionTexture) {
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, highResolutionTexture);
+        event.registerSpriteSet(type, sprites -> new FlameParticleProvider(sprites, texture));
+    }
+
+    private static boolean endboundEmber$highResolutionTextures;
+
+    /** 高清贴图开关变化时重建区块，让已放下的加速火把立即换贴图。 */
+    @SubscribeEvent
+    static void refreshChunksOnTextureToggle(ClientTickEvent.Post event) {
+        boolean enabled = Config.HIGH_RESOLUTION_FLAME_PARTICLES.get();
+        if (enabled == endboundEmber$highResolutionTextures) {
+            return;
+        }
+        endboundEmber$highResolutionTextures = enabled;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            // 方块贴图烘焙进区块网格，需要重建一次才会使用新的精灵。
+            minecraft.levelRenderer.allChanged();
+        }
     }
 
     /** 一次生成一个环；直接校正提供器生成的粒子，避免随机初速与寿命留下内圈。 */

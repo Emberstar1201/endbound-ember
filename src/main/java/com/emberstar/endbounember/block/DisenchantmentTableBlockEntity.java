@@ -136,7 +136,10 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
             EnchantmentHelper.setEnchantments(output, enchantments);
             EnchantmentHelper.setEnchantments(target, ItemEnchantments.EMPTY);
         }
-        inventory.setItem(2, output);
+        ItemStack outputForInventory = output.copy();
+        if (!player.getInventory().add(outputForInventory)) {
+            player.drop(outputForInventory, false);
+        }
         inventory.getItem(1).shrink(1);
         if (Config.DISENCHANTMENT_RESETS_REPAIR_COST.get()) target.set(DataComponents.REPAIR_COST, 0);
         if (!player.getAbilities().instabuild && Config.DISENCHANTMENT_REQUIRES_EXPERIENCE.get()) {

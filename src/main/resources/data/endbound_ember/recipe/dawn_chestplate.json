@@ -4,10 +4,10 @@
     "item": "endbound_ember:dawn_template"
   },
   "base": {
-    "item": "minecraft:iron_chestplate"
+    "item": "minecraft:netherite_chestplate"
   },
   "addition": {
-    "item": "minecraft:iron_ingot"
+    "item": "endbound_ember:dawn_amulet"
   },
   "result": {
     "id": "endbound_ember:dawn_chestplate",

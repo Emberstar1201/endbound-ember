@@ -31,7 +31,8 @@
     "VillageSiegeZombieMixin",
     "WitherBossDawnArrowMixin",
     "GoetyApostleFlightMixin",
-    "AnvilMechanicsMixin"
+    "AnvilMechanicsMixin",
+    "SmithingMenuDawnAmuletMixin"
   ],
   "client": [
     "AdvancementToastMixin",

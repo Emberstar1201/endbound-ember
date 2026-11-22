@@ -4,10 +4,10 @@
     "item": "endbound_ember:dawn_template"
   },
   "base": {
-    "item": "minecraft:iron_boots"
+    "item": "minecraft:netherite_boots"
   },
   "addition": {
-    "item": "minecraft:iron_ingot"
+    "item": "endbound_ember:dawn_amulet"
   },
   "result": {
     "id": "endbound_ember:dawn_boots",

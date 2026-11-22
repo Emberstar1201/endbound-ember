@@ -1112,5 +1112,7 @@
   "endbound_ember.configuration.autoReplaceEnabled": "損壞物品自動替換",
   "endbound_ember.configuration.durabilityHudEnabled": "耐久顯示",
   "endbound_ember.configuration.durabilityHudXOffset": "耐久顯示水平偏移",
-  "endbound_ember.configuration.durabilityHudYOffset": "耐久顯示垂直偏移"
+  "endbound_ember.configuration.durabilityHudYOffset": "耐久顯示垂直偏移",
+  "endbound_ember.configuration.highResolutionFlameParticles": "高清火焰貼圖（粒子與加速火把）",
+  "endbound_ember.configuration.highResolutionFlameParticles.tooltip": "開啟後火焰粒子與加速火把使用 64×64 貼圖，更細膩；關閉則使用 16×16 貼圖。"
 }
