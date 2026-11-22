@@ -1,48 +1,12 @@
 {
   "required": true,
   "package": "com.emberstar.endbounember.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "EnderDragonExperienceMixin",
-    "EnchantmentCompatibilityMixin",
-    "EnchantmentMenuMixin",
-    "DisplayInfoAccessor",
     "ItemStackMaxDamageMixin",
-    "ItemStackAutoReplaceMixin",
-    "LivingEntityInventoryTotemMixin",
-    "ItemEntityCactusDamageMixin",
-    "ItemStackMadeInChinaMixin",
-    "LevelTimeStopBlockEntityMixin",
-    "MinecraftServerAccessor",
-    "MobEffectInstanceDurationMixin",
-    "MobPeacefulAttackMixin",
-    "MonsterPeacefulMixin",
-    "PlayerListDimensionMixin",
-    "RangedAttributeAccessor",
-    "ServerLevelTimeStopMixin",
-    "ServerPlayerTeleportMixin",
-    "SwordBlockingMixin",
-    "TeleportCommandFeedbackMixin",
-    "VillagerRestockMixin",
-    "VillagerProfessionResetMixin",
-    "VillagerPermanentDiscountMixin",
-    "RaidVictoryMixin",
-    "FoolVillagerTradesMixin",
-    "VillageSiegeZombieMixin",
-    "AnvilMechanicsMixin"
-  ],
-  "client": [
-    "AdvancementToastMixin",
-    "AdvancementWidgetGarbledTitleMixin",
-    "ClientLevelTimeStopMixin",
-    "ParticleEngineTimeStopMixin",
-    "SwordBlockingMovementMixin",
-    "SwordBlockingRenderMixin"
+    "KineticWeaponDamageMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "overwrites": {
-    "requireAnnotations": true
   }
 }

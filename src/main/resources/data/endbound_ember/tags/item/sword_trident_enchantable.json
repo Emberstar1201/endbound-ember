@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "#minecraft:enchantable/sword",
-    "#minecraft:enchantable/trident",
-    "#minecraft:pickaxes"
-  ]
-}

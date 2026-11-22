@@ -1,4 +1,0 @@
-{
-  "parent": "minecraft:block/brown_stained_glass",
-  "render_type": "minecraft:translucent"
-}

@@ -2,6 +2,7 @@ package com.emberstar.endbounember.world;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -10,7 +11,6 @@ import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -19,14 +19,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,9 +37,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * 钢筋铁骨（原「飞轮效应」）：内置能力，默认按键 R（可在按键绑定中修改）。
- * 朝准心方向高速突进，期间免疫伤害并可穿过生物；撞墙会提前停下。
+ * 朝准心方向高速突进，期间免疫伤害并可穿过生物；主动冲刺和动能余速均跟随三维视线，
+ * 撞墙时立即进入收尾并恢复正常移动。
  * 强化点：扫掠命中、动能余速、动能冲击、动能释放。
- * 充能上限 3 层（需完成「绝处逢生」解锁，未解锁时为 1 层），每 5 秒恢复 1 层。
+ * 充能上限 8 层（需完成「绝处逢生」解锁，未解锁时为 3 层），每 12 秒恢复 1 层。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class FlywheelDash {
@@ -46,16 +48,16 @@ public final class FlywheelDash {
     private static final String TAG_CHARGES = "charges";
     private static final String TAG_RECHARGE_START = "rechargeStart";
 
-    /** 冲刺距离（格）。 */
-    private static final double DASH_DISTANCE = 8.0D;
-    /** 创造模式飞行时的冲刺距离（格）。 */
-    private static final double CREATIVE_FLYING_DASH_DISTANCE = 16.0D;
-    /** 完成「绝处逢生」后的充能上限：可连续使用三次。 */
-    private static final int MAX_CHARGES = 3;
-    /** 未完成「绝处逢生」时的充能上限：单次使用。 */
-    private static final int BASE_CHARGES = 1;
-    /** 每 5 秒恢复 1 层充能。 */
-    private static final int CHARGE_RECHARGE_TICKS = 100;
+    /** 陆地冲刺距离（格）。 */
+    private static final double DASH_DISTANCE = 15.0D;
+    /** 空中冲刺距离（格）。 */
+    private static final double AIR_DASH_DISTANCE = 30.0D;
+    /** 完成「绝处逢生」后的充能上限：可连续使用八次。 */
+    private static final int MAX_CHARGES = 8;
+    /** 未完成「绝处逢生」时的充能上限：可连续使用三次。 */
+    private static final int BASE_CHARGES = 3;
+    /** 每 12 秒恢复 1 层充能。 */
+    private static final int CHARGE_RECHARGE_TICKS = 240;
     /** 「绝处逢生」：BOSS 血量占比不高于该值时被冲击终结才算达成。 */
     private static final double EXECUTE_HEALTH_RATIO = 0.10D;
     /** 「绝处逢生」：生命上限达到该值的生物视作 BOSS（覆盖模组 BOSS）。 */
@@ -65,23 +67,21 @@ public final class FlywheelDash {
     private static final double DASH_SPEED = 1.5D;
     /** 最短冲刺时长，保证手感。 */
     private static final int MIN_DASH_TICKS = 4;
-    /** 视线垂直分量上限，避免一路飞上天空。 */
-    private static final double MAX_VERTICAL = 0.5D;
 
     /** 动能余速：冲刺结束后的滑行 tick 数。 */
     private static final int COAST_TICKS = 8;
     /** 动能余速：滑行初始速度相对冲刺速度的比例。 */
     private static final double COAST_SPEED_RATIO = 0.55D;
     /** 冲刺收尾的额外无敌帧。 */
-    private static final int END_INVULNERABLE_TICKS = 20;
+    private static final int END_INVULNERABLE_TICKS = 30;
     /** 空中冲刺结束后的下坠缓冲 tick 数。 */
     private static final int AIR_RELEASE_BUFFER_TICKS = 4;
     /** 空中缓冲与动能余速允许的最大下坠速度。 */
     private static final double MAX_COAST_FALL_SPEED = -0.2D;
 
-    /** 动能冲击：伤害区间（越早命中越高）。 */
-    private static final double IMPACT_MIN_DAMAGE = 2.0D;
-    private static final double IMPACT_MAX_DAMAGE = 4.0D;
+    /** 动能冲击：伤害区间（越早命中越高）。最大 20 点（10 颗心），随命中时机与多目标衰减。 */
+    private static final double IMPACT_MIN_DAMAGE = 10.0D;
+    private static final double IMPACT_MAX_DAMAGE = 20.0D;
     /** 动能冲击：额外击退强度。 */
     private static final double IMPACT_KNOCKBACK = 0.75D;
     /** 动能冲击：短暂减速时长（tick）。 */
@@ -106,7 +106,7 @@ public final class FlywheelDash {
 
     /** 单次冲刺的运行时状态。 */
     private static final class DashState {
-        private final Vec3 direction;
+        private Vec3 direction;
         private final int totalTicks;
         private final boolean wasInvulnerable;
         private final Set<UUID> hitEntities = new HashSet<>();
@@ -130,7 +130,7 @@ public final class FlywheelDash {
 
         int charges = chargeCount(player);
         if (charges <= 0) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     Component.translatable("endbound_ember.flywheel_effect.cooldown_active")
                             .withStyle(ChatFormatting.RED),
                     true);
@@ -141,30 +141,20 @@ public final class FlywheelDash {
         if (charges >= maxCharges(player)) setRechargeStart(player, player.level().getGameTime());
         setChargeCount(player, charges - 1);
 
-        Vec3 direction = dashDirection(player);
-        double dashDistance = player.isCreative() && player.getAbilities().flying
-                ? CREATIVE_FLYING_DASH_DISTANCE
-                : DASH_DISTANCE;
+        Vec3 direction = player.getLookAngle();
+        double dashDistance = player.onGround() ? DASH_DISTANCE : AIR_DASH_DISTANCE;
         int totalTicks = Math.max(MIN_DASH_TICKS,
                 (int) Math.ceil(dashDistance / DASH_SPEED));
 
-        DashState state = new DashState(direction, totalTicks, player.isInvulnerable());
+        // 冲刺途中再次起跳时沿用最初的无敌状态，避免把冲刺自身提供的无敌当成原有状态，
+        // 否则收尾时不会解除无敌，玩家会永久保持无敌并导致怪物无法锁定。
+        DashState previous = DASHING.get(player.getUUID());
+        boolean wasInvulnerable = previous != null ? previous.wasInvulnerable : player.isInvulnerable();
+        DashState state = new DashState(direction, totalTicks, wasInvulnerable);
         DASHING.put(player.getUUID(), state);
 
         applyMotion(player, direction.scale(DASH_SPEED));
-        spawnBurstParticles(player.serverLevel(), player);
-    }
-
-    /**
-     * 计算冲刺方向：水平方向归一为满速，垂直分量单独限制在 ±MAX_VERTICAL，
-     * 避免抬头/低头时实际位移速度不满。
-     */
-    private static Vec3 dashDirection(Player player) {
-        Vec3 look = player.getLookAngle();
-        Vec3 flat = new Vec3(look.x, 0.0D, look.z);
-        Vec3 horizontal = flat.lengthSqr() > 1.0E-4D ? flat.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
-        double y = Mth.clamp(look.y, -MAX_VERTICAL, MAX_VERTICAL);
-        return horizontal.add(0.0D, y, 0.0D);
+        spawnBurstParticles(player.level(), player);
     }
 
     @SubscribeEvent
@@ -205,6 +195,20 @@ public final class FlywheelDash {
             return;
         }
 
+        // 主动冲刺和余速都跟随三维视线，垂直俯仰不再被压成水平移动。
+        state.direction = player.getLookAngle();
+        // 客户端可能已经把位置截在墙边，服务端未必记录到水平碰撞。
+        // 沿冲刺方向检查贴近的方块碰撞形状，受阻时直接交还移动控制。
+        Vec3 horizontalProbe = new Vec3(state.direction.x, 0.0D, state.direction.z).scale(0.08D);
+        if (horizontalProbe.lengthSqr() > 1.0E-8D) {
+            Vec3 allowed = Entity.collideBoundingBox(player, horizontalProbe, player.getBoundingBox(),
+                    player.level(), List.of());
+            if (allowed.distanceToSqr(horizontalProbe) > 1.0E-8D) {
+                beginEnding(player, state, false);
+                return;
+            }
+        }
+
         // 冲刺位移结束，进入动能余速滑行
         if (state.ticksElapsed >= state.totalTicks) {
             updateCoast(player, state);
@@ -213,36 +217,21 @@ public final class FlywheelDash {
 
         state.ticksElapsed++;
 
-        if (isInsideWall(player)) {
-            player.setDeltaMovement(Vec3.ZERO);
-            player.setInvulnerable(false);
-            player.hurt(player.damageSources().generic(), 1.0F);
-            player.setInvulnerable(true);
-            beginEnding(player, state, false);
-            return;
-        }
-
         Vec3 movement = state.direction.scale(DASH_SPEED);
         applyMotion(player, movement);
         damageCollidedEntities(player, state, movement);
-        spawnDashParticles(player.serverLevel(), player, state);
+        spawnDashParticles(player.level(), player, state);
 
         if (state.ticksElapsed % 4 == 0) {
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = player.level();
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS,
-                    0.6F, 1.0F + level.random.nextFloat() * 0.3F);
+                    0.6F, 1.0F + player.getRandom().nextFloat() * 0.3F);
         }
     }
 
     /** 动能余速：冲刺结束后保留一部分速度并逐步衰减，便于衔接跳跃与墙跳。 */
     private static void updateCoast(ServerPlayer player, DashState state) {
-        if (isInsideWall(player)) {
-            player.setDeltaMovement(Vec3.ZERO);
-            beginEnding(player, state, false);
-            return;
-        }
-
         state.coastTicks++;
         if (state.coastTicks > COAST_TICKS) {
             beginEnding(player, state, true);
@@ -251,9 +240,9 @@ public final class FlywheelDash {
 
         double ratio = COAST_SPEED_RATIO * (1.0D - (double) state.coastTicks / COAST_TICKS);
         Vec3 movement = state.direction.scale(DASH_SPEED * ratio);
-        // 向下滑行时限制垂直速度，避免直接砸进地面
+        // 超过下坠速度上限时等比缩放整个速度向量，保持滑行方向。
         if (movement.y < MAX_COAST_FALL_SPEED) {
-            movement = new Vec3(movement.x, MAX_COAST_FALL_SPEED, movement.z);
+            movement = movement.scale(MAX_COAST_FALL_SPEED / movement.y);
         }
         applyMotion(player, movement);
         damageCollidedEntities(player, state, movement);
@@ -269,18 +258,19 @@ public final class FlywheelDash {
         Vec3 end = start.add(movement);
         AABB area = new AABB(start, end).inflate(1.5D);
 
-        for (LivingEntity target : player.serverLevel().getEntitiesOfClass(LivingEntity.class, area,
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area,
                 entity -> entity != player && entity.isAlive() && !state.hitEntities.contains(entity.getUUID()))) {
             if (!sweepsPast(start, end, target)) continue;
 
             float damage = impactDamage(state);
             double healthRatio = target.getHealth() / Math.max(1.0F, target.getMaxHealth());
-            if (target.hurt(player.damageSources().fellOutOfWorld(), damage)) {
+            if (target.hurtServer(player.level(),
+                    player.damageSources().source(DamageTypes.FELL_OUT_OF_WORLD, player), damage)) {
                 // 沿冲刺方向击退并附加短暂减速
                 Vec3 dir = state.direction;
                 target.push(dir.x * IMPACT_KNOCKBACK, 0.28D, dir.z * IMPACT_KNOCKBACK);
                 target.hurtMarked = true;
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,
                         IMPACT_SLOWNESS_TICKS, 1), player);
                 state.hitEntities.add(target.getUUID());
 
@@ -318,7 +308,7 @@ public final class FlywheelDash {
                 ? AIR_RELEASE_BUFFER_TICKS
                 : 0;
         RELEASE_WINDOWS.put(player.getUUID(), RELEASE_WINDOW_TICKS);
-        player.displayClientMessage(
+        player.sendSystemMessage(
                 Component.translatable("endbound_ember.flywheel_effect.release_ready")
                         .withStyle(ChatFormatting.AQUA),
                 true);
@@ -343,7 +333,7 @@ public final class FlywheelDash {
         target.push(look.x * RELEASE_KNOCKBACK, 0.32D, look.z * RELEASE_KNOCKBACK);
         target.hurtMarked = true;
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.CRIT,
                 target.getX(), target.getY() + target.getBbHeight() * 0.6D, target.getZ(),
                 12, 0.4D, 0.4D, 0.4D, 0.2D);
@@ -365,7 +355,7 @@ public final class FlywheelDash {
         DASHING.remove(player.getUUID());
         if (!state.wasInvulnerable) player.setInvulnerable(false);
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                 player.getX(), player.getY() + 0.8D, player.getZ(),
                 10, 0.3D, 0.3D, 0.3D, 0.05D);
@@ -374,25 +364,12 @@ public final class FlywheelDash {
     private static void applyMotion(ServerPlayer player, Vec3 movement) {
         player.setDeltaMovement(movement);
         if (player.isSprinting()) {
-            player.getFoodData().setExhaustion(Math.max(0.0F, player.getFoodData().getExhaustionLevel() - 0.1F));
+            // 26.1 的 FoodData 不再提供消耗度读取接口，直接抵扣同等数值
+            player.getFoodData().addExhaustion(-0.1F);
         }
         player.setInvulnerable(true);
         // 告知客户端位置已被服务端修正，避免被判定为异常移动
         player.hurtMarked = true;
-    }
-
-    /** 脚、身体中心、头部任一位置被阻挡即视为撞墙。 */
-    private static boolean isInsideWall(Player player) {
-        BlockPos[] positions = {
-                player.blockPosition(),
-                BlockPos.containing(player.getX(), player.getY() + 0.9D, player.getZ()),
-                BlockPos.containing(player.getX(), player.getY() + 1.6D, player.getZ())
-        };
-        for (BlockPos pos : positions) {
-            BlockState state = player.level().getBlockState(pos);
-            if (state.blocksMotion()) return true;
-        }
-        return false;
     }
 
     private static void spawnDashParticles(ServerLevel level, ServerPlayer player, DashState state) {
@@ -417,37 +394,36 @@ public final class FlywheelDash {
                 20, 0.5D, 0.5D, 0.5D, 0.1D);
     }
 
-    /** 完成「绝处逢生」后充能上限提升到 3 层，否则保持单层。 */
+    /** 完成「绝处逢生」后充能上限提升到 8 层，否则为 3 层。 */
     private static int maxCharges(ServerPlayer player) {
         return ModAdvancements.hasDone(player, ModAdvancements.LAST_STAND) ? MAX_CHARGES : BASE_CHARGES;
     }
 
     /** 充能层数与计时起点保存在玩家持久化数据中，跨维度与重生都能保留。 */
     private static int chargeCount(ServerPlayer player) {
-        CompoundTag data = player.getPersistentData().getCompound(TAG_ROOT);
+        CompoundTag data = player.getPersistentData().getCompoundOrEmpty(TAG_ROOT);
         int max = maxCharges(player);
-        return data.contains(TAG_CHARGES) ? Mth.clamp(data.getInt(TAG_CHARGES), 0, max) : max;
+        return data.getInt(TAG_CHARGES).map(charges -> Mth.clamp(charges, 0, max)).orElse(max);
     }
 
     private static void setChargeCount(ServerPlayer player, int charges) {
-        CompoundTag data = player.getPersistentData().getCompound(TAG_ROOT);
+        CompoundTag data = player.getPersistentData().getCompoundOrEmpty(TAG_ROOT);
         data.putInt(TAG_CHARGES, Mth.clamp(charges, 0, maxCharges(player)));
         player.getPersistentData().put(TAG_ROOT, data);
     }
 
     private static long rechargeStart(Player player) {
-        CompoundTag data = player.getPersistentData().getCompound(TAG_ROOT);
-        return data.contains(TAG_RECHARGE_START) ? data.getLong(TAG_RECHARGE_START)
-                : player.level().getGameTime();
+        CompoundTag data = player.getPersistentData().getCompoundOrEmpty(TAG_ROOT);
+        return data.getLong(TAG_RECHARGE_START).orElseGet(() -> player.level().getGameTime());
     }
 
     private static void setRechargeStart(Player player, long time) {
-        CompoundTag data = player.getPersistentData().getCompound(TAG_ROOT);
+        CompoundTag data = player.getPersistentData().getCompoundOrEmpty(TAG_ROOT);
         data.putLong(TAG_RECHARGE_START, time);
         player.getPersistentData().put(TAG_ROOT, data);
     }
 
-    /** 每 5 秒恢复 1 层充能，恢复后提示当前层数。 */
+    /** 每 12 秒恢复 1 层充能，恢复后提示当前层数。 */
     private static void tickRecharge(ServerPlayer player) {
         if (!Config.FLYWHEEL_DASH_ENABLED.get()) return;
 
@@ -465,17 +441,17 @@ public final class FlywheelDash {
         setRechargeStart(player, start + (long) gained * CHARGE_RECHARGE_TICKS);
 
         if (after >= max) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     Component.translatable("endbound_ember.flywheel_effect.ready")
                             .withStyle(ChatFormatting.GREEN),
                     true);
         } else {
-            player.displayClientMessage(
-                    Component.translatable("endbound_ember.flywheel_effect.charge", after, MAX_CHARGES)
+            player.sendSystemMessage(
+                    Component.translatable("endbound_ember.flywheel_effect.charge", after, max)
                             .withStyle(ChatFormatting.AQUA),
                     true);
         }
-        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 2.0F);
     }
 

@@ -1,9 +1,0 @@
-{
-  "parent": "minecraft:block/slab_top",
-  "textures": {
-    "bottom": "endbound_ember:block/polished_calcite_bricks",
-    "top": "endbound_ember:block/polished_calcite_bricks",
-    "side": "endbound_ember:block/polished_calcite_bricks",
-    "particle": "endbound_ember:block/polished_calcite_bricks"
-  }
-}

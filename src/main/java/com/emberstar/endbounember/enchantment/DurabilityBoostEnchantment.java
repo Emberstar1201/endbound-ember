@@ -9,8 +9,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.AnvilUpdateEvent;
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class DurabilityBoostEnchantment {
     public static final ResourceKey<Enchantment> DURABILITY_BOOST = ResourceKey.create(Registries.ENCHANTMENT,
-            ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "durability_boost"));
+            Identifier.fromNamespaceAndPath(EndboundEmber.MODID, "durability_boost"));
 
     /** 各等级对基础耐久的提升比例，索引即等级：1 级 +150%、2 级 +200%、3 级 +400%。 */
     private static final double[] BONUS = {0.0D, 1.5D, 2.0D, 4.0D};

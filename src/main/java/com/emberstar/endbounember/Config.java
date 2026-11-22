@@ -1,242 +1,47 @@
 package com.emberstar.endbounember;
 
 import java.util.List;
-import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.TranslatableEnum;
 
+// An example config class. This is not required, but it's a good idea to have one to keep your config organized.
+// Demonstrates how to use Neo's config APIs
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
-    private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
 
-    /** 时光光环时钟的时间来源，配置界面里以按钮形式循环切换 */
-    public enum TimeHaloMode implements TranslatableEnum {
-        /** 系统时：跟随电脑时钟 */
-        REAL,
-        /** 游戏时：跟随世界昼夜 */
-        GAME;
+    public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
+            .comment("Whether to log the dirt block on common setup")
+            .define("logDirtBlock", true);
 
-        @Override
-        public Component getTranslatedName() {
-            return Component.translatable(
-                    "endbound_ember.configuration.timeHaloMode." + name().toLowerCase(Locale.ROOT));
-        }
-    }
+    public static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER
+            .comment("A magic number")
+            .defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
 
-    public static final ModConfigSpec.EnumValue<TimeHaloMode> TIME_HALO_MODE = BUILDER
-            .comment("Clock display time source: REAL (system clock) or GAME (world time).")
-            .defineEnum("timeHaloMode", TimeHaloMode.REAL);
+    public static final ModConfigSpec.ConfigValue<String> MAGIC_NUMBER_INTRODUCTION = BUILDER
+            .comment("What you want the introduction message to be for the magic number")
+            .define("magicNumberIntroduction", "The magic number is... ");
 
-    // 时光光环技能的作用范围（区块半径）：变慢与暂停都以玩家所在区块为中心
-    public static final ModConfigSpec.IntValue TIME_HALO_SKILL_CHUNK_RADIUS = BUILDER
-            .comment("Maximum radius in chunks for the slow and stop skills (1-8).",
-                    "The radius is measured from the wearer. Smaller values reduce server load.")
-            .defineInRange("timeHaloSkillChunkRadius", 3, 1, 8);
+    // a list of strings that are treated as resource locations for items
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_STRINGS = BUILDER
+            .comment("A list of items to log on common setup.")
+            .defineListAllowEmpty("items", List.of("minecraft:iron_ingot"), () -> "", Config::validateItemName);
 
-    // 时间变慢时实体的速度倍率（0.05-0.95）
-    public static final ModConfigSpec.DoubleValue TIME_HALO_SLOW_FACTOR = BUILDER
-            .comment("Movement speed multiplier inside the slowed area (0.05-0.95). Lower values mean slower movement.")
-            .defineInRange("timeHaloSlowFactor", 0.25D, 0.05D, 0.95D);
-
-    // 附魔台候选等级增强开关；关闭时不修改任何原版附魔候选，也不再显示三档预览结果。
-    public static final ModConfigSpec.BooleanValue BETTER_LUCK_ENCHANTMENT = BUILDER
-            .comment("Improve all three enchanting table candidates more often as more bookshelves are placed.",
-                    "Bare tables keep a small chance, and every row stays within its vanilla maximum level.",
-                    "When enabled, the enchanting table also shows the exact result of every row.")
-            .define("betterLuckEnchantment", true);
-
-    /** 附魔台单件装备允许持有的最多不同附魔条目数 */
-    public static final ModConfigSpec.IntValue ENCHANTING_TABLE_MAX_ENCHANTMENTS = BUILDER
-            .comment("Maximum number of distinct enchantments an item can have after enchanting at a table (1-255).")
-            .defineInRange("enchantingTableMaxEnchantments", 8, 1, 255);
-
-    // 万灵之主夺走玩家装备时，这些物品 ID 会被放过（精妙背包模组的背包始终安全）
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> HEROBRINE_PLUNDER_PROTECTED = BUILDER
-            .comment("Item IDs that Herobrine's Myriad Lord title will never plunder.",
-                    "Items from the sophisticatedbackpacks mod are always protected.")
-            .defineListAllowEmpty("herobrinePlunderProtected", List.of(), () -> "", Config::validateItemName);
-
-    /** 祛魔台配置，与 Cursee-Development 1.21.1 默认值保持一致。 */
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_AUTOMATIC = BUILDER
-            .comment("Allow automatic disenchanting by machines.")
-            .define("disenchantmentAutomatic", false);
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_RESETS_REPAIR_COST = BUILDER
-            .comment("Reset an item's anvil repair cost after disenchanting.")
-            .define("disenchantmentResetsRepairCost", true);
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_REQUIRES_EXPERIENCE = BUILDER
-            .comment("Require experience to claim disenchantment results.")
-            .define("disenchantmentRequiresExperience", true);
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_USES_POINTS = BUILDER
-            .comment("Charge experience points instead of experience levels.")
-            .define("disenchantmentUsesPoints", true);
-    public static final ModConfigSpec.IntValue DISENCHANTMENT_EXPERIENCE_COST = BUILDER
-            .comment("Experience cost for one disenchantment operation.")
-            .defineInRange("disenchantmentExperienceCost", 25, 0, 1000000);
-
-    /** 加速火把总开关 */
-    public static final ModConfigSpec.BooleanValue ACCELERATOR_TORCH_ENABLED = BUILDER
-            .comment("Enable the accelerator torch.",
-                    "It speeds up random ticks and block entities inside its radius.")
-            .define("acceleratorTorchEnabled", true);
-
-    /** 加速火把作用半径（水平与垂直方向都是该格数） */
-    public static final ModConfigSpec.IntValue ACCELERATOR_TORCH_RADIUS = BUILDER
-            .comment("Radius of the accelerator torch in blocks (1-8).",
-                    "Larger radii cost more server time because the whole volume is scanned every tick.")
-            .defineInRange("acceleratorTorchRadius", 4, 1, 8);
-
-    /** 加速倍率：2 表示范围内以两倍速度推进随机刻与方块实体 */
-    public static final ModConfigSpec.IntValue ACCELERATOR_TORCH_SPEED = BUILDER
-            .comment("Speed multiplier inside the accelerator torch radius (1-8).",
-                    "1 disables acceleration entirely.")
-            .defineInRange("acceleratorTorchSpeed", 2, 1, 8);
-
-    /** Him Boss 战背景音乐总开关 */
-    public static final ModConfigSpec.BooleanValue HEROBRINE_BOSS_MUSIC_ENABLED = BUILDER
-            .comment("Play the boss battle music while players stay inside the music radius.")
-            .define("herobrineBossMusicEnabled", true);
-
-    /** 保持背景音乐生效的半径（格）；玩家逃离该范围就停止播放 */
-    public static final ModConfigSpec.DoubleValue HEROBRINE_BOSS_MUSIC_RANGE = BUILDER
-            .comment("Radius in blocks that keeps the boss music playing (8-256).",
-                    "Leaving this radius stops the music, and coming back restarts it.")
-            .defineInRange("herobrineBossMusicRange", 64.0D, 8.0D, 256.0D);
-
-    /** 背景音乐音量 */
-    public static final ModConfigSpec.DoubleValue HEROBRINE_BOSS_MUSIC_VOLUME = BUILDER
-            .comment("Volume of the boss music (0.0-1.0).")
-            .defineInRange("herobrineBossMusicVolume", 1.0D, 0.0D, 1.0D);
-
-    /**
-     * 兜底循环时长（秒）。
-     * <p>正常情况下会自动解析导入的 OGG 时长来循环；只有解析失败（文件缺失或格式不对）时才使用该值。</p>
-     */
-    public static final ModConfigSpec.IntValue HEROBRINE_BOSS_MUSIC_LOOP_SECONDS = BUILDER
-            .comment("Fallback loop length in seconds (10-3600).",
-                    "The track duration is normally read from the OGG file itself.",
-                    "This value is only used when the file is missing or cannot be parsed.")
-            .defineInRange("herobrineBossMusicLoopSeconds", 180, 10, 3600);
-
-    /** C 键放大：按住放大键时缩小视野，键位可在按键绑定里修改。 */
-    public static final ModConfigSpec.BooleanValue ZOOM_ENABLED = BUILDER
-            .comment("放大：按住放大键（默认 C，可在按键绑定里修改）时拉近视野。")
-            .define("zoomEnabled", true);
-
-    /** 放大后的视野倍率：0.25 约等于 4 倍放大，1.0 表示不放大。 */
-    public static final ModConfigSpec.DoubleValue ZOOM_FOV_MULTIPLIER = BUILDER
-            .comment("放大后的视野倍率，数值越小放得越大（0.05-1.0）。0.25 约等于 4 倍放大，1.0 表示不放大。")
-            .defineInRange("zoomFovMultiplier", 0.25D, 0.05D, 1.0D);
-
-    /** 放大过渡动画：开启后按住与松开时视野平滑变化。 */
-    public static final ModConfigSpec.BooleanValue ZOOM_TRANSITION_ENABLED = BUILDER
-            .comment("放大过渡动画：按住或松开放大键时平滑过渡视野；关闭后立即切换。")
-            .define("zoomTransitionEnabled", true);
-
-    /** 放大过渡速度：每帧靠近目标倍率的比例，越大越干脆。 */
-    public static final ModConfigSpec.DoubleValue ZOOM_TRANSITION_SPEED = BUILDER
-            .comment("放大过渡速度，每帧靠近目标倍率的比例（0.02-1.0）。数值越大响应越快。")
-            .defineInRange("zoomTransitionSpeed", 0.35D, 0.02D, 1.0D);
-
-    /** 玩家移动机制总开关：关闭后下面三项全部不生效。 */
-    public static final ModConfigSpec.BooleanValue MOVEMENT_TWEAKS_ENABLED = BUILDER
-            .comment("玩家移动机制总开关，关闭后惯性滑行、落地连跳与空中控制增强全部失效。")
-            .define("movementTweaksEnabled", true);
-
-    /** 惯性滑行：松开方向键或落地后保留水平速度，缓慢减速。 */
-    public static final ModConfigSpec.BooleanValue MOVEMENT_MOMENTUM_GLIDE = BUILDER
-            .comment("惯性滑行：疾跑中松开方向键或跳跃落地后，保留水平速度继续滑行并缓慢减速。")
-            .define("movementMomentumGlide", true);
-
-    /** 落地连跳：即将落地时按下跳跃键立刻再次起跳，保留水平速度。 */
-    public static final ModConfigSpec.BooleanValue MOVEMENT_BUNNY_HOP = BUILDER
-            .comment("落地连跳：滞空下落且即将接触地面时按下跳跃键，可立刻再次起跳并保留大部分水平速度。")
-            .define("movementBunnyHop", true);
-
-    /** 空中控制增强：空中方向输入转向更顺滑。 */
-    public static final ModConfigSpec.BooleanValue MOVEMENT_AIR_CONTROL = BUILDER
-            .comment("空中控制增强：滞空时按方向键可以更顺滑地改变移动方向。")
-            .define("movementAirControl", true);
-
-    /** 空中桥接：在空中按原版使用键辅助放置邻接方块。 */
-    public static final ModConfigSpec.BooleanValue BEDROCK_BRIDGING_ENABLED = BUILDER
-            .comment("空中桥接：在空中按住使用键时，辅助向脚下桥接放置手持方块。")
-            .define("bedrockBridgingEnabled", true);
-
-    /** 墙跳：空中按住可重绑按键并贴近墙面时向上弹开。 */
-    public static final ModConfigSpec.BooleanValue WALL_JUMP_ENABLED = BUILDER
-            .comment("墙跳：在空中按住墙跳键（默认 Shift，可在按键绑定中修改）并贴近墙面时向上弹开。")
-            .define("wallJumpEnabled", true);
-
-    /** 移动光源：手持会发光的方块时脚下自动亮起一圈光。 */
-    public static final ModConfigSpec.BooleanValue MOVING_LIGHT_ENABLED = BUILDER
-            .comment("移动光源：手持火把、荧石等会发光的方块时，脚下会自动亮起一圈光，走开后熄灭。")
-            .define("movingLightEnabled", true);
-
-    /** 剑右键格挡：手持剑按住右键进入格挡，正面伤害减半。 */
-    public static final ModConfigSpec.BooleanValue SWORD_BLOCKING_ENABLED = BUILDER
-            .comment("剑右键格挡：手持剑按住右键进入格挡姿态，正面受到的伤害减半。")
-            .define("swordBlockingEnabled", true);
-
-    /** 钢筋铁骨：内置能力，默认按 R 朝准心突进；5 秒恢复 1 层，完成「绝处逢生」后上限提升到 3 层。 */
+    /** 钢筋铁骨：默认按 R 朝准心突进；每 12 秒恢复 1 层，完成「绝处逢生」后上限提升到 8 层。 */
     public static final ModConfigSpec.BooleanValue FLYWHEEL_DASH_ENABLED = BUILDER
-            .comment("钢筋铁骨：按冲刺键（默认 R，可在按键绑定中修改）朝准心高速突进，期间免疫伤害并可穿过生物，冲刺结束保留余速并开启动能释放窗口。每 5 秒恢复一层充能，完成成就「绝处逢生」后可连续使用三次。")
+            .comment("钢筋铁骨：按冲刺键（默认 R，可在按键绑定中修改）朝准心方向高速突进，期间免疫伤害并可穿过生物；陆地冲刺 15 格，空中冲刺 30 格。每 12 秒恢复一层充能，未完成成就「绝处逢生」时最多连续使用三次，完成后最多八次。")
             .define("flywheelDashEnabled", true);
 
-    /** 更好的村民交易总开关。 */
-    public static final ModConfigSpec.BooleanValue BETTER_VILLAGER_TRADING = BUILDER
-            .comment("启用劫掠与僵尸围城胜利后的永久村庄折扣、稀有愚者村民（每 1~2 游戏日自动补货）、加快补货与职业方块丢失回退机制。")
-            .define("betterVillagerTrading", true);
-
-    /** 更好的铁砧机制总开关。 */
-    public static final ModConfigSpec.BooleanValue ANVIL_MECHANICS_ENABLED = BUILDER
-            .comment("启用免费改名、移除铁砧过于昂贵限制并大幅降低铁砧损耗概率。")
-            .define("anvilMechanicsEnabled", true);
-
-    /** 原版矿脉扩张总开关：在原有生成之外追加额外矿脉，并让浅层钻石、下界远古残骸更容易遇到。 */
-    public static final ModConfigSpec.BooleanValue ORE_VEIN_EXPANSION_ENABLED = BUILDER
-            .comment("Vanilla ore vein expansion: add extra ore passes on top of vanilla generation.",
-                    "Ores become more common without being extremely dense, shallow diamond veins appear,",
-                    "and ancient debris in the Nether becomes less rare.")
-            .define("oreVeinExpansionEnabled", true);
-
-    /** 双持近战攻击总开关，由服务器规则控制。 */
-    public static final ModConfigSpec.BooleanValue DUAL_WIELD_ENABLED = BUILDER
-            .comment("启用副手近战攻击和主副手独立攻击冷却。")
-            .define("dualWieldEnabled", true);
-
-    /** 允许从快捷栏和主背包触发图腾。 */
-    public static final ModConfigSpec.BooleanValue INVENTORY_TOTEM_ENABLED = BUILDER
-            .comment("Allow totems in the player's inventory to activate without being held.")
-            .define("inventoryTotemEnabled", true);
-
-    /** 主手快捷栏物品损坏后自动换入同类完好物品。 */
-    public static final ModConfigSpec.BooleanValue AUTO_REPLACE_ENABLED = BUILDER
-            .comment("Replace a broken main-hand hotbar item with an undamaged item of the same type from inventory.")
-            .define("autoReplaceEnabled", true);
-
-    /** 耐久 HUD 客户端显示开关。 */
-    public static final ModConfigSpec.BooleanValue DURABILITY_HUD_ENABLED = CLIENT_BUILDER
-            .comment("在屏幕左侧显示装备和双手物品的剩余耐久。")
-            .define("durabilityHudEnabled", true);
-
-    /** 耐久 HUD 距屏幕左侧的偏移。 */
-    public static final ModConfigSpec.IntValue DURABILITY_HUD_X_OFFSET = CLIENT_BUILDER
-            .comment("耐久 HUD 距屏幕左侧的水平偏移，单位为 GUI 像素。")
-            .defineInRange("durabilityHudXOffset", 8, 0, 2000);
-
-    /** 耐久 HUD 相对屏幕垂直中心的偏移。 */
-    public static final ModConfigSpec.IntValue DURABILITY_HUD_Y_OFFSET = CLIENT_BUILDER
-            .comment("耐久 HUD 相对屏幕垂直中心的垂直偏移，正数向下，单位为 GUI 像素。")
-            .defineInRange("durabilityHudYOffset", -30, -2000, 2000);
-
     static final ModConfigSpec SPEC = BUILDER.build();
-    static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
 
     private static boolean validateItemName(final Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemName));
+        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(Identifier.parse(itemName));
     }
 }

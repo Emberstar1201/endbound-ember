@@ -25,75 +25,47 @@ sourceSets.main.resources {
     exclude("**/*.bbmodel") // BlockBench project files
     exclude("src/generated/**/.cache") // datagen cache files
 }
-repositories.clear()
+
 repositories {
-    // 优先使用 ForgeCDN 镜像：BMCLAPI 会 302 跳转到 USTC，而该镜像经常拒绝连接
-    maven {
-        url = "https://neoforged.forgecdn.net/releases"
-    }
-    maven {
-        url = "https://neoforged.forgecdn.net/mojang-meta"
-    }
-    maven {
-        url = "https://libraries.minecraft.net/"
-    }
-    maven {
-        url = "https://maven.neoforged.net/releases"
-    }
-    // BMCLAPI 国内镜像，仅作为兜底
-    maven {
-        url = "https://bmclapi2.bangbang93.com/maven/"
-    }
-    maven {
-        name = "Illusive Soulworks maven"
-        url = "https://maven.theillusivec4.top/"
-    }
-    // Modrinth Maven：仅用于拉取开发期临时模组，避免与其他仓库混淆
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
-            }
-        }
-        filter {
-            includeGroup "maven.modrinth"
-        }
-    }
+    // NeoForge 官方 CDN 镜像：国内可直连，速度远好于 maven.neoforged.net
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
+    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://maven.aliyun.com/repository/public/' }
     mavenCentral()
-}
-base {
-    // 产物文件名前加官方中文名，形如 [终界余烬]endbound_ember-1.2.1.jar
-    archivesName = "[终界余烬]${mod_id}"
+    // Add here additional repositories if required by any of the dependencies below.
 }
 
-// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// moddev 插件会把自己的仓库“插队”到最前面，且指向 maven.neoforged.net（当前网络被污染、无法连接）。
+// 这里在解析依赖前把这些仓库地址整体重定向到可直连的官方 CDN 镜像，避免每次同步都卡在超时上。
+repositories.withType(MavenArtifactRepository).configureEach { repo ->
+    def repoUrl = repo.url.toString()
+    if (repoUrl.startsWith('https://maven.neoforged.net/')) {
+        repo.url = uri(repoUrl.replace('https://maven.neoforged.net/', 'https://neoforged.forgecdn.net/'))
+    }
+}
+
+base {
+    archivesName = mod_id
+}
+
+// Mojang ships Java 25 to end users in 26.1, so mods should target Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
 
     // This line is optional. Access Transformers are automatically detected
     // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
     // Default run configurations.
     // These can be tweaked, removed, or duplicated as needed.
-    // 注意：.vscode/launch.json 由本块内容自动生成（run 类型与名称一一对应），
-    // 请在此处修改运行配置后执行 `gradlew neoForgeIdeSync` 重新生成，不要手工编辑 launch.json。
     runs {
         client {
             client()
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            // 临时调试用：启动后直接进入存档
-            programArgument '--quickPlaySingleplayer'
-            programArgument '新的世界'
         }
 
         server {
@@ -111,7 +83,7 @@ neoForge {
         }
 
         data {
-            data()
+            clientData()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
             // gameDirectory = project.file('run-data')
 
@@ -154,15 +126,27 @@ configurations {
 }
 
 dependencies {
-    // Curios is optional at runtime; it is available here for development and compilation.
-    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
-    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    // Example optional mod dependency with JEI
+    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
+    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
+    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
+    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
+    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
 
-    // 耐久显示（DurabilityDisplay，客户端）：只在开发运行时加载，不会打进发布 jar
-    localRuntime "maven.modrinth:hjotWeH6:A7SHl04E"
+    // Example mod dependency using a mod jar from ./libs with a flat dir repository
+    // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
+    // The group id is ignored when searching -- in this case, it is "blank"
+    // implementation "blank:coolmod-${mc_version}:${coolmod_version}"
 
-    // 帕秋莉：软依赖，仅开发运行时加载，用于验证图鉴与创造模式分区里的《终界之书》
-    localRuntime "maven.modrinth:patchouli:BIogJv2D"
+    // Example mod dependency using a file as dependency
+    // implementation files("libs/coolmod-${mc_version}-${coolmod_version}.jar")
+
+    // Example project dependency using a sister or child project:
+    // implementation project(":myproject")
+
+    // For more info:
+    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
+    // http://www.gradle.org/docs/current/userguide/dependency_management.html
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -172,12 +156,10 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
-            mod_authors            : mod_authors,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
@@ -209,9 +191,11 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
+// 仅保留源码：javadoc 包大多不存在，下载时会产生大量失败请求，明显拖慢 Gradle 导入/同步
+// （Minecraft/NeoForge 源码由 moddev 插件自动附加，不受此处影响）
 idea {
     module {
         downloadSources = true
-        downloadJavadoc = true
+        downloadJavadoc = false
     }
 }

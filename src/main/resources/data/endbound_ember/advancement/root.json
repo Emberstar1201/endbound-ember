@@ -1,9 +1,9 @@
 {
   "display": {
-    "icon": {"id": "endbound_ember:life_star"},
+    "icon": {"id": "minecraft:nether_star"},
     "title": {"translate": "advancements.endbound_ember.root.title"},
     "description": {"translate": "advancements.endbound_ember.root.description"},
-    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "background": "minecraft:gui/advancements/backgrounds/adventure",
     "frame": "task",
     "show_toast": false,
     "announce_to_chat": false,

@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/inner_stairs",
-  "textures": {
-    "bottom": "endbound_ember:block/polished_calcite",
-    "top": "endbound_ember:block/polished_calcite",
-    "side": "endbound_ember:block/polished_calcite"
-  }
-}

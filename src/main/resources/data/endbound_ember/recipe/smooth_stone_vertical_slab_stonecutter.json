@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:stonecutting",
-  "ingredient": {"item": "minecraft:smooth_stone"},
-  "result": {
-    "id": "endbound_ember:smooth_stone_vertical_slab",
-    "count": 2
-  }
-}
