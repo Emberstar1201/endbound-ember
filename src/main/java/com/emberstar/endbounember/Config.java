@@ -43,17 +43,11 @@ public class Config {
             .comment("Movement speed multiplier inside the slowed area (0.05-0.95). Lower values mean slower movement.")
             .defineInRange("timeHaloSlowFactor", 0.25D, 0.05D, 0.95D);
 
-    // 附魔台候选等级增强开关；关闭时不修改任何原版附魔候选，也不再显示三档预览结果。
+    // 更好的附魔台机制开关：悬停显示完整结果，三档分别提供 3/5/8 个附魔，候选不足时按实际数量。
     public static final ModConfigSpec.BooleanValue BETTER_LUCK_ENCHANTMENT = BUILDER
-            .comment("Improve all three enchanting table candidates more often as more bookshelves are placed.",
-                    "Bare tables keep a small chance, and every row stays within its vanilla maximum level.",
-                    "When enabled, the enchanting table also shows the exact result of every row.")
+            .comment("Enable better enchanting table mechanics and show each row's full result on hover.",
+                    "The three rows provide 3/5/8 enchantments respectively, or the actual number available if there are too few candidates.")
             .define("betterLuckEnchantment", true);
-
-    /** 附魔台单件装备允许持有的最多不同附魔条目数 */
-    public static final ModConfigSpec.IntValue ENCHANTING_TABLE_MAX_ENCHANTMENTS = BUILDER
-            .comment("Maximum number of distinct enchantments an item can have after enchanting at a table (1-255).")
-            .defineInRange("enchantingTableMaxEnchantments", 8, 1, 255);
 
     // 万灵之主夺走玩家装备时，这些物品 ID 会被放过（精妙背包模组的背包始终安全）
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HEROBRINE_PLUNDER_PROTECTED = BUILDER

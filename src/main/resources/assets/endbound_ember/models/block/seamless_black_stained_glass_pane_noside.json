@@ -1,0 +1,6 @@
+{
+  "parent": "endbound_ember:block/template_seamless_pane_noside",
+  "textures": {
+    "pane": "minecraft:block/black_stained_glass"
+  }
+}

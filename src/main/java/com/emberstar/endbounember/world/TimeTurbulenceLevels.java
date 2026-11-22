@@ -1,6 +1,7 @@
 package com.emberstar.endbounember.world;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -100,6 +102,11 @@ public final class TimeTurbulenceLevels {
     private static final int[][] CHRONO_ANCHOR_OFFSETS = {
             {3, -27}, {-27, -27}, {3, 3}, {-27, 3}
     };
+    private static final int[][] EARLY_CHRONO_ANCHOR_OFFSETS = {
+            {7, -5}, {-17, -5}, {7, 12}, {7, -22}
+    };
+    // 25×85×25 模板：(10,80,12) 是完整石英块，正上方两格为空气。
+    private static final BlockPos CHRONO_ANCHOR_ROOF = new BlockPos(10, 81, 12);
 
     private static final String RETURN_DIMENSION = "endbound_ember:time_turbulence_return_dimension";
     private static final String RETURN_X = "endbound_ember:time_turbulence_return_x";
@@ -477,6 +484,9 @@ public final class TimeTurbulenceLevels {
         }
         ChronoAnchorSavedData data = ChronoAnchorSavedData.get(level);
         if (data.isPlaced()) {
+            if (data.residentPos() == null && data.beginLocationRecovery()) {
+                recoverChronoAnchor(level, data);
+            }
             return;
         }
         StructureTemplate template = loadChronoAnchor(level);
@@ -485,10 +495,7 @@ public final class TimeTurbulenceLevels {
         }
         Vec3i size = template.getSize();
         for (int[] offset : CHRONO_ANCHOR_OFFSETS) {
-            BlockPos origin = new BlockPos(
-                    (int) Math.floor(SPAWN_X) + offset[0],
-                    GROUND_Y + 1 + CHRONO_ANCHOR_Y_OFFSET,
-                    (int) Math.floor(SPAWN_Z) + offset[1]);
+            BlockPos origin = chronoAnchorOrigin(offset);
             // 结构横跨多个区块，先把整片区域加载好，避免放置到一半区块还没就绪
             BlockPos far = origin.offset(size.getX() - 1, 0, size.getZ() - 1);
             for (int chunkX = origin.getX() >> 4; chunkX <= far.getX() >> 4; chunkX++) {
@@ -509,11 +516,81 @@ public final class TimeTurbulenceLevels {
                 EndboundEmber.LOGGER.error("[时间乱流] 时之锚结构放置失败，位置 {}", origin);
                 return;
             }
-            data.markPlaced();
+            data.recordLocation(origin, CHRONO_ANCHOR_ROOF);
             EndboundEmber.LOGGER.info("[时间乱流] 时之锚已生成：{}，尺寸 {}", origin, size);
             return;
         }
         EndboundEmber.LOGGER.warn("[时间乱流] 时之锚的候选落点都已被占用，本次不生成");
+    }
+
+    private static BlockPos chronoAnchorOrigin(int[] offset) {
+        return BlockPos.containing(SPAWN_X, GROUND_Y + 1 + CHRONO_ANCHOR_Y_OFFSET, SPAWN_Z)
+                .offset(offset[0], 0, offset[1]);
+    }
+
+    private record AnchorLocation(BlockPos origin, BlockPos roof) {}
+
+    private record AnchorFeature(int x, int y, int z, Block block) {
+        private boolean matches(ServerLevel level, BlockPos origin) {
+            return level.getBlockState(origin.offset(x, y, z)).is(block);
+        }
+    }
+
+    private static final AnchorFeature[] CURRENT_ANCHOR_FEATURES = {
+            new AnchorFeature(12, 35, 11, Blocks.CHISELED_QUARTZ_BLOCK),
+            new AnchorFeature(12, 53, 12, Blocks.CHISELED_QUARTZ_BLOCK),
+            new AnchorFeature(3, 64, 12, Blocks.STONE_BRICKS),
+            new AnchorFeature(12, 83, 12, Blocks.QUARTZ_BLOCK)
+    };
+    private static final AnchorFeature[] PREVIOUS_ANCHOR_FEATURES = {
+            new AnchorFeature(3, 64, 12, Blocks.STONE_BRICKS),
+            new AnchorFeature(9, 70, 12, Blocks.END_STONE_BRICK_WALL),
+            new AnchorFeature(9, 71, 12, Blocks.QUARTZ_SLAB)
+    };
+    private static final AnchorFeature[] EARLY_ANCHOR_FEATURES = {
+            new AnchorFeature(4, 18, 5, Blocks.WHITE_CONCRETE),
+            new AnchorFeature(1, 24, 2, Blocks.QUARTZ_PILLAR),
+            new AnchorFeature(4, 30, 5, Blocks.SEA_LANTERN),
+            new AnchorFeature(4, 38, 5, Blocks.ANDESITE_WALL)
+    };
+
+    /** 旧档只恢复唯一匹配的原点，找不到塔或存在歧义时保留原有记录。 */
+    private static void recoverChronoAnchor(ServerLevel level, ChronoAnchorSavedData data) {
+        List<AnchorLocation> matches = new ArrayList<>();
+        collectAnchorMatches(level, matches, CHRONO_ANCHOR_OFFSETS, CHRONO_ANCHOR_ROOF, CURRENT_ANCHOR_FEATURES);
+        // 25×82×25 旧模板的顶层平台有石英块地板，避开中央展示台。
+        collectAnchorMatches(level, matches, CHRONO_ANCHOR_OFFSETS, new BlockPos(12, 68, 10), PREVIOUS_ANCHOR_FEATURES);
+        // 11×50×11 初版屋檐的上半石英台阶提供整格高度的支撑。
+        collectAnchorMatches(level, matches, EARLY_CHRONO_ANCHOR_OFFSETS, new BlockPos(0, 27, 1), EARLY_ANCHOR_FEATURES);
+        if (matches.size() == 1) {
+            AnchorLocation match = matches.getFirst();
+            if (data.origin() == null || data.origin().equals(match.origin())) {
+                data.recordLocation(match.origin(), match.roof());
+            }
+        }
+    }
+
+    private static void collectAnchorMatches(ServerLevel level, List<AnchorLocation> matches,
+            int[][] offsets, BlockPos roof, AnchorFeature[] features) {
+        for (int[] offset : offsets) {
+            BlockPos origin = chronoAnchorOrigin(offset);
+            boolean matched = true;
+            for (AnchorFeature feature : features) {
+                if (!feature.matches(level, origin)) {
+                    matched = false;
+                    break;
+                }
+            }
+            if (matched) {
+                matches.add(new AnchorLocation(origin, roof));
+            }
+        }
+    }
+
+    public static boolean isSafeResidentSpot(ServerLevel level, BlockPos feet) {
+        BlockPos floor = feet.below();
+        return level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
+                && isSafeStandingSpot(level, feet);
     }
 
     /** 时之锚要占据的上方空间必须干净，避免把玩家已经搭好的建筑盖掉 */

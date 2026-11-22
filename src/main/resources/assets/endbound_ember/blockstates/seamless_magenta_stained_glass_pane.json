@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "minecraft:block/magenta_stained_glass_pane_post"
+        "model": "endbound_ember:block/seamless_magenta_stained_glass_pane_post"
       }
     },
     {
@@ -45,7 +45,7 @@
         "north": "false"
       },
       "apply": {
-        "model": "minecraft:block/magenta_stained_glass_pane_noside"
+        "model": "endbound_ember:block/seamless_magenta_stained_glass_pane_noside"
       }
     },
     {
@@ -53,7 +53,7 @@
         "east": "false"
       },
       "apply": {
-        "model": "minecraft:block/magenta_stained_glass_pane_noside",
+        "model": "endbound_ember:block/seamless_magenta_stained_glass_pane_noside",
         "y": 90
       }
     },
@@ -62,7 +62,7 @@
         "south": "false"
       },
       "apply": {
-        "model": "minecraft:block/magenta_stained_glass_pane_noside",
+        "model": "endbound_ember:block/seamless_magenta_stained_glass_pane_noside",
         "y": 180
       }
     },
@@ -71,7 +71,7 @@
         "west": "false"
       },
       "apply": {
-        "model": "minecraft:block/magenta_stained_glass_pane_noside",
+        "model": "endbound_ember:block/seamless_magenta_stained_glass_pane_noside",
         "y": 270
       }
     }

@@ -35,6 +35,7 @@
     "SmithingMenuDawnAmuletMixin"
   ],
   "client": [
+    "EnchantmentScreenPreviewMixin",
     "AdvancementToastMixin",
     "AdvancementWidgetGarbledTitleMixin",
     "ClientLevelTimeStopMixin",

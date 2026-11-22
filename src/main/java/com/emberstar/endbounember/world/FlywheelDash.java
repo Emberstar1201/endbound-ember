@@ -2,6 +2,7 @@ package com.emberstar.endbounember.world;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -10,7 +11,6 @@ import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -21,12 +21,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,8 +36,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * 钢筋铁骨（原「飞轮效应」）：内置能力，默认按键 R（可在按键绑定中修改）。
- * 朝准心方向高速突进，期间免疫伤害并可穿过生物；冲刺中可随时用 WASD 自由转向，
- * 撞墙不会被硬控，可立即变向脱离。
+ * 朝准心方向高速突进，期间免疫伤害并可穿过生物；主动冲刺和动能余速均跟随三维视线，
+ * 撞墙时立即进入收尾并恢复正常移动。
  * 强化点：扫掠命中、动能余速、动能冲击、动能释放。
  * 充能上限 8 层（需完成「绝处逢生」解锁，未解锁时为 3 层），每 12 秒恢复 1 层。
  */
@@ -66,8 +66,6 @@ public final class FlywheelDash {
     private static final double DASH_SPEED = 1.5D;
     /** 最短冲刺时长，保证手感。 */
     private static final int MIN_DASH_TICKS = 4;
-    /** 视线垂直分量上限，避免一路飞上天空。 */
-    private static final double MAX_VERTICAL = 0.5D;
 
     /** 动能余速：冲刺结束后的滑行 tick 数。 */
     private static final int COAST_TICKS = 8;
@@ -142,7 +140,7 @@ public final class FlywheelDash {
         if (charges >= maxCharges(player)) setRechargeStart(player, player.level().getGameTime());
         setChargeCount(player, charges - 1);
 
-        Vec3 direction = dashDirection(player);
+        Vec3 direction = player.getLookAngle();
         double dashDistance = player.onGround() ? DASH_DISTANCE : AIR_DASH_DISTANCE;
         int totalTicks = Math.max(MIN_DASH_TICKS,
                 (int) Math.ceil(dashDistance / DASH_SPEED));
@@ -161,18 +159,6 @@ public final class FlywheelDash {
 
         applyMotion(player, direction.scale(DASH_SPEED));
         spawnBurstParticles(player.serverLevel(), player);
-    }
-
-    /**
-     * 计算冲刺方向：水平方向归一为满速，垂直分量单独限制在 ±MAX_VERTICAL，
-     * 避免抬头/低头时实际位移速度不满。
-     */
-    private static Vec3 dashDirection(Player player) {
-        Vec3 look = player.getLookAngle();
-        Vec3 flat = new Vec3(look.x, 0.0D, look.z);
-        Vec3 horizontal = flat.lengthSqr() > 1.0E-4D ? flat.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
-        double y = Mth.clamp(look.y, -MAX_VERTICAL, MAX_VERTICAL);
-        return horizontal.add(0.0D, y, 0.0D);
     }
 
     @SubscribeEvent
@@ -213,6 +199,20 @@ public final class FlywheelDash {
             return;
         }
 
+        // 主动冲刺和余速都跟随三维视线，垂直俯仰不再被压成水平移动。
+        state.direction = player.getLookAngle();
+        // 客户端可能已经把位置截在墙边，服务端未必记录到水平碰撞。
+        // 沿冲刺方向检查贴近的方块碰撞形状，受阻时直接交还移动控制。
+        Vec3 horizontalProbe = new Vec3(state.direction.x, 0.0D, state.direction.z).scale(0.08D);
+        if (horizontalProbe.lengthSqr() > 1.0E-8D) {
+            Vec3 allowed = Entity.collideBoundingBox(player, horizontalProbe, player.getBoundingBox(),
+                    player.level(), List.of());
+            if (allowed.distanceToSqr(horizontalProbe) > 1.0E-8D) {
+                beginEnding(player, state, false);
+                return;
+            }
+        }
+
         // 冲刺位移结束，进入动能余速滑行
         if (state.ticksElapsed >= state.totalTicks) {
             updateCoast(player, state);
@@ -220,23 +220,6 @@ public final class FlywheelDash {
         }
 
         state.ticksElapsed++;
-
-        // 冲刺方向每 tick 跟随玩家输入：水平方向由 WASD 决定，垂直分量跟随准心，
-        // 实现冲刺期间自由转向；无水平输入时保持原有水平方向继续突进。
-        Vec3 moveDir = movementInputDirection(player);
-        double lookY = Mth.clamp(player.getLookAngle().y, -MAX_VERTICAL, MAX_VERTICAL);
-        state.direction = moveDir != null
-                ? new Vec3(moveDir.x, lookY, moveDir.z)
-                : new Vec3(state.direction.x, lookY, state.direction.z);
-
-        if (isInsideWall(player)) {
-            // 撞墙不再硬控进入收尾：仅清零本 tick 速度，保留冲刺状态与无敌，
-            // 玩家可立即转向脱离，避免被钉在墙上导致手感僵硬。
-            player.setDeltaMovement(Vec3.ZERO);
-            player.setInvulnerable(true);
-            player.hurtMarked = true;
-            return;
-        }
 
         Vec3 movement = state.direction.scale(DASH_SPEED);
         applyMotion(player, movement);
@@ -253,20 +236,6 @@ public final class FlywheelDash {
 
     /** 动能余速：冲刺结束后保留一部分速度并逐步衰减，便于衔接跳跃与墙跳。 */
     private static void updateCoast(ServerPlayer player, DashState state) {
-        // 余速阶段同样允许自由转向：有水平输入时跟随输入方向，无输入保持原方向。
-        Vec3 moveDir = movementInputDirection(player);
-        if (moveDir != null) {
-            state.direction = new Vec3(moveDir.x, state.direction.y, moveDir.z);
-        }
-
-        if (isInsideWall(player)) {
-            // 撞墙不硬控：清零本 tick 速度，保留余速状态与无敌，可立即转向脱离。
-            player.setDeltaMovement(Vec3.ZERO);
-            player.setInvulnerable(true);
-            player.hurtMarked = true;
-            return;
-        }
-
         state.coastTicks++;
         if (state.coastTicks > COAST_TICKS) {
             beginEnding(player, state, true);
@@ -275,9 +244,9 @@ public final class FlywheelDash {
 
         double ratio = COAST_SPEED_RATIO * (1.0D - (double) state.coastTicks / COAST_TICKS);
         Vec3 movement = state.direction.scale(DASH_SPEED * ratio);
-        // 向下滑行时限制垂直速度，避免直接砸进地面
+        // 超过下坠速度上限时等比缩放整个速度向量，保持滑行方向。
         if (movement.y < MAX_COAST_FALL_SPEED) {
-            movement = new Vec3(movement.x, MAX_COAST_FALL_SPEED, movement.z);
+            movement = movement.scale(MAX_COAST_FALL_SPEED / movement.y);
         }
         applyMotion(player, movement);
         damageCollidedEntities(player, state, movement);
@@ -404,31 +373,6 @@ public final class FlywheelDash {
         player.setInvulnerable(true);
         // 告知客户端位置已被服务端修正，避免被判定为异常移动
         player.hurtMarked = true;
-    }
-
-    /**
-     * 读取玩家本 tick 的水平移动输入方向（已按朝向转换为世界坐标），无输入返回 null。
-     * 等价于原版 Player#getInputVector 的水平分量：用 xxa/zza 结合 yaw 旋转得到世界方向。
-     */
-    private static Vec3 movementInputDirection(Player player) {
-        Vec3 input = new Vec3(player.xxa, 0.0D, player.zza)
-                .yRot(-player.getYRot() * (float) (Math.PI / 180.0F));
-        if (input.x * input.x + input.z * input.z < 1.0E-4D) return null;
-        return new Vec3(input.x, 0.0D, input.z).normalize();
-    }
-
-    /** 脚、身体中心、头部任一位置被阻挡即视为撞墙。 */
-    private static boolean isInsideWall(Player player) {
-        BlockPos[] positions = {
-                player.blockPosition(),
-                BlockPos.containing(player.getX(), player.getY() + 0.9D, player.getZ()),
-                BlockPos.containing(player.getX(), player.getY() + 1.6D, player.getZ())
-        };
-        for (BlockPos pos : positions) {
-            BlockState state = player.level().getBlockState(pos);
-            if (state.blocksMotion()) return true;
-        }
-        return false;
     }
 
     private static void spawnDashParticles(ServerLevel level, ServerPlayer player, DashState state) {

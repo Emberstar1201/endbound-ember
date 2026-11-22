@@ -6,6 +6,7 @@ import com.emberstar.endbounember.enchantment.DurabilityBoostEnchantment;
 import com.emberstar.endbounember.enchantment.ElegantCatwalkEnchantment;
 import com.emberstar.endbounember.enchantment.FallingStarGuidanceEnchantment;
 import com.emberstar.endbounember.enchantment.LightweightEnchantment;
+import com.emberstar.endbounember.world.ChronoAnchorSavedData;
 import com.emberstar.endbounember.world.ModAdvancements;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 import net.minecraft.core.BlockPos;
@@ -19,8 +20,10 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -53,6 +57,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +69,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class EmberStarSorceressEvents {
     private static final int CHECK_INTERVAL = 20;
+    private static final TicketType<ChunkPos> TOWER_RESIDENT_TICKET = TicketType.create(
+            "endbound_ember_tower_resident", Comparator.comparingLong(ChunkPos::toLong), 3 * CHECK_INTERVAL);
     private static final double MIN_DISTANCE = 3.0D;
     private static final double MAX_DISTANCE = 10.0D;
     /** 同一玩家的刷新冷却：5 分钟，避免跑图时星尘魔女连续出现。 */
@@ -185,7 +192,21 @@ public final class EmberStarSorceressEvents {
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof EmberStarSorceress sorceress) {
+        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof EmberStarSorceress sorceress) {
+            UUID owner = sorceress.towerOwner();
+            if (owner != null && !event.loadedFromDisk()) {
+                // 旧入口也必须等磁盘实体入场，避免它抢在每秒检查之前生成第二只。
+                ChronoAnchorSavedData anchor = ChronoAnchorSavedData.get(level);
+                BlockPos feet = anchor.residentPos();
+                if (!TimeTurbulenceLevels.ownerOf(level).filter(owner::equals).isPresent()
+                        || feet == null || !feet.equals(sorceress.blockPosition())
+                        || !isResidentChunkReady(level, new ChunkPos(feet))
+                        || (anchor.residentId() != null && !anchor.residentId().equals(sorceress.getUUID()))
+                        || !findTowerResidents(level, feet, owner).isEmpty()) {
+                    event.setCanceled(true);
+                    return;
+                }
+            }
             sorceress.setInvulnerable(true);
             sorceress.setNoAi(true);
             sorceress.setNoGravity(true);
@@ -208,6 +229,7 @@ public final class EmberStarSorceressEvents {
             if (!isAllowedDimension(level)) {
                 continue;
             }
+            maintainTowerResident(level);
             tickSorceresses(level);
             for (ServerPlayer player : level.players()) {
                 if (!player.isSpectator() && level.random.nextFloat() < 0.10F) {
@@ -217,13 +239,89 @@ public final class EmberStarSorceressEvents {
         }
     }
 
+    private static void maintainTowerResident(ServerLevel level) {
+        UUID owner = TimeTurbulenceLevels.ownerOf(level).orElse(null);
+        if (owner == null) {
+            return;
+        }
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player == null || player.serverLevel() != level) {
+            return;
+        }
+        var dawnStar = level.getServer().getAdvancements().get(EndboundEmber.id("dawn_star"));
+        if (dawnStar == null || !player.getAdvancements().getOrStartProgress(dawnStar).isDone()) {
+            return;
+        }
+
+        ChronoAnchorSavedData anchor = ChronoAnchorSavedData.get(level);
+        BlockPos feet = anchor.residentPos();
+        if (feet == null) {
+            if (anchor.isPlaced()) {
+                TimeTurbulenceLevels.ensureChronoAnchor(level);
+                feet = anchor.residentPos();
+            }
+            if (feet == null) {
+                return;
+            }
+        }
+
+        ChunkPos chunk = new ChunkPos(feet);
+        // 半径 0 请求 FULL，主人离开后停止续票，由区块系统自动过期。
+        level.getChunkSource().addRegionTicket(TOWER_RESIDENT_TICKET, chunk, 0, chunk);
+        if (!isResidentChunkReady(level, chunk)) {
+            return;
+        }
+
+        UUID residentId = anchor.residentId();
+        List<EmberStarSorceress> existing = findTowerResidents(level, feet, owner);
+        if (residentId == null && !existing.isEmpty()) {
+            residentId = existing.getFirst().getUUID();
+            anchor.recordResident(residentId);
+        }
+        for (EmberStarSorceress entity : existing) {
+            if (!entity.getUUID().equals(residentId)) {
+                entity.discard();
+            }
+        }
+        if (residentId != null && level.getEntity(residentId) != null) {
+            return;
+        }
+        if (!TimeTurbulenceLevels.isSafeResidentSpot(level, feet)) {
+            return;
+        }
+        EmberStarSorceress resident = ModEntities.EMBERSTAR_SORCERESS.get().create(level);
+        if (resident == null) {
+            return;
+        }
+        if (residentId != null) {
+            resident.setUUID(residentId);
+        }
+        resident.markTowerResident(owner);
+        resident.moveTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, 90.0F, 0.0F);
+        if (level.noCollision(resident, resident.getBoundingBox()) && level.addFreshEntity(resident)) {
+            anchor.recordResident(resident.getUUID());
+        }
+    }
+
+    private static boolean isResidentChunkReady(ServerLevel level, ChunkPos chunk) {
+        var loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
+        return loaded != null && loaded.getFullStatus().isOrAfter(FullChunkStatus.FULL)
+                && level.areEntitiesLoaded(chunk.toLong());
+    }
+
+    private static List<EmberStarSorceress> findTowerResidents(ServerLevel level, BlockPos feet, UUID owner) {
+        return level.getEntitiesOfClass(EmberStarSorceress.class, new AABB(feet),
+                entity -> owner.equals(entity.towerOwner()) && feet.equals(entity.blockPosition()));
+    }
+
     private static void tickSorceresses(ServerLevel level) {
         // 必须覆盖整个世界范围：早期使用以原点为中心、半径 320 的包围盒，
         // 玩家在远离原点处生成的星尘魔女永远不会被检索到，导致既不会消失也不会掉落奖励。
         AABB worldBounds = new AABB(-30000000.0D, level.getMinBuildHeight(), -30000000.0D,
                 30000000.0D, level.getMaxBuildHeight(), 30000000.0D);
         for (EmberStarSorceress sorceress : level.getEntitiesOfClass(EmberStarSorceress.class, worldBounds)) {
-            if (sorceress.tickCount < EmberStarSorceress.LIFETIME_TICKS) {
+            // 旧档中尚未恢复 UUID 记录的驻塔个体也不能进入自然消失奖励流程。
+            if (sorceress.towerOwner() != null || sorceress.tickCount < EmberStarSorceress.LIFETIME_TICKS) {
                 continue;
             }
             Vec3 pos = sorceress.position().add(0.0D, 0.9D, 0.0D);
@@ -294,7 +392,8 @@ public final class EmberStarSorceressEvents {
         if (cooldowns.isOnCooldown(player.getUUID(), gameTime)) {
             return;
         }
-        if (!level.getEntitiesOfClass(EmberStarSorceress.class, player.getBoundingBox().inflate(16.0D)).isEmpty()) {
+        if (!level.getEntitiesOfClass(EmberStarSorceress.class, player.getBoundingBox().inflate(16.0D),
+                sorceress -> sorceress.towerOwner() == null).isEmpty()) {
             return;
         }
 

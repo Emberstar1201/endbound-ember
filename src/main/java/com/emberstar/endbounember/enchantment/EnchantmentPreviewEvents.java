@@ -5,24 +5,15 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.network.EnchantmentPreviewPayload;
 
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.EnchantmentTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -32,11 +23,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * 把附魔台三个档位真正会给出的附魔提前算好并同步给客户端。
  *
- * <p>算法与原版 {@code EnchantmentMenu#getEnchantmentList} 完全一致：
- * 用 {@code enchantmentSeed + 档位} 作为随机种子，再走
- * {@link EnchantmentHelper#selectEnchantment}；书本额外剔除一个附魔的步骤也照搬。
- * 因为消耗等级、种子和物品都在同一刻从菜单快照读取，
- * 所以显示结果与玩家点击后实际获得的附魔一致。</p>
+ * <p>每档直接调用菜单 Mixin 暴露的候选生成器，和点击后原版菜单取得的列表一致，
+ * 因而悬停预览不会再独立重算另一套结果。</p>
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class EnchantmentPreviewEvents {
@@ -64,14 +52,13 @@ public final class EnchantmentPreviewEvents {
         }
 
         ItemStack stack = menu.getSlot(0).getItem();
-        Snapshot current = new Snapshot(menu.containerId, stack.copy(), menu.costs.clone(), menu.getEnchantmentSeed(),
-                Config.ENCHANTING_TABLE_MAX_ENCHANTMENTS.get());
+        Snapshot current = new Snapshot(menu.containerId, stack.copy(), menu.costs.clone(), menu.getEnchantmentSeed());
         Snapshot previous = SNAPSHOTS.get(playerId);
         if (previous != null && previous.sameAs(current)) return;
 
         SNAPSHOTS.put(playerId, current);
         EnchantmentPreviewPayload.send(player, new EnchantmentPreviewPayload(
-                menu.containerId, computeRows(player, stack, menu.costs, menu.getEnchantmentSeed())));
+                menu.containerId, computeRows(player, menu, stack, menu.costs, menu.getEnchantmentSeed())));
     }
 
     @SubscribeEvent
@@ -79,30 +66,15 @@ public final class EnchantmentPreviewEvents {
         SNAPSHOTS.remove(event.getEntity().getUUID());
     }
 
-    /** 复刻原版 {@code getEnchantmentList} 的计算过程，得到三档的完整附魔列表 */
+    /** 复用菜单实际的 getEnchantmentList 路径，确保执行结果与预览完全一致。 */
     private static List<List<EnchantmentPreviewPayload.Entry>> computeRows(
-            ServerPlayer player, ItemStack stack, int[] costs, int seed) {
-        RegistryAccess registryAccess = player.level().registryAccess();
-        Optional<HolderSet.Named<Enchantment>> tag = registryAccess.registryOrThrow(Registries.ENCHANTMENT)
-                .getTag(EnchantmentTags.IN_ENCHANTING_TABLE);
-
+            ServerPlayer player, EnchantmentMenu menu, ItemStack stack, int[] costs, int seed) {
+        EnchantingTableRules.MenuAccess generator = (EnchantingTableRules.MenuAccess) menu;
         List<List<EnchantmentPreviewPayload.Entry>> rows = new ArrayList<>(3);
         for (int row = 0; row < 3; row++) {
-            if (tag.isEmpty() || costs[row] <= 0) {
-                rows.add(List.of());
-                continue;
-            }
-
-            // 与原版一致：先按 int 相加再作为随机种子
-            RandomSource random = RandomSource.create((long) (seed + row));
-            List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(
-                    random, stack.copy(), costs[row], tag.get().stream());
-            // 书本只保留其中一个附魔，这里同样消耗一次随机数
-            if (stack.is(Items.BOOK) && list.size() > 1) {
-                list.remove(random.nextInt(list.size()));
-            }
-            list = EnchantingTableRules.limitCandidates(stack, list);
-
+            List<EnchantmentInstance> list = costs[row] <= 0 ? List.of()
+                    : generator.endboundEmber$getEnchantmentCandidates(
+                            player.level().registryAccess(), stack, row, costs[row], seed);
             List<EnchantmentPreviewPayload.Entry> entries = new ArrayList<>(list.size());
             for (EnchantmentInstance instance : list) {
                 instance.enchantment.unwrapKey().ifPresent(key ->
@@ -114,11 +86,10 @@ public final class EnchantmentPreviewEvents {
     }
 
     /** 一次菜单状态快照，变化时才重新计算并发包 */
-    private record Snapshot(int containerId, ItemStack stack, int[] costs, int seed, int maxEnchantments) {
+    private record Snapshot(int containerId, ItemStack stack, int[] costs, int seed) {
         boolean sameAs(Snapshot other) {
             return containerId == other.containerId
                     && seed == other.seed
-                    && maxEnchantments == other.maxEnchantments
                     && Arrays.equals(costs, other.costs)
                     && ItemStack.matches(stack, other.stack);
         }

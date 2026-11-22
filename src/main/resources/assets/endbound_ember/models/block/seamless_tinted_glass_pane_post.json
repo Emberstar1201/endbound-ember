@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/glass_pane_post",
+  "parent": "endbound_ember:block/template_seamless_pane_post",
   "textures": {
     "particle": "endbound_ember:block/seamless_tinted_glass",
     "pane": "endbound_ember:block/seamless_tinted_glass",
