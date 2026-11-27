@@ -283,6 +283,11 @@ public class Config {
             .comment("使用 64×64 的火焰粒子贴图；关闭时使用 16×16 原版风格贴图。")
             .define("highResolutionFlameParticles", false);
 
+    /** 右下角时间显示开关。 */
+    public static final ModConfigSpec.BooleanValue CLOCK_HUD_ENABLED = CLIENT_BUILDER
+            .comment("在屏幕右下角以 24 小时制显示当前游戏内的时、分、秒。")
+            .define("clockHudEnabled", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
     static final ModConfigSpec SERVER_SPEC = SERVER_BUILDER.build();
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();

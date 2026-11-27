@@ -36,6 +36,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -415,16 +416,32 @@ public class ModClientEvents {
     }
 
     public static class CompanionScreen extends AbstractContainerScreen<ZombieGirl.CompanionMenu> {
+        /** 自定义面板背景，仿照原版玩家背包的灰底 + 立体描边风格。 */
+        private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
+                EndboundEmber.MODID, "textures/gui/companion_inventory.png");
+        /** 原版 inventory.png：提供标准 18×18 槽位背景与空装备栏图标。 */
         private static final ResourceLocation INVENTORY_TEXTURE = ResourceLocation.withDefaultNamespace(
                 "textures/gui/container/inventory.png");
 
+        /** 活体预览框：照搬原版玩家背包的预览区域（x 26..75、y 8..78），正好落在背景贴图的黑色预览区上。 */
+        private static final int PREVIEW_X1 = 26;
+        private static final int PREVIEW_Y1 = 8;
+        private static final int PREVIEW_X2 = 75;
+        private static final int PREVIEW_Y2 = 78;
+        private static final int PREVIEW_SCALE = 30;
+        private static final float PREVIEW_Y_OFFSET = 0.0625F;
+
+        private final ZombieGirl girl;
+
         public CompanionScreen(ZombieGirl.CompanionMenu menu, Inventory inventory, Component title) {
             super(menu, inventory, title);
-            this.imageWidth = 176;
-            this.imageHeight = 302;
-            this.inventoryLabelY = 195;
-            this.titleLabelX = 8;
+            this.girl = menu.getEntity();
+            this.imageWidth = ZombieGirl.CompanionMenu.IMAGE_WIDTH;
+            this.imageHeight = ZombieGirl.CompanionMenu.IMAGE_HEIGHT;
+            // 标题放在右上方的空白区（原版玩家背包的标题也在右上），避开左侧装备列与预览框。
+            this.titleLabelX = 97;
             this.titleLabelY = 6;
+            this.inventoryLabelY = ZombieGirl.CompanionMenu.PLAYER_INV_Y - 10;
         }
 
         @Override
@@ -432,40 +449,32 @@ public class ModClientEvents {
             int left = (this.width - this.imageWidth) / 2;
             int top = (this.height - this.imageHeight) / 2;
 
-            graphics.fill(left, top, left + this.imageWidth, top + this.imageHeight, 0xFF8B8B8B);
-            graphics.fill(left + 1, top + 1, left + this.imageWidth - 1, top + this.imageHeight - 1, 0xFFC6C6C6);
-            graphics.fill(left + 2, top + 2, left + this.imageWidth - 2, top + this.imageHeight - 2, 0xFF373737);
-            graphics.fill(left + 3, top + 3, left + this.imageWidth - 3, top + this.imageHeight - 3, 0xFF8B8B8B);
+            // 1. 面板背景
+            graphics.blit(BACKGROUND, left, top, 0, 0, this.imageWidth, this.imageHeight,
+                    this.imageWidth, this.imageHeight);
 
-            // 原版风格的装备栏分区背景，避免与伙伴背包第一行挤在一起。
-            graphics.fill(left + 5, top + 14, left + 171, top + 43, 0xFF707070);
-            graphics.fill(left + 5, top + 45, left + 171, top + 195, 0xFF707070);
-            graphics.fill(left + 5, top + 201, left + 171, top + 295, 0xFF707070);
-
-            // 原版容器槽位背景：使用 inventory.png 中的标准 18×18 槽位贴图。
-            for (int i = 0; i < this.menu.slots.size(); i++) {
-                var slot = this.menu.slots.get(i);
-                graphics.blit(INVENTORY_TEXTURE,
-                        left + slot.x - 1, top + slot.y - 1,
-                        7, 83, 18, 18, 256, 256);
+            // 2. 少女活体预览：复用原版 InventoryScreen 的方法，鼠标移动时小人会跟着转头。
+            if (this.girl != null && this.girl.isAlive()) {
+                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
+                        left + PREVIEW_X1, top + PREVIEW_Y1, left + PREVIEW_X2, top + PREVIEW_Y2,
+                        PREVIEW_SCALE, PREVIEW_Y_OFFSET, (float) mouseX, (float) mouseY, this.girl);
             }
 
-            int[] equipmentIconY = new int[] { 7, 25, 43, 61 };
+            // 3. 空的头盔/胸甲/护腿/靴子槽显示原版装备图标提示（主手/副手不显示图标，与原版一致）。槽位凹陷已烧入背景贴图，无需逐格绘制。
+            int[] armorIconV = { 7, 25, 43, 61 };
             for (int i = 0; i < 4; i++) {
                 if (!this.menu.slots.get(i).hasItem()) {
+                    var slot = this.menu.slots.get(i);
                     graphics.blit(INVENTORY_TEXTURE,
-                            left + this.menu.slots.get(i).x,
-                            top + this.menu.slots.get(i).y,
-                            7, equipmentIconY[i], 16, 16, 256, 256);
+                            left + slot.x, top + slot.y,
+                            7, armorIconV[i], 16, 16, 256, 256);
                 }
             }
         }
 
         @Override
         protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-            graphics.drawString(this.font, Component.translatable("container.endbound_ember.companion_equipment"), 8, 6, 0x404040, false);
-            graphics.drawString(this.font, Component.translatable("container.endbound_ember.companion_inventory"), 8, 35, 0x404040, false);
-            graphics.drawString(this.font, Component.translatable("container.inventory"), 8, this.inventoryLabelY, 0x404040, false);
+            // 参考截图不带任何文字标签，保持界面纯净，故不绘制标题与物品栏标签。
         }
 
         @Override

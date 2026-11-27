@@ -242,21 +242,53 @@ public final class BetterVillagerTrading {
         MerchantOffers offers = villager.getOffers();
         if (offers.stream().anyMatch(offer -> offer.getBaseCostA().is(Items.DIRT))) return;
 
+        // —— 第一梯队：基础原材料换绿宝石（愚者"慷慨地收垃圾"）——
         offers.add(new MerchantOffer(new ItemCost(Items.DIRT), new ItemStack(Items.EMERALD, 7), 16, 1, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.WHEAT), new ItemStack(Items.EMERALD, 6), 16, 1, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.COBBLESTONE), new ItemStack(Items.EMERALD, 8), 16, 1, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.STICK), new ItemStack(Items.EMERALD, 4), 16, 1, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.COAL), new ItemStack(Items.EMERALD, 6), 16, 1, 0.05F));
-        offers.add(new MerchantOffer(new ItemCost(Items.IRON_INGOT), new ItemStack(Items.DIAMOND), 8, 2, 0.05F));
+
+        // —— 第二梯队：高价值换绿宝石（让玩家有绿宝石花）——
+        offers.add(new MerchantOffer(new ItemCost(Items.IRON_INGOT, 4), new ItemStack(Items.EMERALD, 10), 12, 1, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.GOLD_INGOT, 2), new ItemStack(Items.EMERALD, 12), 8, 1, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.DIAMOND), new ItemStack(Items.EMERALD, 20), 4, 2, 0.05F));
+
+        // —— 第三梯队：绿宝石换食物 / 经验 / 消耗品 ——
         offers.add(new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.BREAD, 16), 16, 2, 0.05F));
         offers.add(new MerchantOffer(new ItemCost(Items.EMERALD), new ItemStack(Items.EXPERIENCE_BOTTLE, 8), 12, 2, 0.05F));
-        offers.add(new MerchantOffer(new ItemCost(Items.APPLE, 8), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), 3, 3, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 8), new ItemStack(Items.ARROW, 32), 12, 1, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 4), new ItemStack(Items.TORCH, 32), 16, 1, 0.05F));
 
+        // —— 第四梯队：高价值消耗品 ——
+        offers.add(new MerchantOffer(new ItemCost(Items.APPLE, 8), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), 3, 3, 0.05F));
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 16), new ItemStack(Items.GOLDEN_APPLE, 4), 6, 2, 0.05F));
+
+        // —— 第五梯队：惊喜袋（核心新交易）——
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 12),
+                new ItemStack(EndboundEmber.FOOLS_SURPRISE_BAG.get(), 1),
+                4, 3, 0.1F));
+
+        // —— 第六梯队：附魔钻石胸甲（保持原有高价值交易）——
         ItemStack enchanted = new ItemStack(Items.DIAMOND_CHESTPLATE);
         var enchantments = villager.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         enchanted.enchant(enchantments.getOrThrow(Enchantments.PROTECTION), 4);
         enchanted.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 3);
         offers.add(new MerchantOffer(new ItemCost(Items.IRON_CHESTPLATE), enchanted, 1, 5, 0.05F));
+
+        // —— 第七梯队：附魔书（新）——
+        ItemStack mendingBook = new ItemStack(Items.ENCHANTED_BOOK);
+        mendingBook.enchant(enchantments.getOrThrow(Enchantments.MENDING), 1);
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 32), mendingBook, 2, 4, 0.1F));
+
+        ItemStack sharpnessV = new ItemStack(Items.ENCHANTED_BOOK);
+        sharpnessV.enchant(enchantments.getOrThrow(Enchantments.SHARPNESS), 5);
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 16), sharpnessV, 3, 3, 0.08F));
+
+        ItemStack protectionIV = new ItemStack(Items.ENCHANTED_BOOK);
+        protectionIV.enchant(enchantments.getOrThrow(Enchantments.PROTECTION), 4);
+        offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 14), protectionIV, 3, 3, 0.08F));
     }
 
     public static void awardVillageDiscount(ServerLevel level, BlockPos center) {

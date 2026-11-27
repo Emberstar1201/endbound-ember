@@ -53,6 +53,9 @@ public final class FixedTemplateStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
+        // 墓园候选区块中约一半通过筛选，使用坐标奇偶保持不同区块生成结果稳定。
+        if (this.template.getPath().equals("cemetery")
+                && Math.floorMod(chunk.x + chunk.z + 76290411, 2) != 0) return Optional.empty();
         int centerX = chunk.getMiddleBlockX();
         int centerZ = chunk.getMiddleBlockZ();
         ChunkGenerator generator = context.chunkGenerator();

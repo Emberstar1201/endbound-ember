@@ -31,6 +31,7 @@
     "VillageSiegeZombieMixin",
     "WitherBossDawnArrowMixin",
     "GoetyApostleFlightMixin",
+    "CarryOnPickupHandlerMixin",
     "AnvilMechanicsMixin",
     "SmithingMenuDawnAmuletMixin"
   ],

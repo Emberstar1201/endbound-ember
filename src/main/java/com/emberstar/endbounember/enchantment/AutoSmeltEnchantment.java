@@ -30,6 +30,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -94,7 +95,7 @@ public final class AutoSmeltEnchantment {
     }
 
     /** 挖掘矿石时取消原版掉落，改为按冶炼结果重新生成掉落物。 */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.isCanceled()) return;
 
@@ -107,33 +108,14 @@ public final class AutoSmeltEnchantment {
         if (enchantLevel <= 0) return;
 
         BlockState state = event.getState();
-        if (state.isAir()) return;
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        if (!ORE_BLOCKS.contains(blockId.toString())) return;
+        if (!isSmeltable(state)) return;
 
         // 取消原版破坏流程，防止默认掉落与经验重复生成
         event.setCanceled(true);
 
         BlockPos pos = event.getPos();
-        List<ItemStack> originalDrops = Block.getDrops(state, serverLevel, pos, null, player, tool);
-        List<ItemStack> finalDrops = new ArrayList<>(originalDrops.size());
-
-        for (ItemStack drop : originalDrops) {
-            Item smelted = SMELT_MAP.get(drop.getItem());
-            if (smelted == null) {
-                finalDrops.add(drop.copy());
-                continue;
-            }
-
-            int count = drop.getCount();
-            if (enchantLevel >= 2 && serverLevel.random.nextDouble() < LEVEL2_BONUS_CHANCE) {
-                count += 1;
-            }
-            if (enchantLevel >= 3 && serverLevel.random.nextDouble() < LEVEL3_BONUS_CHANCE) {
-                count += 1 + serverLevel.random.nextInt(2);
-            }
-            finalDrops.add(new ItemStack(smelted, count));
-        }
+        List<ItemStack> finalDrops = smeltDrops(serverLevel,
+                Block.getDrops(state, serverLevel, pos, null, player, tool), enchantLevel);
 
         serverLevel.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         serverLevel.levelEvent(2001, pos, Block.getId(state));
@@ -146,6 +128,36 @@ public final class AutoSmeltEnchantment {
         int totalXp = Math.max(1, (int) Math.floor(xp));
         serverLevel.addFreshEntity(new ExperienceOrb(serverLevel,
                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, totalXp));
+    }
+
+    /** 该方块是否属于自动冶炼处理的矿石方块。 */
+    public static boolean isSmeltable(BlockState state) {
+        return !state.isAir() && ORE_BLOCKS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+    }
+
+    /**
+     * 把原版掉落物转换为冶炼产物，并按等级追加额外产出。
+     * 供原版破坏流程与连锁挖掘共用，保证两者结果一致。
+     */
+    public static List<ItemStack> smeltDrops(ServerLevel level, List<ItemStack> originalDrops, int enchantLevel) {
+        List<ItemStack> finalDrops = new ArrayList<>(originalDrops.size());
+        for (ItemStack drop : originalDrops) {
+            Item smelted = SMELT_MAP.get(drop.getItem());
+            if (smelted == null) {
+                finalDrops.add(drop.copy());
+                continue;
+            }
+
+            int count = drop.getCount();
+            if (enchantLevel >= 2 && level.random.nextDouble() < LEVEL2_BONUS_CHANCE) {
+                count += 1;
+            }
+            if (enchantLevel >= 3 && level.random.nextDouble() < LEVEL3_BONUS_CHANCE) {
+                count += 1 + level.random.nextInt(2);
+            }
+            finalDrops.add(new ItemStack(smelted, count));
+        }
+        return finalDrops;
     }
 
     /** 额外产出概率：I 级 0%，II 级 33%，III 级 50%。 */

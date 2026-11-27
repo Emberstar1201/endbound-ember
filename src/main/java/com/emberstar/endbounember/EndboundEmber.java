@@ -1164,6 +1164,12 @@ public class EndboundEmber {
             "unowned_stardust", () -> new UnownedStardustItem(new Item.Properties()
                     .stacksTo(1).fireResistant()));
 
+    /** 愚者的惊喜袋：右键可开出下界合金升级模板 / 盔甲纹饰模板等高价值物品。纹理临时用棕色旗帜占位。 */
+    public static final DeferredItem<com.emberstar.endbounember.item.FoolsSurpriseBagItem> FOOLS_SURPRISE_BAG = ITEMS.register(
+            "fools_surprise_bag", () -> new com.emberstar.endbounember.item.FoolsSurpriseBagItem(
+                    new Item.Properties().stacksTo(8)
+                            .rarity(Rarity.RARE)));
+
     /** 展示台的方块物品 */
     public static final DeferredItem<net.minecraft.world.item.BlockItem> DISPLAY_PEDESTAL_ITEM =
             ITEMS.registerSimpleBlockItem("display_pedestal", DISPLAY_PEDESTAL);
@@ -1357,6 +1363,7 @@ public class EndboundEmber {
                         output.accept(DAWN_AMULET.get());
                         output.accept(ANAHITA_FIRSTLIGHT_LIDDELL.get());
                         output.accept(LUO_HONGYU.get());
+                        output.accept(FOOLS_SURPRISE_BAG.get());
                         ItemStack guideBook = createGuideBookForGift();
                         if (!guideBook.isEmpty()) output.accept(guideBook);
                     }).build());

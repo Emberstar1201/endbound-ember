@@ -31,19 +31,17 @@ public final class AcceleratorTorchModelHandler {
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
         TextureAtlasSprite blockSprite = event.getTextureGetter()
                 .apply(new Material(TextureAtlas.LOCATION_BLOCKS, HIGH_RESOLUTION_TEXTURE));
-        TextureAtlasSprite itemSprite = event.getTextureGetter()
-                .apply(new Material(TextureAtlas.LOCATION_BLOCKS, HIGH_RESOLUTION_TEXTURE));
         // 贴图缺失时保持原模型，避免整把火把变成紫黑方块。
-        if (isMissing(blockSprite) || isMissing(itemSprite)) {
+        if (isMissing(blockSprite)) {
             return;
         }
         event.getModels().replaceAll((location, model) -> {
-            if (!isAcceleratorTorch(location)) {
+            // 物品模型已由 item/accelerator_torch 的 separate_transforms 按视角区分配图，
+            // 这里不再统一包装，避免覆盖物品栏与手持各自的贴图。
+            if (!isAcceleratorTorch(location) || isItemModel(location)) {
                 return model;
             }
-            return isItemModel(location)
-                    ? new TorchModelWrapper(model, itemSprite)
-                    : new TorchModelWrapper(model, blockSprite);
+            return new TorchModelWrapper(model, blockSprite);
         });
     }
 

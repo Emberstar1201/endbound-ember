@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.entity.ZombieGirl;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -263,7 +265,9 @@ public final class FlywheelDash {
         AABB area = new AABB(start, end).inflate(1.5D);
 
         for (LivingEntity target : player.serverLevel().getEntitiesOfClass(LivingEntity.class, area,
-                entity -> entity != player && entity.isAlive() && !state.hitEntities.contains(entity.getUUID()))) {
+                entity -> entity != player && entity.isAlive()
+                        && !state.hitEntities.contains(entity.getUUID())
+                        && !isDashDamageImmune(entity))) {
             if (!sweepsPast(start, end, target)) continue;
 
             float damage = impactDamage(state);
@@ -294,6 +298,21 @@ public final class FlywheelDash {
             if (box.distanceToSqr(point) < 0.36D) return true;
         }
         return false;
+    }
+
+    /**
+     * 钢筋铁骨冲撞伤害专用保护判定。
+     * 仅保护：玩家、模组三少女（丧尸娘/溺尸娘/幸存者少女）、车万女仆（含野生与驯服，不含敌对女仆妖精）、已认主的生物。
+     * 注意：不复用通用范围伤害保护（FriendlyMobs），否则村民、铁傀儡等被动生物也会被冲撞豁免。
+     */
+    private static boolean isDashDamageImmune(LivingEntity target) {
+        if (target instanceof Player) return true;
+        // 模组三少女（丧尸娘/溺尸娘/幸存者少女）
+        if (target instanceof ZombieGirl) return true;
+        // 车万女仆（野生与驯服均保护；敌对女仆妖精 touhou_little_maid:fairy 不保护）
+        if (ZombieGirl.isProtectedMaid(target.getType())) return true;
+        // 已驯服的宠物与坐骑（狼、猫、马、驴、羊驼等）
+        return target instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null;
     }
 
     /** 动能冲击伤害：冲刺越早命中越高，多目标依次衰减。 */

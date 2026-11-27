@@ -1106,5 +1106,13 @@
   "endbound_ember.configuration.swordBlockingEnabled": "Sword Blocking",
   "endbound_ember.configuration.swordBlockingEnabled.tooltip": "Hold the use key with a sword to block frontal attacks and reduce incoming damage by half. Release the key or switch items to stop blocking.",
   "endbound_ember.configuration.betterVillagerTrading": "Improved Villager Trading",
-  "endbound_ember.configuration.betterVillagerTrading.tooltip": "Enable permanent village discounts after raid and zombie siege victories, rare Fool trades with restocking every 1-2 in-game days, faster restocking, and profession resets for non-master villagers that lose their workstation."
+  "endbound_ember.configuration.betterVillagerTrading.tooltip": "Enable permanent village discounts after raid and zombie siege victories, rare Fool trades with restocking every 1-2 in-game days, faster restocking, and profession resets for non-master villagers that lose their workstation.",
+
+  "item.endbound_ember.fools_surprise_bag": "Fool's Surprise Bag",
+  "item.endbound_ember.fools_surprise_bag.tooltip": "Right-click to open. Netherite upgrade templates and armor trim templates drop with boosted odds.",
+  "item.endbound_ember.fools_surprise_bag.teaser": "You open the Fool's Surprise Bag...",
+  "item.endbound_ember.fools_surprise_bag.hint_line1": "⚠ Possible loot: Netherite Upgrade Template / Armor Trim Template / Enchanted Golden Apple / Enchanted Book / Diamond / Iron & Gold Ingots / Experience Bottle, etc.",
+  "item.endbound_ember.fools_surprise_bag.hint_line2": "✨ Netherite Upgrade & all 18 Armor Trim Templates have significantly boosted odds",
+  "item.endbound_ember.fools_surprise_bag.hint_line3": "🎲 Digging in...",
+  "item.endbound_ember.fools_surprise_bag.reveal": "You got: %s"
 }

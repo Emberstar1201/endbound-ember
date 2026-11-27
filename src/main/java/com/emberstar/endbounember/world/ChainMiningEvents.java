@@ -8,20 +8,20 @@ import java.util.Map;
 import java.util.Set;
 
 import com.emberstar.endbounember.Config;
+import com.emberstar.endbounember.enchantment.AutoSmeltEnchantment;
 import com.emberstar.endbounember.enchantment.CraftsmanshipEnchantment;
+import com.emberstar.endbounember.enchantment.ExNihiloEnchantment;
 import com.emberstar.endbounember.entity.EmberStarSorceressEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,10 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -42,6 +40,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 @EventBusSubscriber(modid = "endbound_ember")
 public final class ChainMiningEvents {
     private static final int MAX_EXTRA_BLOCKS = 64;
+    /** 一键播种的扩散扫描上限，避免在超大农田上无限扩散拖慢服务端。 */
     private static final int MAX_FARM_SCAN = 1024;
     private static final float SATURATION_COST_PER_BLOCK = 0.01F;
     private static final ThreadLocal<Boolean> PROCESSING = ThreadLocal.withInitial(() -> false);
@@ -59,7 +58,7 @@ public final class ChainMiningEvents {
             Blocks.DEEPSLATE_LAPIS_ORE, Blocks.LAPIS_ORE,
             Blocks.DEEPSLATE_DIAMOND_ORE, Blocks.DIAMOND_ORE,
             Blocks.DEEPSLATE_EMERALD_ORE, Blocks.EMERALD_ORE);
-    /** 水平四方向，用于连锁耕种时沿耕地扩散。 */
+    /** 水平四方向，用于一键播种时沿耕地扩散。 */
     private static final Direction[] HORIZONTAL = {
             Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST };
     /** 可连锁播种的种子与其对应作物（不含需要占两格的瓶子草，避免只放下半截）。 */
@@ -75,7 +74,7 @@ public final class ChainMiningEvents {
     private ChainMiningEvents() {
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (event.isCanceled() || PROCESSING.get() || !(event.getPlayer() instanceof ServerPlayer player)
                 || !(player.level() instanceof ServerLevel level) || player.isSpectator()) return;
@@ -98,8 +97,8 @@ public final class ChainMiningEvents {
 
         PROCESSING.set(true);
         try {
-            boolean durabilityCharged = false;
             boolean durabilityProtection = Config.CHAIN_MINING_DURABILITY_PROTECTION.get();
+            int brokenByChain = 0;
             for (BlockPos pos : candidates) {
                 if (!creativeMode && !player.mayUseItemAt(pos, Direction.UP, tool)) continue;
                 BlockState state = level.getBlockState(pos);
@@ -107,9 +106,20 @@ public final class ChainMiningEvents {
                         || (!creativeMode && state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state))) continue;
                 List<ItemStack> drops = creativeMode ? List.of()
                         : Block.getDrops(state, level, pos, null, player, tool);
+                // 自动冶炼：连锁方块不走 BreakEvent，这里直接按附魔规则把粗矿换成锭。
+                if (!creativeMode) {
+                    int smeltLevel = AutoSmeltEnchantment.levelOf(tool);
+                    if (smeltLevel > 0 && AutoSmeltEnchantment.isSmeltable(state)) {
+                        drops = AutoSmeltEnchantment.smeltDrops(level, drops, smeltLevel);
+                    }
+                }
                 if (!level.removeBlock(pos, false)) continue;
                 level.levelEvent(2001, pos, Block.getId(state));
                 for (ItemStack drop : drops) Block.popResource(level, pos, drop);
+                // 无中生有：每个连锁方块各抽一次卡，相当于一次连锁完成整批独立判定。
+                if (!creativeMode) applyGatheringExtras(level, pos, state, tool);
+                // 原版挖掘经验由 spawnAfterBreak 处理，连锁路径需手动补上，保证与逐个挖掘一致。
+                if (!creativeMode) spawnMiningExperience(level, player, pos, state, tool);
                 EmberStarSorceressEvents.addMinedBlocks(player, 1);
                 // 连锁破坏不走 BlockEvent.BreakEvent，需手动累计匠心传承（含中国制造）的破坏数
                 CraftsmanshipEnchantment.addBreaks(player, tool, 1);
@@ -118,15 +128,16 @@ public final class ChainMiningEvents {
                     player.getFoodData().setSaturation(
                             Math.max(0.0F, player.getFoodData().getSaturationLevel() - SATURATION_COST_PER_BLOCK));
                 }
-                if (!creativeMode && !durabilityCharged) {
-                    // 只在首次成功连锁破坏后逐点结算，保留原版耐久附魔与逐次免耗判定。
-                    int durabilityCost = durabilityProtection ? MAX_EXTRA_BLOCKS / 2 : MAX_EXTRA_BLOCKS;
-                    for (int point = 0; point < durabilityCost; point++) {
-                        if (player.getMainHandItem() != tool || tool.isEmpty()) break;
-                        tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-                    }
-                    durabilityCharged = true;
+                brokenByChain++;
+            }
+
+            if (!creativeMode && brokenByChain > 0) {
+                // 耐久在全部掉落结算完成后才扣除：耐久不足时会把剩余耐久扣完，但不会因此少掉方块。
+                // 仍逐点调用 hurtAndBreak，保留原版耐久附魔与自动换工具的逐次判定。
+                int durabilityCost = durabilityProtection ? MAX_EXTRA_BLOCKS / 2 : MAX_EXTRA_BLOCKS;
+                for (int point = 0; point < durabilityCost; point++) {
                     if (player.getMainHandItem() != tool || tool.isEmpty()) break;
+                    tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
                 }
             }
         } finally {
@@ -140,11 +151,37 @@ public final class ChainMiningEvents {
     }
 
     /**
-     * 耕种右键入口：只接管“右键方块”这一动作，且仅在服务端执行。
-     * 该行为不再单独占用一个模式，只要连锁挖掘处于开启状态，任何挖掘模式下都生效：
-     * 右键成熟作物 → 收下周围成熟作物并直接补种；手持锄头 → 一键开垦 8×8 耕地；
-     * 手持种子 → 把种子沿附近耕地扩散播种。
-     * 不取消事件，让原版逻辑在已被占用的位置自然失败即可。
+     * 采集类附魔的连锁附加掉落。
+     * 无中生有：对每个连锁方块各抽一次卡；剪刀采树叶时按同样概率追加金苹果。
+     * 不逐条播报聊天栏，避免一次连锁刷满屏幕。
+     */
+    private static void applyGatheringExtras(ServerLevel level, BlockPos pos, BlockState state, ItemStack tool) {
+        int enchantLevel = ExNihiloEnchantment.levelOf(tool);
+        if (enchantLevel <= 0) return;
+
+        if (tool.is(Items.SHEARS)) {
+            if (state.is(BlockTags.LEAVES)) ExNihiloEnchantment.rollShearDrops(level, pos, enchantLevel);
+            return;
+        }
+
+        if (!tool.isCorrectToolForDrops(state)) return;
+        if (!ExNihiloEnchantment.isStoneBlock(state)) return;
+        ItemStack extra = ExNihiloEnchantment.rollExtraDrop(level, enchantLevel);
+        if (!extra.isEmpty()) Block.popResource(level, pos, extra);
+    }
+
+    /** 连锁方块的原版挖掘经验：等价于原版 spawnAfterBreak 里的经验结算。 */
+    private static void spawnMiningExperience(ServerLevel level, ServerPlayer player, BlockPos pos,
+            BlockState state, ItemStack tool) {
+        int exp = state.getBlock().getExpDrop(state, level, pos, null, player, tool);
+        if (exp <= 0) return;
+        level.addFreshEntity(new ExperienceOrb(level,
+                pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, exp));
+    }
+
+    /**
+     * 一键播种入口：只接管“手持种子右键耕地”这一动作，且仅在服务端执行。
+     * 只要连锁挖掘处于开启状态，任何挖掘模式下都生效；收获与开垦不再接管。
      */
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -157,113 +194,9 @@ public final class ChainMiningEvents {
         ChainMiningState.State state = ChainMiningState.get(player);
         if (!state.enabled()) return;
 
-        BlockPos origin = event.getPos();
-        BlockState clicked = level.getBlockState(origin);
         ItemStack held = player.getMainHandItem();
-        // 成熟作物优先：手里拿着对应种子/作物时也要能触发收获，而不是被播种分支拦下
-        if (clicked.getBlock() instanceof CropBlock crop && crop.isMaxAge(clicked)) {
-            harvestArea(level, player, origin, held);
-        } else if (held.getItem() instanceof HoeItem) {
-            tillArea(level, player, origin, held);
-        } else if (SEED_CROPS.containsKey(held.getItem())) {
-            plantArea(level, player, origin, held);
-        }
-    }
-
-    /** 一键开垦：以点击的方块为锚点向四周铺出 8×8 的耕地（dx/dz 取 -3..4）。 */
-    private static void tillArea(ServerLevel level, ServerPlayer player, BlockPos origin, ItemStack tool) {
-        if (!isTillable(level.getBlockState(origin))) return;
-        boolean creative = player.isCreative();
-        for (int dx = -3; dx <= 4; dx++) {
-            for (int dz = -3; dz <= 4; dz++) {
-                BlockPos pos = origin.offset(dx, 0, dz);
-                if (!level.hasChunkAt(pos) || !level.isEmptyBlock(pos.above())) continue;
-                if (!isTillable(level.getBlockState(pos))) continue;
-
-                level.setBlock(pos, Blocks.FARMLAND.defaultBlockState(), 3);
-                level.playSound(null, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-                // 创造模式不消耗耐久，生存模式每开垦一格扣 1 点
-                if (!creative) {
-                    tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-                    if (tool.isEmpty()) return;
-                }
-            }
-        }
-    }
-
-    /** 一键收获：右键成熟作物时，沿相连耕地收取所有成熟作物，并原地补种。 */
-    private static void harvestArea(ServerLevel level, ServerPlayer player, BlockPos origin, ItemStack tool) {
-        BlockPos farmland = origin.below();
-        if (!level.getBlockState(farmland).is(Blocks.FARMLAND)) return;
-
-        boolean creative = player.isCreative();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
-        visited.add(farmland);
-        queue.addLast(farmland);
-
-        int harvested = 0;
-        while (!queue.isEmpty() && harvested < MAX_EXTRA_BLOCKS) {
-            // 扫描上限，避免在超大农田上无限扩散拖慢服务端
-            if (visited.size() > MAX_FARM_SCAN) break;
-            BlockPos current = queue.removeFirst();
-
-            BlockPos cropPos = current.above();
-            BlockState cropState = level.getBlockState(cropPos);
-            if (cropState.getBlock() instanceof CropBlock crop && crop.isMaxAge(cropState)) {
-                harvestAndReplant(level, player, cropPos, cropState, crop, tool, creative);
-                harvested++;
-            }
-
-            for (Direction direction : HORIZONTAL) {
-                BlockPos next = current.relative(direction);
-                if (!visited.add(next) || !level.hasChunkAt(next)) continue;
-                if (level.getBlockState(next).is(Blocks.FARMLAND)) queue.addLast(next);
-            }
-        }
-    }
-
-    /**
-     * 收下一株成熟作物并直接补种：先按原版方式播报破坏特效、把收获物掉在原地，
-     * 再从这株自己的掉落物里留一颗种子补种，不够时从背包扣；创造模式不消耗种子。
-     * 拿不到种子就只收获、不补种。
-     */
-    private static void harvestAndReplant(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
-            CropBlock crop, ItemStack tool, boolean creative) {
-        List<ItemStack> drops = Block.getDrops(state, level, pos, null, player, tool);
-        Item seed = seedFor(crop);
-        boolean replanted = false;
-        if (seed != null) {
-            for (ItemStack drop : drops) {
-                if (drop.is(seed) && !drop.isEmpty()) {
-                    drop.shrink(1);
-                    replanted = true;
-                    break;
-                }
-            }
-            if (!replanted && creative) replanted = true;
-            if (!replanted && consumeSeed(player, seed)) replanted = true;
-        }
-
-        // 破坏粒子与音效，收获物以掉落物形式留在原地，而不是直接进背包
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        for (ItemStack drop : drops) {
-            if (!drop.isEmpty()) Block.popResource(level, pos, drop);
-        }
-
-        if (replanted) {
-            level.setBlock(pos, crop.getStateForAge(0), 3);
-        } else {
-            level.destroyBlock(pos, false);
-        }
-    }
-
-    /** 作物对应的种子物品：沿用播种表反查，表里没有的作物不自动补种。 */
-    private static Item seedFor(CropBlock crop) {
-        for (Map.Entry<Item, BlockState> entry : SEED_CROPS.entrySet()) {
-            if (entry.getValue().getBlock() == crop) return entry.getKey();
-        }
-        return null;
+        if (!SEED_CROPS.containsKey(held.getItem())) return;
+        plantArea(level, player, event.getPos(), held);
     }
 
     /** 一键播种：从点击的耕地出发，水平四方向 BFS，最多播种 64 株，生存模式逐株消耗背包种子。 */
@@ -309,11 +242,6 @@ public final class ChainMiningEvents {
             }
         }
         return false;
-    }
-
-    /** 能被锄头开垦成耕地的方块。 */
-    private static boolean isTillable(BlockState state) {
-        return state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL);
     }
 
     /**

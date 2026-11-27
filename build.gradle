@@ -163,6 +163,10 @@ dependencies {
 
     // 帕秋莉：软依赖，仅开发运行时加载，用于验证图鉴与创造模式分区里的《终界之书》
     localRuntime "maven.modrinth:patchouli:BIogJv2D"
+
+    // 车万女仆：软依赖，仅用于编译期实现女仆饰品扩展；未安装时相关类不会被加载
+    compileOnly "maven.modrinth:touhou-little-maid:tXG1TkGx"
+    localRuntime "maven.modrinth:touhou-little-maid:tXG1TkGx"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

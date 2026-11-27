@@ -122,17 +122,17 @@ public final class ExNihiloEnchantment {
         // 剪刀：采集树叶时概率额外掉落金苹果
         if (tool.is(Items.SHEARS)) {
             if (state.is(BlockTags.LEAVES) && level instanceof ServerLevel serverLevel) {
-                handleShearDrop(serverLevel, event.getPos(), enchantLevel);
+                rollShearDrops(serverLevel, event.getPos(), enchantLevel);
             }
             return;
         }
 
         // 镐：挖掘石质方块时额外爆矿
         if (!tool.isCorrectToolForDrops(state)) return;
-        if (!STONE_BLOCKS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())) return;
+        if (!isStoneBlock(state)) return;
         if (!(level instanceof ServerLevel serverLevel)) return;
 
-        ItemStack drop = rollDrop(serverLevel, enchantLevel);
+        ItemStack drop = rollExtraDrop(serverLevel, enchantLevel);
         if (drop.isEmpty()) return;
 
         Block.popResource(level, event.getPos(), drop);
@@ -142,7 +142,13 @@ public final class ExNihiloEnchantment {
         }
     }
 
-    private static ItemStack rollDrop(ServerLevel level, int enchantLevel) {
+    /** 该方块是否属于会触发额外爆矿的石质基底方块（连锁挖掘复用同一判定）。 */
+    public static boolean isStoneBlock(BlockState state) {
+        return STONE_BLOCKS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+    }
+
+    /** 单次抽卡：按等级概率决定稀有池或普通池，连锁挖掘对每个方块各抽一次。 */
+    public static ItemStack rollExtraDrop(ServerLevel level, int enchantLevel) {
         if (level.random.nextDouble() < RARE_CHANCE_PER_LEVEL * enchantLevel) {
             return rollRareDrop(level);
         }
@@ -168,8 +174,8 @@ public final class ExNihiloEnchantment {
         return commonDrops[level.random.nextInt(commonDrops.length)];
     }
 
-    /** 剪刀模式：等级倍率 I:1×, II:1.5×, III:2×。 */
-    private static void handleShearDrop(ServerLevel level, BlockPos pos, int enchantLevel) {
+    /** 剪刀模式：等级倍率 I:1×, II:1.5×, III:2×。连锁采集树叶时逐块复用。 */
+    public static void rollShearDrops(ServerLevel level, BlockPos pos, int enchantLevel) {
         double levelMultiplier = 1.0D + (enchantLevel - 1) * 0.5D;
         if (level.random.nextDouble() < GOLDEN_APPLE_CHANCE * levelMultiplier) {
             Block.popResource(level, pos, new ItemStack(Items.GOLDEN_APPLE));

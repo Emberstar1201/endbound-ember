@@ -289,7 +289,8 @@ public final class ZombieGirlCampEvents {
 
     private static void fillCampLoot(ServerLevel level, RandomizableContainerBlockEntity container,
                                      RandomSource random) {
-        int rolls = 2 + random.nextInt(3);
+        // 每个容器在原有 2～4 次抽取的基础上提高到 3～6 次，平均物资量约为原来的 150%。
+        int rolls = 3 + random.nextInt(4);
         for (int i = 0; i < rolls; i++) {
             ItemStack stack = rollCampLoot(level, random);
             int slot = random.nextInt(container.getContainerSize());

@@ -38,7 +38,6 @@ public final class CemeteryEvents {
     private static final String DWELL_TAG = "EndboundEmberCemeteryDwell";
     /** 需要在墓园内安静停留的时间：60 秒。 */
     private static final int REQUIRED_DWELL_TICKS = 20 * 60;
-
     private CemeteryEvents() {}
 
     public static String validateTemplate(ServerLevel level) {
@@ -124,7 +123,8 @@ public final class CemeteryEvents {
         }
         if (!containers.isEmpty()) {
             net.minecraft.world.Container treasure = containers.get(level.getRandom().nextInt(containers.size()));
-            int rolls = 2 + level.getRandom().nextInt(4);
+            // 墓园的主要物资桶由原有 2～5 次抽取提高到 3～7 次，避免多个容器分摊后过于稀疏。
+            int rolls = 3 + level.getRandom().nextInt(5);
             for (int i = 0; i < rolls; i++) {
                 treasure.setItem(level.getRandom().nextInt(treasure.getContainerSize()), randomTreasure(level));
             }
@@ -239,5 +239,6 @@ public final class CemeteryEvents {
         player.getPersistentData().remove(DWELL_TAG);
         player.displayClientMessage(Component.translatable("message.endbound_ember.cemetery_disturbed"), true);
     }
+
 
 }
