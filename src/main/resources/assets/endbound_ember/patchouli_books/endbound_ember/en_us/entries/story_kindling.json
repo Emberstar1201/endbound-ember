@@ -1,0 +1,33 @@
+{
+  "name": "Passing the Flame",
+  "category": "endbound_ember:story",
+  "icon": "minecraft:torch",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "The Light in the Old House",
+      "text": "When I found the house, half its roof had already fallen in.$(br2)On the broken wall hung a wooden shelf, and on it lay a Dawn Amulet. Beside the amulet, four portions of Void Stardust held down four pinches of Emberstar, and the wind nearly scattered them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Morning That Never Fell",
+      "text": "Outside, the ground had once been covered with stone that glowed on its own. Now only a few pieces still shone.$(br2)The whole ruin felt like a single morning that had never broken."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Steps Not Written",
+      "text": "The journal should have held a rite, but that page had been torn out.$(br2)Only one line remained: 'Do not do as I did.'$(br2)I asked the old woman who had brought me whether she had taken the method away because she was not kind enough. She said that was not how fire was passed on. To set things down after another's hands, she said, would leave you only with a heap of stones that would never burn."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Was Passed On",
+      "text": "Later, the old woman laid the Dawn Amulet in my palm. She said it was not an answer, only proof that someone had once been willing to keep lighting something.$(br2)I asked her what Anahita was. She smiled. 'It is the name the ones after me gave to the next morning.'$(br2)Wind came through the broken roof. There was no oracle in that house, only those four portions of Void Stardust, still faintly glowing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Fire Still Burning",
+      "text": "I gathered what remained on the broken wall into my pack, including the few stones that still shone.$(br2)The old woman said that if I truly wished to know how it became Anahita, I should not remember only what she had set down, but why she had set it down at all.$(br2)I asked nothing more. When I left, dawn had just come, and a torch still burned by the door.$(br2)I do not know whether that counts as an answer."
+    }
+  ]
+}

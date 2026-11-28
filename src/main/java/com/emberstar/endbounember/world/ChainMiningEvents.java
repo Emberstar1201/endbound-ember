@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
@@ -196,13 +197,20 @@ public final class ChainMiningEvents {
 
         ItemStack held = player.getMainHandItem();
         if (!SEED_CROPS.containsKey(held.getItem())) return;
-        plantArea(level, player, event.getPos(), held);
+        if (plantArea(level, player, event.getPos(), held) > 0) {
+            // 连锁播种已经处理本次交互，阻止原版再使用一次种子，并同步服务端背包数量。
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            player.containerMenu.broadcastChanges();
+        }
     }
 
     /** 一键播种：从点击的耕地出发，水平四方向 BFS，最多播种 64 株，生存模式逐株消耗背包种子。 */
-    private static void plantArea(ServerLevel level, ServerPlayer player, BlockPos origin, ItemStack seedStack) {
-        BlockState crop = SEED_CROPS.get(seedStack.getItem());
-        if (crop == null || !level.getBlockState(origin).is(Blocks.FARMLAND)) return;
+    private static int plantArea(ServerLevel level, ServerPlayer player, BlockPos origin, ItemStack seedStack) {
+        // 必须在扣除物品前固定种子类型：手持堆叠耗尽后 getItem() 会返回 AIR，不能再据此查找耗材。
+        Item seedItem = seedStack.getItem();
+        BlockState crop = SEED_CROPS.get(seedItem);
+        if (crop == null || !level.getBlockState(origin).is(Blocks.FARMLAND)) return 0;
 
         boolean creative = player.isCreative();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -217,7 +225,9 @@ public final class ChainMiningEvents {
             BlockPos current = queue.removeFirst();
 
             BlockPos above = current.above();
-            if (level.isEmptyBlock(above) && (creative || consumeSeed(player, seedStack.getItem()))) {
+            if (level.isEmptyBlock(above) && crop.canSurvive(level, above)) {
+                // 生存模式每株消耗一粒同类种子；背包种子用尽后立即停止扩散。
+                if (!creative && !consumeSeed(player, seedItem)) break;
                 level.setBlock(above, crop, 3);
                 planted++;
             }
@@ -228,6 +238,7 @@ public final class ChainMiningEvents {
                 if (level.getBlockState(next).is(Blocks.FARMLAND)) queue.addLast(next);
             }
         }
+        return planted;
     }
 
     /** 从玩家背包里扣掉 1 个手持的那种种子，扣不到说明种子用完了。 */
@@ -235,7 +246,7 @@ public final class ChainMiningEvents {
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.is(seedItem)) {
+            if (!stack.isEmpty() && stack.is(seedItem)) {
                 stack.shrink(1);
                 inventory.setChanged();
                 return true;

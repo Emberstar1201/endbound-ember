@@ -32,6 +32,7 @@
     "WitherBossDawnArrowMixin",
     "GoetyApostleFlightMixin",
     "CarryOnPickupHandlerMixin",
+    "TouhouMaidTargetMixin",
     "AnvilMechanicsMixin",
     "SmithingMenuDawnAmuletMixin"
   ],

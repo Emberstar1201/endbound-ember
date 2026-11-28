@@ -1,0 +1,21 @@
+{
+  "parent": "endbound_ember:dawn_amulet",
+  "display": {
+    "icon": {"id": "endbound_ember:anahita_firstlight_liddell"},
+    "title": {"translate": "advancements.endbound_ember.passing_the_torch.title"},
+    "description": {"translate": "advancements.endbound_ember.passing_the_torch.description"},
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_anahita_amulet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{"items": "endbound_ember:anahita_firstlight_liddell"}]
+      }
+    }
+  },
+  "rewards": {"experience": 100}
+}

@@ -73,10 +73,15 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
 
     /** 汇聚粒子的星尘颜色（淡紫）：星尘光环仪式 */
     private static final Vector3f HALO_DUST_COLOR = new Vector3f(0.78F, 0.72F, 1.0F);
-    /** 汇聚粒子的晨曦颜色（#fff5d7）：晨曦护符仪式 */
-    private static final Vector3f AMULET_DUST_COLOR = new Vector3f(1.0F, 0.96F, 0.84F);
+    /** 汇聚粒子的晨曦颜色（暖金色）：晨曦护符仪式 */
+    private static final Vector3f AMULET_DUST_COLOR = new Vector3f(1.0F, 0.84F, 0.46F);
     /** 汇聚粒子的嫩绿颜色：生命之星仪式 */
     private static final Vector3f LIFE_STAR_DUST_COLOR = new Vector3f(0.58F, 0.95F, 0.52F);
+    /** 海洋与虚空仪式分别使用蓝青、紫罗兰色星尘。 */
+    private static final Vector3f OCEAN_STAR_DUST_COLOR = new Vector3f(0.15F, 0.78F, 0.95F);
+    private static final Vector3f VOID_STAR_DUST_COLOR = new Vector3f(0.57F, 0.24F, 0.88F);
+    /** 阿娜希塔以淡紫星尘为底，金色晨曦作为点缀。 */
+    private static final Vector3f ANAHITA_DUST_COLOR = new Vector3f(0.86F, 0.75F, 1.0F);
     /** 一个粒子从环绕展示台飞到中心所需的 tick 数 */
     private static final int PARTICLE_TRAVEL_TICKS = 40;
     /** 每个环绕展示台同时存在的粒子数，越多轨迹越连贯但开销越大 */
@@ -145,10 +150,71 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         if (level.getNearestPlayer(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                 ANIMATION_RANGE, false) != null) {
             pedestal.advanceAnimation();
+            if (pedestal.isRitualActive()
+                    && pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
+                spawnItemRitualParticles(level, pos, pedestal);
+            }
         }
     }
 
-    /** 服务端推进仪式动画：汇聚粒子、到时间后把材料替换成产物、最后炸开 */
+    /** 产物仪式的主题星尘流由客户端按同步时钟生成，与升起的核心始终对齐。 */
+    private static void spawnItemRitualParticles(Level level, BlockPos pos, DisplayPedestalBlockEntity pedestal) {
+        var type = pedestal.getRitualType();
+        Vector3f color = dustColor(type);
+        var accent = switch (type) {
+            case LIFE_STAR -> ParticleTypes.HAPPY_VILLAGER;
+            case OCEAN_STAR -> ParticleTypes.NAUTILUS;
+            case VOID_STAR -> ParticleTypes.PORTAL;
+            // 晨曦护符补充暖色余烬；阿娜希塔用星尘微粒叠加金色尘埃。
+            case AMULET -> ParticleTypes.FLAME;
+            case ANAHITA -> ParticleTypes.ENCHANT;
+            default -> ParticleTypes.END_ROD;
+        };
+        int elapsed = pedestal.getRitualElapsed(0);
+        int swap = pedestal.getRitualType().swapTick();
+        if (elapsed < 0 || elapsed >= pedestal.getRitualDuration() || (elapsed & 1) != 0) return;
+        double cx = pos.getX() + 0.5D;
+        double cz = pos.getZ() + 0.5D;
+        if (elapsed >= swap) {
+            // 成型后的星尘缓慢落下，密度随余辉衰减，不再从已经消耗的材料台吸取能量。
+            double fade = 1.0D - (elapsed - swap) / (double) (pedestal.getRitualDuration() - swap);
+            int count = (int) Math.ceil(3 * fade);
+            for (int i = 0; i < count; i++) {
+                double angle = level.random.nextDouble() * Math.PI * 2;
+                double radius = level.random.nextDouble() * 3.2D * fade;
+                level.addParticle(new DustParticleOptions(color, 0.85F), cx + Math.cos(angle) * radius,
+                        pos.getY() + 2.0D + level.random.nextDouble() * 2.5D,
+                        cz + Math.sin(angle) * radius, 0, -0.018D, 0);
+            }
+            return;
+        }
+        double charge = Math.min(1.0D, elapsed / (double) (swap - 20));
+        double focusY = pos.getY() + 1.35D + 1.65D * charge * charge * (3 - 2 * charge);
+        // 末段保留一小段静默：外圈收束，等待诞生瞬间，避免从头到尾都是同一密度的粒子。
+        if (elapsed >= swap - 16) return;
+        List<BlockPos> sources = pedestal.getAltarPedestals();
+        for (int i = 0; i < sources.size(); i++) {
+            if (elapsed < 12 + i * 5) continue;
+            BlockPos source = sources.get(i);
+            double t = Math.floorMod(elapsed + i * 7, 48) / 48.0D;
+            double inv = 1 - t;
+            double x = inv * source.getX() + t * pos.getX() + 0.5D;
+            double z = inv * source.getZ() + t * pos.getZ() + 0.5D;
+            double y = inv * (source.getY() + 1.4D) + t * focusY + Math.sin(t * Math.PI) * 1.8D;
+            level.addParticle(new DustParticleOptions(color, 0.85F), x, y, z, 0, 0, 0);
+            if ((elapsed & 3) == 0) level.addParticle(accent, x, y, z, 0, 0.006D, 0);
+        }
+        // 双螺旋星点围绕升起的核心向上攀升。
+        for (int i = 0; i < 2; i++) {
+            double angle = elapsed * 0.11D + i * Math.PI;
+            double radius = 1.9D - charge * 1.25D;
+            level.addParticle(accent, cx + Math.cos(angle) * radius,
+                    pos.getY() + 0.35D + (elapsed % 70) / 70.0D * 3.8D,
+                    cz + Math.sin(angle) * radius, 0, 0.012D, 0);
+        }
+    }
+
+    /** 服务端负责仪式结算与关键音效；光环的连续演出由客户端按同步时钟绘制。 */
     private static void serverTick(Level level, BlockPos pos, BlockState state, DisplayPedestalBlockEntity pedestal) {
         if (!pedestal.isRitualActive()) {
             return;
@@ -163,9 +229,10 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                     spawnSoulStreams(serverLevel, pos, pedestal, elapsed);
                     spawnSummonCharge(serverLevel, pos, elapsed, type.swapTick());
                 }
-            } else {
-                spawnConvergingParticles(serverLevel, pos, pedestal, elapsed, dustColor(type));
+            } else if (type == DisplayPedestalBlockEntity.RitualType.HALO) {
+                playHaloRitualSounds(serverLevel, pos, elapsed);
             }
+            // 产物仪式的连续粒子已统一交给客户端，避免重复绘制和逐粒子网络广播。
         }
         if (elapsed >= type.swapTick() && !pedestal.isRitualSwapped()) {
             pedestal.setRitualSwapped(true);
@@ -181,13 +248,41 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                 pedestal.setStoredItem(new ItemStack(product(type)));
                 consumeAltarMaterials(level, pedestal);
                 if (level instanceof ServerLevel serverLevel) {
-                    spawnBurstParticles(serverLevel, pos, dustColor(type));
-                    serverLevel.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0F, 1.2F);
+                    if (type == DisplayPedestalBlockEntity.RitualType.HALO) {
+                        // 光环诞生不用爆炸烟团遮挡产物，保留一次闪光和向外绽开的星点。
+                        serverLevel.sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5D,
+                                pos.getY() + 3.0D, pos.getZ() + 0.5D, 1, 0, 0, 0, 0);
+                        serverLevel.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D,
+                                pos.getY() + 3.0D, pos.getZ() + 0.5D, 36, 0.1D, 0.1D, 0.1D, 0.12D);
+                        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2F, 0.7F);
+                        serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.4F, 0.65F);
+                    } else {
+                        // 让主题星盘的诞生环保持可见，避免通用爆炸烟团遮住产物。
+                        serverLevel.sendParticles(new DustParticleOptions(dustColor(type), 1.2F),
+                                pos.getX() + 0.5D, pos.getY() + 3.0D, pos.getZ() + 0.5D,
+                                48, 0.35D, 0.35D, 0.35D, 0.06D);
+                        serverLevel.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0F, 1.2F);
+                    }
                 }
             }
         }
         if (elapsed >= type.duration()) {
             pedestal.stopRitual();
+        }
+    }
+
+    /** 音效只在阶段节点和稀疏节拍触发，不逐 tick 叠音，也不影响原有仪式主音轨。 */
+    private static void playHaloRitualSounds(ServerLevel level, BlockPos pos, long elapsed) {
+        if (elapsed == 40 || elapsed == 120 || elapsed == 200) {
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS,
+                    0.65F, 0.6F + elapsed / 400.0F);
+        }
+        if (elapsed >= 40 && elapsed < 260 && elapsed % 40 == 0) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                    0.7F, 0.65F + elapsed / 300.0F);
+        }
+        if (elapsed == 260) {
+            level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.85F, 1.3F);
         }
     }
 
@@ -197,6 +292,8 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             case AMULET -> EndboundEmber.DAWN_AMULET.get();
             case ANAHITA -> EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get();
             case LIFE_STAR -> EndboundEmber.LIFE_STAR.get();
+            case OCEAN_STAR -> EndboundEmber.OCEAN_STAR.get();
+            case VOID_STAR -> EndboundEmber.VOID_STAR.get();
             default -> EndboundEmber.STARDUST_WITCH_HALO.get();
         };
     }
@@ -204,8 +301,11 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
     /** 仪式粒子配色 */
     private static Vector3f dustColor(DisplayPedestalBlockEntity.RitualType type) {
         return switch (type) {
-            case AMULET, ANAHITA -> AMULET_DUST_COLOR;
+            case AMULET -> AMULET_DUST_COLOR;
+            case ANAHITA -> ANAHITA_DUST_COLOR;
             case LIFE_STAR -> LIFE_STAR_DUST_COLOR;
+            case OCEAN_STAR -> OCEAN_STAR_DUST_COLOR;
+            case VOID_STAR -> VOID_STAR_DUST_COLOR;
             default -> HALO_DUST_COLOR;
         };
     }
@@ -539,6 +639,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
     /** 祭坛不完整时仍允许取回的仪式核心物品。 */
     private static boolean canTakeBackWhenIncomplete(ItemStack stored) {
         return stored.is(Items.NETHER_STAR) || stored.is(Items.END_CRYSTAL)
+                || stored.is(Items.CONDUIT) || stored.is(Items.CHORUS_FRUIT)
                 || stored.is(EndboundEmber.DAWN_AMULET.get())
                 || stored.is(EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
     }

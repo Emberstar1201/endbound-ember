@@ -17,6 +17,11 @@ public final class TouhouMaidCompat {
     }
 
     public static boolean isWearing(LivingEntity entity, Item item) {
-        return entity instanceof EntityMaid maid && maid.getMaidBauble().containsItem(item);
+        if (!(entity instanceof EntityMaid maid)) return false;
+        var baubles = maid.getMaidBauble();
+        for (int slot = 0; slot < baubles.getSlots(); slot++) {
+            if (baubles.getStackInSlot(slot).is(item)) return true;
+        }
+        return false;
     }
 }

@@ -1,0 +1,28 @@
+{
+  "name": "A Knot Without an Answer",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:stardust_cord_bracelet",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Beyond the Firelight",
+      "text": "The campfire was almost out. From the bottom of a chest I picked up a few motes of stardust, wondering whether they were the remains of some star.$(br2)My companion said a fallen star must leave behind some kind of purpose. I asked whether a broken stone had one too. He did not answer. He only bent down and fed another log to the fire.$(br2)That night, I sat beyond its light for a long while. The stardust entrusted nothing to me."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "An Empty Center",
+      "text": "I laid eight Emberstars before my knees in a ring, leaving nothing at the center. Wherever they had come from, however bright or dim, in the end they melted into a single Void Stardust.$(br2)No oracle spoke, and no one claimed the empty place in the middle.$(br2)I repeated this eight times and received eight portions of the same silence. So \"nothingness\" could be held in one's hands after all; holding it did not make the question any lighter."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Plain Piece of String",
+      "text": "Before dawn, I laid a plain piece of string at the center, with eight Void Stardust gathered around it.$(br2)The stardust kindled along the string, little by little, as if someone were sewing scattered pieces of night together. When I picked it up again, they had become a Stardust Cord Bracelet.$(br2)I tied the knot around my wrist and felt a little foolish: I had once asked the whole sky for an answer, and in the end had only learned to close a loop of string. The knot proved nothing. It could not even keep that night from passing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No Witness",
+      "text": "Later, someone asked whether wearing it meant I had finally found the meaning of being alive.$(br2)I untied the knot and opened my palm. There were no words inside, no soul sealed away. Only string and stardust.$(br2)If the world had never promised an answer, perhaps no one would keep our questions for us. I tied it on again. Not because I had found proof, but because, then, I still wanted to go on.$(br2)$(l:story_crown_without_throne)Next, a fragment: A Crown Without a Throne$(/l)"
+    }
+  ]
+}

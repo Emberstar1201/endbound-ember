@@ -1013,9 +1013,9 @@ public class EndboundEmber {
 
     /** 星尘光环的获取仪式：需要消耗的经验值总量 */
     public static final int HALO_RITUAL_EXPERIENCE_COST = 120_000;
-    /** 星尘光环的获取仪式：动画总时长（tick），15 秒 */
-    public static final int HALO_RITUAL_DURATION = 300;
-    /** 星尘光环的获取仪式：动画结束前多少 tick 完成光环替换 */
+    /** 星尘光环的获取仪式：14 秒凝聚 + 4 秒诞生余辉，共 18 秒。 */
+    public static final int HALO_RITUAL_DURATION = 360;
+    /** 星尘光环的获取仪式：第 280 tick 结算，剩余时间用于产物展示。 */
     public static final int HALO_RITUAL_SWAP_TICK = 280;
     /** 星尘光环的获取仪式：祭坛方块（守神的展示台）周围环绕的展示台数量要求 */
     public static final int HALO_RITUAL_PEDESTAL_COUNT = 8;

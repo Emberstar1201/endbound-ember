@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 /**
  * 展示台方块实体：保存展示中的物品栈，供渲染器读取并做悬浮动画。
  * <p>
- * 同时记录星尘光环仪式的进度，客户端据此播放 15 秒的凝结动画。
+ * 同时记录各类仪式的起始时间与种类，客户端据此同步播放对应演出。
  */
 public class DisplayPedestalBlockEntity extends BlockEntity {
     private static final String TAG_ITEM = "DisplayItem";
@@ -38,6 +38,10 @@ public class DisplayPedestalBlockEntity extends BlockEntity {
         ANAHITA(EndboundEmber.ANAHITA_RITUAL_DURATION, EndboundEmber.ANAHITA_RITUAL_SWAP_TICK),
         /** 生命之星：可种植底座 + 附魔金苹果 / 任意花朵 / 闪烁的西瓜片。 */
         LIFE_STAR(EndboundEmber.LIFE_STAR_RITUAL_DURATION, EndboundEmber.LIFE_STAR_RITUAL_SWAP_TICK),
+        /** 海洋之星：海晶石系列底座 + 潮涌核心 / 海晶碎片 / 鹦鹉螺壳。 */
+        OCEAN_STAR(360, 280),
+        /** 虚空之星：末地石底座 + 紫颂果 / 黑曜石 / 末影珍珠。 */
+        VOID_STAR(360, 280),
         /** Herobrine 召唤：下界风格底座 + 中心与四角各一颗下界之星。 */
         HEROBRINE(EndboundEmber.HEROBRINE_RITUAL_DURATION, EndboundEmber.HEROBRINE_RITUAL_SUMMON_TICK);
 
@@ -68,7 +72,7 @@ public class DisplayPedestalBlockEntity extends BlockEntity {
     private RitualType ritualType = RitualType.HALO;
     /** 仪式开始的游戏时间（tick） */
     private long ritualStartTime;
-    /** 仪式开始时记录下来的环绕展示台位置，仅服务端用于生成汇聚粒子 */
+    /** 仪式开始时记录下来的环绕展示台位置，供服务端消耗材料及客户端绘制星尘流。 */
     private List<BlockPos> altarPedestals = List.of();
     /**
      * 客户端动画时间（tick）。只在玩家靠近时推进，玩家远离后停住，回来时从停住的位置继续，

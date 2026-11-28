@@ -1,0 +1,28 @@
+{
+  "name": "A Crown Without a Throne",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:stardust_witch_halo",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Entrusting a Knot to the Stars",
+      "text": "I once thought that if I raised the bracelet high enough, the stars would see me. Later, I walked to the End and learned that the sky could grow so dark that even \"above\" lost its meaning.$(br2)The stone there was solid enough. I carried home forty-nine blocks of End Stone and laid them seven across and seven deep, making a flat square of ground outside the house. I had not carved them into bricks, nor hollowed out the middle.$(br2)There, I meant to trace that unanswered circle again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nine Silent Stands",
+      "text": "At the center of the square I raised a display stand and left the Stardust Cord Bracelet upon it. The other eight stood at the four sides and four corners, close around it, their surfaces at the same height as the center.$(br2)Some stands were taken from old wood, others hewn from broken stone. They had come from different places, but I had wiped the dust from every one.$(br2)Upon each outer stand I laid a single Void Stardust. Neither the bracelet nor those eight motes was ever returned."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Hundred and Twenty Thousand Yesterdays",
+      "text": "The first time I bent to touch the center stand, nothing happened. The yesterdays I carried were still too light to fill the circle.$(br2)Afterward, I journeyed and labored until my experience had grown plentiful, then laid my palm upon it once more. What it swallowed came to exactly one hundred and twenty thousand.$(br2)A star chart unfolded in the air. Light gathered from all eight directions. After eighteen heartbeats, the bracelet was gone, and a Stardust Halo rested where it had been.$(br2)The world accepted the cost. It did not owe me an explanation."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No Throne Beneath the Crown",
+      "text": "I put on the halo and waited for a voice to proclaim my name.$(br2)Wind passed over the eaves, no different from before. That circle of light did not prove I was chosen, and a costly offering need not lead to some higher will. Perhaps matter had only changed shape according to its laws, and I had called the process a rite.$(br2)I sat for a while, then got up to close the door. Outside was still the same night, answering no one.$(br2)$(l:story_knot_without_answer)Previous: A Knot Without an Answer$(/l)"
+    }
+  ]
+}

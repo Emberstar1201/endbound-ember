@@ -49,8 +49,8 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Anahita Firstlight Liddell Amulet",
-      "text": "§lAdvanced ritual:§r Use the Dawn Amulet as the center core and the same 7×7 base of full light-emitting blocks (redstone lamps excluded).$(br2)Edge midpoints: void stardust$(br)Corners: stardust$(br2)Use eight pedestals around the edge, then right-click the center pedestal. The Dawn Amulet becomes the Anahita Firstlight Liddell Amulet when the ritual completes."
+      "title": "A Page Left Unfinished",
+      "text": "The Dawn Amulet was never the end. Most of the next page had been torn away, leaving only the names of a few things: a Dawn Amulet, four portions of Void Stardust, four pinches of Emberstar, and a whole stretch of stone ground that glowed on its own.$(br2)It left no order behind, and no rite. As if the one who wrote it would not hand a seed of fire to anyone who could only copy.$(br2)Whatever answer remained may have been kept in another fragment: $(l:story_kindling)Passing the Flame$(/l)."
     }
   ]
 }

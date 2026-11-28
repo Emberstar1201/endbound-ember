@@ -8,12 +8,45 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:void_star",
       "title": "虚空之星",
-      "text": "§l获取方式：§r 在工作台中以黑曜石 ×4、末影珍珠 ×4、紫颂果 ×1 合成。$(br2)§l生效条件：§r 放入饰品栏，或放在主手/副手。$(br2)虚空之躯：免疫摔落伤害与虚空伤害。$(br)归墟：坠入虚空时被送回重生点。$(br)虚空涟漪：每 2 秒对周围 18 格内的敌对生物造成虚空伤害。"
+      "text": "§l获取方式：§r在展示台完成仪式。$(br2)§l生效条件：§r 放入饰品栏，或放在主手/副手。$(br2)虚空之躯：免疫摔落伤害与虚空伤害。$(br)归墟：坠入虚空时被送回重生点。$(br)虚空涟漪：每 2 秒对周围 18 格内的敌对生物造成虚空伤害。"
     },
     {
-      "type": "patchouli:crafting",
-      "recipe": "endbound_ember:void_star",
-      "text": "图中为合成摆法：四角黑曜石，四边末影珍珠，中心紫颂果。"
+      "type": "patchouli:multiblock",
+      "name": "虚空之星仪式（半径3示例）",
+      "multiblock": {
+        "pattern": [
+          [
+            "p  p  p",
+            "       ",
+            "       ",
+            "p  0  p",
+            "       ",
+            "       ",
+            "p  p  p"
+          ],
+          [
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg"
+          ]
+        ],
+        "mapping": {
+          "g": "minecraft:end_stone",
+          "p": "endbound_ember:display_pedestal",
+          "0": "endbound_ember:display_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "7×7 底座必须使用末地石。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "仪式摆放",
+      "text": "中心展示台放置紫颂果。在半径 1、2 或 3 的任一环上摆放八个展示台：四角放黑曜石，四边中点放末影珍珠。摆好后右键中心展示台开始仪式。仪式持续 360 tick（18 秒），材料在 280 tick 后转化，不消耗经验。"
     }
   ]
 }

@@ -8,13 +8,45 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:ocean_star",
       "title": "海洋之星",
-      "text": "§l获取方式：§r 通过下一页的合成配方制作。$(br2)§l生效条件：§r 放入饰品栏，或放在主手/副手。$(br2)海渊之息：氧气始终维持满值，并免疫溺水伤害。$(br)洋流之拥：水下泳速提升 200%，并抵消水流推力与缓慢效果。$(br)深渊无阻：免疫挖掘疲劳，且不受水中与悬空的挖掘减速。$(br)珊瑚之刃：水下挖掘速度提升 25%。$(br)潮汐同源：守卫者不会主动攻击你，除非你先动手。"
+      "text": "§l获取方式：§r在展示台完成仪式。$(br2)§l生效条件：§r 放入饰品栏，或放在主手/副手。$(br2)海渊之息：氧气始终维持满值，并免疫溺水伤害。$(br)洋流之拥：水下泳速提升 200%，并抵消水流推力与缓慢效果。$(br)深渊无阻：免疫挖掘疲劳，且不受水中与悬空的挖掘减速。$(br)珊瑚之刃：水下挖掘速度提升 25%。$(br)潮汐同源：守卫者不会主动攻击你，除非你先动手。"
     },
     {
-      "type": "patchouli:crafting",
-      "title": "合成配方",
-      "recipe": "endbound_ember:ocean_star",
-      "text": "图中为合成摆法：四角海晶碎片，四边鹦鹉螺壳，中心潮涌核心。"
+      "type": "patchouli:multiblock",
+      "name": "海洋之星仪式（半径3示例）",
+      "multiblock": {
+        "pattern": [
+          [
+            "p  p  p",
+            "       ",
+            "       ",
+            "p  0  p",
+            "       ",
+            "       ",
+            "p  p  p"
+          ],
+          [
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg"
+          ]
+        ],
+        "mapping": {
+          "g": "minecraft:prismarine",
+          "p": "endbound_ember:display_pedestal",
+          "0": "endbound_ember:display_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "图中以海晶石为例；海洋仪式底座标签中的海晶石变种及海晶灯也可使用。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "仪式摆放",
+      "text": "用海洋仪式底座标签中的方块铺设 7×7 底座。中心展示台放置潮涌核心。在半径 1、2 或 3 的任一环上摆放八个展示台：四角放海晶碎片，四边中点放鹦鹉螺壳。摆好后右键中心展示台开始仪式。仪式持续 360 tick（18 秒），材料在 280 tick 后转化，不消耗经验。"
     }
   ]
 }

@@ -8,12 +8,45 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:void_star",
       "title": "虛空之星",
-      "text": "§l獲取方式：§r 在工作台中以黑曜石 ×4、終界珍珠 ×4、歌萊果 ×1 合成。$(br2)§l生效條件：§r 放入飾品欄，或放在主手/副手。$(br2)虛空之軀：免疫摔落傷害與虛空傷害。$(br)歸墟：墜入虛空時被送回重生點。$(br)虛空漣漪：每 2 秒對周圍 18 格內的敵對生物造成虛空傷害。"
+      "text": "§l取得方式：§r喺展示台完成儀式。$(br2)§l生效條件：§r 放入飾品欄，或放在主手/副手。$(br2)虛空之軀：免疫摔落傷害與虛空傷害。$(br)歸墟：墜入虛空時被送回重生點。$(br)虛空漣漪：每 2 秒對周圍 18 格內嘅敵對生物造成虛空傷害。"
     },
     {
-      "type": "patchouli:crafting",
-      "recipe": "endbound_ember:void_star",
-      "text": "圖中為合成擺法：四角黑曜石，四邊終界珍珠，中心歌萊果。"
+      "type": "patchouli:multiblock",
+      "name": "虛空之星儀式（半徑3示例）",
+      "multiblock": {
+        "pattern": [
+          [
+            "p  p  p",
+            "       ",
+            "       ",
+            "p  0  p",
+            "       ",
+            "       ",
+            "p  p  p"
+          ],
+          [
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg"
+          ]
+        ],
+        "mapping": {
+          "g": "minecraft:end_stone",
+          "p": "endbound_ember:display_pedestal",
+          "0": "endbound_ember:display_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "7×7 底座必須使用終界石。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "儀式擺放",
+      "text": "中心展示台放置歌萊果。喺半徑 1、2 或 3 嘅其中一個環上擺八個展示台：四角放黑曜石，四邊中點放終界珍珠。擺好後右鍵中心展示台開始儀式。儀式持續 360 tick（18 秒），材料會喺 280 tick 後轉化，而且唔消耗經驗。"
     }
   ]
 }

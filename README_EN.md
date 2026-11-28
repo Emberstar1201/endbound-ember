@@ -29,6 +29,32 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
 
+### 1.2.2 Changelog
+
+#### Ocean Star and Void Star Rituals
+
+- The Ocean Star and Void Star are no longer crafted at a workbench; they are now condensed through display-pedestal rituals.
+- The Ocean Star uses a 7×7 prismarine base (prismarine, prismarine bricks, dark prismarine, sea lanterns and their stairs and slabs), with a conduit at the center, prismarine shards at the corners and nautilus shells at the edge midpoints.
+- The Void Star uses a 7×7 end stone base, with a chorus fruit at the center, obsidian at the corners and ender pearls at the edge midpoints.
+- Both rituals last 360 ticks, transform the materials at tick 280 and cost no experience; the old workbench recipes have been removed.
+- The guidebook entries in all four languages now describe the rituals and base layouts.
+
+#### Ritual Star-Chart Presentation
+
+- Every item obtainable through a ritual now unfolds a star chart, gathers the materials and condenses the result on completion.
+- Theme palettes and motifs: Life Star uses green petals, Ocean Star blue-cyan ripples, Void Star a deep-purple counter-rotating orbit, the Dawn Amulet warm golden dawn rays, and the Anahita Amulet interwoven lilac stardust and dawn gold.
+- Converging particles follow the same themes, with matching stardust and accent particles for each ritual.
+
+#### Story Narrative and Hidden Clues
+
+- The Story category now includes four fragments: "The Daylight Between Two Seconds", "The Knot Without an Answer", "The Crown Without a Throne" and "Passing the Flame", revealing the time turbulence, the stardust cord bracelet and the halos through a traveler's experiences.
+- The Anahita Amulet's ritual steps are no longer stated in its item guide; the required materials now appear only faintly in the story "Passing the Flame".
+- The narrative remains pure story prose, without instruction-style game terminology.
+
+#### Advancements
+
+- Obtaining the Anahita Firstlight Liddell unlocks the "Passing the Torch" advancement.
+
 ### 1.2.1 Changelog
 
 #### Chain Mining
@@ -327,7 +353,7 @@ src/main/resources/assets/endbound_ember/textures/item/
 ## Development Environment
 
 - Minecraft 1.21.1
-- NeoForge 21.1.262
+- NeoForge 21.1.268
 - Java 21
 - Gradle Wrapper
 

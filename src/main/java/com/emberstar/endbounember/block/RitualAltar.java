@@ -6,6 +6,10 @@ import com.emberstar.endbounember.enchantment.DawnEnchantment;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
@@ -166,7 +170,28 @@ public final class RitualAltar {
             (level, pos, state) -> true, false, 2,
             "block.endbound_ember.display_pedestal.base_necro");
 
-    private static final List<Definition> DEFINITIONS = List.of(HALO, AMULET, ANAHITA, LIFE_STAR, HEROBRINE);
+    /** 用方块标签统一接受海晶石变种，并允许整合包补充同主题底座。 */
+    private static final TagKey<Block> OCEAN_RITUAL_BASE = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "ocean_ritual_base"));
+
+    /** 沿用原配方的九宫格材料关系，四角海晶碎片、四边鹦鹉螺壳。 */
+    private static final Definition OCEAN_STAR = new Definition(
+            RitualType.OCEAN_STAR, stack -> stack.is(Items.CONDUIT), 1, 3, SlotMode.RING,
+            stack -> stack.is(Items.PRISMARINE_SHARD), "item.minecraft.prismarine_shard",
+            stack -> stack.is(Items.NAUTILUS_SHELL), "item.minecraft.nautilus_shell",
+            (level, pos, state) -> state.is(OCEAN_RITUAL_BASE),
+            false, 3, "block.endbound_ember.display_pedestal.base_ocean");
+
+    /** 虚空之星以紫颂果为核心，在末地石上汇聚黑曜石与末影珍珠。 */
+    private static final Definition VOID_STAR = new Definition(
+            RitualType.VOID_STAR, stack -> stack.is(Items.CHORUS_FRUIT), 1, 3, SlotMode.RING,
+            stack -> stack.is(Items.OBSIDIAN), "block.minecraft.obsidian",
+            stack -> stack.is(Items.ENDER_PEARL), "item.minecraft.ender_pearl",
+            (level, pos, state) -> state.is(Blocks.END_STONE),
+            false, 3, "block.minecraft.end_stone");
+
+    private static final List<Definition> DEFINITIONS = List.of(
+            HALO, AMULET, ANAHITA, LIFE_STAR, OCEAN_STAR, VOID_STAR, HEROBRINE);
 
     private RitualAltar() {
     }

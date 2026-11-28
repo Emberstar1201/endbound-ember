@@ -8,13 +8,45 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:ocean_star",
       "title": "Ocean Star",
-      "text": "§lAcquisition: §r Craft it using the recipe on the next page.$(br2)§lCondition: §r Works while in a Curios slot, or in the main hand / off hand.$(br2)Abyssal Breath: oxygen always stays full, and you are immune to drowning damage.$(br)Embrace of the Current: swim speed increased by 200%, and water current push and Slowness are negated.$(br)Unblocked Abyss: immune to Mining Fatigue, and free of underwater and airborne mining penalties.$(br)Coral Blade: underwater mining speed increased by 25%.$(br)Tidal Kin: guardians will not attack you first."
+      "text": "§lAcquisition: §r Complete a display pedestal ritual.$(br2)§lCondition: §r Works while in a Curios slot, or in the main hand / off hand.$(br2)Abyssal Breath: oxygen always stays full, and you are immune to drowning damage.$(br)Embrace of the Current: swim speed increased by 200%, and water current push and Slowness are negated.$(br)Unblocked Abyss: immune to Mining Fatigue, and free of underwater and airborne mining penalties.$(br)Coral Blade: underwater mining speed increased by 25%.$(br)Tidal Kin: guardians will not attack you first."
     },
     {
-      "type": "patchouli:crafting",
-      "title": "Crafting Recipe",
-      "recipe": "endbound_ember:ocean_star",
-      "text": "The grid above shows the layout: prismarine shards in the corners, nautilus shells on the edges, conduit in the center."
+      "type": "patchouli:multiblock",
+      "name": "Ocean Star Ritual (Radius 3 Example)",
+      "multiblock": {
+        "pattern": [
+          [
+            "p  p  p",
+            "       ",
+            "       ",
+            "p  0  p",
+            "       ",
+            "       ",
+            "p  p  p"
+          ],
+          [
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg",
+            "ggggggg"
+          ]
+        ],
+        "mapping": {
+          "g": "minecraft:prismarine",
+          "p": "endbound_ember:display_pedestal",
+          "0": "endbound_ember:display_pedestal"
+        },
+        "symmetrical": true
+      },
+      "text": "Prismarine is one example from the ocean ritual base tag; sea lanterns and prismarine variants also work."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ritual Setup",
+      "text": "Build a 7×7 base from blocks in the ocean ritual base tag. Put a conduit on the center pedestal. On one ring at radius 1, 2, or 3, place eight pedestals: prismarine shards in the four corners and nautilus shells at the four cardinal points. Right-click the center pedestal to begin. The ritual takes 360 ticks (18 seconds), transforms the materials after 280 ticks, and costs no experience."
     }
   ]
 }

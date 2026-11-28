@@ -1,0 +1,33 @@
+{
+  "name": "Daylight Between Two Seconds",
+  "category": "endbound_ember:story",
+  "icon": "minecraft:clock",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Journey That Never Arrived",
+      "text": "When I came home from the Nether, there was no rain on the other side of the door.$(br2)White quartz stretched beneath my feet, smooth as a page no one had written on. The sky was white too, and a clock hung there, so vast it would not fit within my sight. Its second hand moved by one mark, yet I could find no sun.$(br2)I thought I was dead. But hunger remained, and there was still half a loaf in my pack."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Time Turbulence",
+      "text": "Afterward, I passed through the doors of the Nether and the End many times. Once, a door carried me back into that white daylight.$(br2)I began calling it \"Time Turbulence.\" It hides in the seams where worlds join. No key is needed; now and then, it simply draws a traveler inside.$(br2)I left a mark on the ground. When I returned, it was still there. Perhaps that blank expanse was waiting for me; perhaps waiting was only a word I had laid over silence."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Way Back",
+      "text": "The first time I left, I thought I would be kept there forever. Then a direction suddenly kindled in my heart, as if someone had written a name for me in the blankness. I followed it toward home, and rain began to fall on my roof again.$(br2)Only later did I understand that even empty-handed wanderers need not wait for death. When I grew still, the roads toward every world emerged. The way home was always there; the daylight had only taught me to stop listening.$(br2)The daylight did not ask me to stay."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two Circles",
+      "text": "An old page had sketched two halos together, with a warning beside them:$(br2)\"The Stardust Halo is born of a rite joining bracelet and stardust. The Time Halo is the ring that knocks upon the turbulence. Those who wore it, or carried it among trinkets close to the skin, could call the roads of the worlds to mind and walk into a daylight of their own. Do not mistake the first for the second.\""
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Next Second",
+      "text": "The note said nothing of where the Time Halo came from. On its reverse was only this:$(br)\"A clock can tell you that another second has passed. It cannot tell you why there should be a next one.\""
+    }
+  ]
+}
