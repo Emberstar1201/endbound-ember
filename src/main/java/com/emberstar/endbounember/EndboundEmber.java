@@ -1604,6 +1604,7 @@ public class EndboundEmber {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreativeTabContents);
+        modEventBus.addListener(com.emberstar.endbounember.compat.ElytraCurio::register);
         // 原版矿脉扩张：注册受配置控制的生物群系修改器
         modEventBus.addListener(com.emberstar.endbounember.world.OreVeinExpansion::register);
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
@@ -1614,6 +1615,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.ShockwaveVisualPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FlywheelDashPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.WindRipplePayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.ElytraFlightPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeTurbulenceTogglePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeHaloSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EnchantmentPreviewPayload::register);

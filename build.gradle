@@ -154,9 +154,8 @@ configurations {
 }
 
 dependencies {
-    // Curios is optional at runtime; it is available here for development and compilation.
-    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
-    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    // Curios 提供鞘翅及本模组其他饰品的槽位，是编译与运行时的必需依赖。
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
     // 耐久显示（DurabilityDisplay，客户端）：只在开发运行时加载，不会打进发布 jar
     localRuntime "maven.modrinth:hjotWeH6:A7SHl04E"

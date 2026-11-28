@@ -2,6 +2,7 @@ package com.emberstar.endbounember;
 
 import com.emberstar.endbounember.client.AcceleratorTorchModelHandler;
 import com.emberstar.endbounember.client.BossMusicConfigScreen;
+import com.emberstar.endbounember.client.ElytraSlotLayer;
 import com.emberstar.endbounember.client.FlameParticleProvider;
 import com.emberstar.endbounember.client.HaloLayers;
 import com.emberstar.endbounember.client.TimeHaloLayers;
@@ -196,6 +197,7 @@ public class EndboundEmberClient {
                 EndboundEmber.LOGGER.warn("[光环诊断] AddLayers: skin={} 的渲染器为 null", skin);
                 return;
             }
+            renderer.addLayer(new ElytraSlotLayer(renderer, event.getEntityModels()));
             renderer.addLayer(new HaloLayer(renderer));
             EndboundEmber.LOGGER.info("[光环诊断] AddLayers: skin={}, 渲染器={}, 当前层数={}",
                     skin, renderer.getClass().getName(), countLayers(renderer));

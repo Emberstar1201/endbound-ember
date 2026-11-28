@@ -134,9 +134,9 @@ public class StardustBlackHoleEntity extends Entity {
 
     private boolean canAffect(LivingEntity target) {
         if (!target.isAlive() || target.isInvulnerable()) return false;
+        // 黑洞只对非玩家生物生效：吸引与脉冲、坍缩伤害都排除所有玩家，包括施放者自己。
+        if (target instanceof Player) return false;
         if (target instanceof ZombieGirl zombieGirl && !zombieGirl.isTamed()) return false;
-        if (ownerUuid != null && ownerUuid.equals(target.getUUID())) return false;
-        if (target instanceof Player player && player.isSpectator()) return false;
         UUID targetOwner = ownerUuidOf(target);
         return ownerUuid == null || !ownerUuid.equals(targetOwner);
     }

@@ -10,6 +10,7 @@
     "ItemStackMaxDamageMixin",
     "ItemStackAutoReplaceMixin",
     "LivingEntityInventoryTotemMixin",
+    "LivingEntityElytraSlotMixin",
     "ItemEntityCactusDamageMixin",
     "ItemStackMadeInChinaMixin",
     "LevelTimeStopBlockEntityMixin",
@@ -44,7 +45,9 @@
     "ParticleEngineTimeStopMixin",
     "SwordBlockingMovementMixin",
     "SwordBlockingRenderMixin",
-    "KiloSnatchItemRendererMixin"
+    "KiloSnatchItemRendererMixin",
+    "LocalPlayerElytraSlotMixin",
+    "CapeLayerElytraSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1

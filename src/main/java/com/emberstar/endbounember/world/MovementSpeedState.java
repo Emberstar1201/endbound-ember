@@ -18,7 +18,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class MovementSpeedState {
     public static final int DEEP_SEA = 0;
     public static final int SOARING = 1;
+    /** 未设置档位时的默认速度（1.6 倍）。 */
     private static final int DEFAULT_STEP = 16;
+    /** 两种能力的最高档位（3.0 倍）。 */
+    private static final int MAX_STEP = 30;
     private static final String WATER_KEY = EndboundEmber.MODID + ":deep_sea_speed_step";
     private static final String SOARING_KEY = EndboundEmber.MODID + ":soaring_speed_step";
 
@@ -45,7 +48,7 @@ public final class MovementSpeedState {
     }
 
     private static int clampStep(int skill, int step) {
-        return Math.max(skill == DEEP_SEA ? 10 : 2, Math.min(DEFAULT_STEP, step));
+        return Math.max(skill == DEEP_SEA ? 10 : 2, Math.min(MAX_STEP, step));
     }
 
     private static int readStep(Player player, int skill) {
