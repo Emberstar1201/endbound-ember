@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Dawn Bloom",
-      "text": "§lMax Level: §r I$(br2)§lApplies to: §r Sword of the Free Will, Sword of the Free Will · Eternal Spark$(br2)§lEffect: §r Sword aura damage is raised from 100% to 350% (an extra +250%).$(br2)§lObtaining: §r Enchanting Table, loot chests, villager trades.$(br2)Only works on the Sword of the Free Will line."
+      "text": "§lMax Level: §r I$(br2)§lApplies to: §r Weapons, including the Sword of the Free Will line and tridents.$(br2)§lEffect: §r Melee hits release white-flame sword aura dealing 350% of attack damage. Eternal Spark retains its innate blue-flame aura.$(br2)§lObtaining: §r Enchanting Table, loot chests, villager trades.$(br2)Also works for companion girls and Touhou maids; aura follows friendly-fire protection rules."
     }
   ]
 }

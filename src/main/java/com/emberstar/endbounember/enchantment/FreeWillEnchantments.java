@@ -3,6 +3,7 @@ package com.emberstar.endbounember.enchantment;
 import java.util.Optional;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -24,6 +25,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -34,10 +36,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * 人权剑的附魔效果：晨映之花、希望之花与星火不灭；强化人权剑的固有技能在物品类中判定。
+ * 武器附魔效果：晨映之花、希望之花与星火不灭；强化人权剑的固有技能在物品类中判定。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class FreeWillEnchantments {
@@ -117,24 +120,34 @@ public final class FreeWillEnchantments {
         return 0;
     }
 
+    // 实际战斗只认已附着的附魔；附魔书中的存储附魔仅供展示和铁砧转移。
     public static boolean hasDawnBloom(ItemStack stack) {
-        return levelOf(stack, DAWN_BLOOM) > 0;
+        return !stack.isEmpty() && levelIn(stack, DataComponents.ENCHANTMENTS, DAWN_BLOOM) > 0;
     }
 
     public static boolean hasHopeBloom(ItemStack stack) {
-        return levelOf(stack, HOPE_BLOOM) > 0;
+        return !stack.isEmpty() && levelIn(stack, DataComponents.ENCHANTMENTS, HOPE_BLOOM) > 0;
     }
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        ItemStack weapon = player.getMainHandItem();
-        if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem)) return;
+        tickHopeBloom(player);
+    }
 
-        // 希望之花：低血量时持续获得抗性提升 II
-        boolean lowHealth = player.getHealth() <= player.getMaxHealth() * HOPE_THRESHOLD;
-        if (hasHopeBloom(weapon) && lowHealth && player.tickCount % 20 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
+    @SubscribeEvent
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity wearer) || wearer instanceof Player) return;
+        if (wearer.level().isClientSide || !TrinketEffects.isSupportedWearer(wearer)) return;
+        tickHopeBloom(wearer);
+    }
+
+    /** 希望之花：玩家与受支持同伴共用主手附魔判定，低血量时持续获得抗性提升 II。 */
+    private static void tickHopeBloom(LivingEntity wearer) {
+        ItemStack weapon = wearer.getMainHandItem();
+        boolean lowHealth = wearer.getHealth() <= wearer.getMaxHealth() * HOPE_THRESHOLD;
+        if (hasHopeBloom(weapon) && lowHealth && wearer.tickCount % 20 == 0) {
+            wearer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
                     HOPE_RESISTANCE_DURATION, HOPE_RESISTANCE_AMPLIFIER, true, false, true));
         }
     }
@@ -145,20 +158,20 @@ public final class FreeWillEnchantments {
 
         applyStagnationPierce(event);
 
-        if (event.getEntity() instanceof ServerPlayer victim) {
+        LivingEntity victim = event.getEntity();
+        if (victim instanceof Player || TrinketEffects.isSupportedWearer(victim)) {
             handleInstantKillImmunity(event, victim);
         }
 
         var source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer attacker)) return;
+        if (!(source.getEntity() instanceof LivingEntity attacker)) return;
+        if (!(attacker instanceof Player) && !TrinketEffects.isSupportedWearer(attacker)) return;
         if (source.getDirectEntity() != attacker) return;
         // 剑气伤害与虚空追加伤害已经结算完毕，不再参与近战加成
         if (source.is(VOID_SPARK) || source.is(BLUE_FLAME) || source.is(FREE_WILL_LIGHT)
                 || source.is(DawnEnchantment.DAMAGE_TYPE)) return;
 
         ItemStack weapon = attacker.getMainHandItem();
-        if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem)) return;
-
         applyHopeBloom(event, attacker, weapon);
     }
 
@@ -180,24 +193,26 @@ public final class FreeWillEnchantments {
         if (target.invulnerableTime > reduced) target.invulnerableTime = reduced;
     }
 
-    /** 希望之花：免疫一次即死伤害，冷却 15 分钟。 */
-    private static void handleInstantKillImmunity(LivingIncomingDamageEvent event, ServerPlayer player) {
+    /** 希望之花：玩家与受支持同伴免疫一次即死伤害，冷却 15 分钟。 */
+    private static void handleInstantKillImmunity(LivingIncomingDamageEvent event, LivingEntity wearer) {
         if (!event.getSource().is(DamageTypes.GENERIC_KILL)) return;
-        ItemStack weapon = player.getMainHandItem();
+        ItemStack weapon = wearer.getMainHandItem();
         if (!hasHopeBloom(weapon)) return;
 
-        long gameTime = player.level().getGameTime();
-        CompoundTag data = player.getPersistentData();
+        long gameTime = wearer.level().getGameTime();
+        CompoundTag data = wearer.getPersistentData();
         if (data.getLong(INSTANT_KILL_COOLDOWN_TAG) > gameTime) return;
 
         event.setCanceled(true);
         data.putLong(INSTANT_KILL_COOLDOWN_TAG, gameTime + INSTANT_KILL_COOLDOWN_TICKS);
-        player.displayClientMessage(Component.translatable("endbound_ember.hope_bloom.saved"), true);
-        if (player.level() instanceof ServerLevel level) {
-            level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+        if (wearer instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.translatable("endbound_ember.hope_bloom.saved"), true);
+        }
+        if (wearer.level() instanceof ServerLevel level) {
+            level.playSound(null, wearer.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                     SoundSource.PLAYERS, 1.2F, 1.4F);
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                    player.getX(), player.getY(0.8D), player.getZ(), 40, 0.6D, 0.8D, 0.6D, 0.25D);
+                    wearer.getX(), wearer.getY(0.8D), wearer.getZ(), 40, 0.6D, 0.8D, 0.6D, 0.25D);
         }
     }
 
@@ -283,7 +298,7 @@ public final class FreeWillEnchantments {
     }
 
     /** 希望之花：低血量时近战伤害提升 50%。 */
-    private static void applyHopeBloom(LivingIncomingDamageEvent event, ServerPlayer attacker, ItemStack weapon) {
+    private static void applyHopeBloom(LivingIncomingDamageEvent event, LivingEntity attacker, ItemStack weapon) {
         if (!hasHopeBloom(weapon)) return;
         if (attacker.getHealth() > attacker.getMaxHealth() * HOPE_THRESHOLD) return;
         event.setAmount((float) (event.getAmount() * HOPE_DAMAGE_MULTIPLIER));

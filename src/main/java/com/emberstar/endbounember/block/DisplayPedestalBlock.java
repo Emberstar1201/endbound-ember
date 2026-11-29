@@ -51,7 +51,7 @@ import java.util.List;
  * 展示台：台面中心可放置任意物品并悬浮旋转展示，右键可取回。
  * <p>
  * 当周围的展示台摆成祭坛形状、且台面上放着星尘手绳时，右键中间的展示台
- * 会消耗 12 万点经验值，播放 15 秒的仪式动画，最后把手绳替换为星尘光环。
+ * 会消耗 12 万点经验值，播放 30 秒的终幕仪式，最后把手绳替换为星尘光环。
  */
 public class DisplayPedestalBlock extends BaseEntityBlock {
     public static final MapCodec<DisplayPedestalBlock> CODEC = simpleCodec(DisplayPedestalBlock::new);
@@ -75,8 +75,9 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
     private static final Vector3f HALO_DUST_COLOR = new Vector3f(0.78F, 0.72F, 1.0F);
     /** 汇聚粒子的晨曦颜色（暖金色）：晨曦护符仪式 */
     private static final Vector3f AMULET_DUST_COLOR = new Vector3f(1.0F, 0.84F, 0.46F);
-    /** 汇聚粒子的嫩绿颜色：生命之星仪式 */
-    private static final Vector3f LIFE_STAR_DUST_COLOR = new Vector3f(0.58F, 0.95F, 0.52F);
+    /** 生命之星的浅绿与墨绿粒子，与八芒星及叶片使用相同配色。 */
+    private static final Vector3f LIFE_STAR_DUST_COLOR = new Vector3f(173 / 255.0F, 232 / 255.0F, 161 / 255.0F);
+    private static final Vector3f LIFE_STAR_DARK_DUST_COLOR = new Vector3f(27 / 255.0F, 96 / 255.0F, 70 / 255.0F);
     /** 海洋与虚空仪式分别使用蓝青、紫罗兰色星尘。 */
     private static final Vector3f OCEAN_STAR_DUST_COLOR = new Vector3f(0.15F, 0.78F, 0.95F);
     private static final Vector3f VOID_STAR_DUST_COLOR = new Vector3f(0.57F, 0.24F, 0.88F);
@@ -190,9 +191,55 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         }
         double charge = Math.min(1.0D, elapsed / (double) (swap - 20));
         double focusY = pos.getY() + 1.35D + 1.65D * charge * charge * (3 - 2 * charge);
-        // 末段保留一小段静默：外圈收束，等待诞生瞬间，避免从头到尾都是同一密度的粒子。
-        if (elapsed >= swap - 16) return;
         List<BlockPos> sources = pedestal.getAltarPedestals();
+        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_STAR) {
+            // 前段沿八方向藤脉流动，随后抬升到核心；终幕与光环的 320～480 tick 收束同步。
+            double convergeProgress = Math.max(0.0D, Math.min(1.0D,
+                    (elapsed - EndboundEmber.LIFE_STAR_RITUAL_CONVERGE_TICK)
+                            / (double) (EndboundEmber.LIFE_STAR_RITUAL_QUIET_TICK - 20
+                                    - EndboundEmber.LIFE_STAR_RITUAL_CONVERGE_TICK)));
+            double curtainProgress = Math.max(0.0D, Math.min(1.0D,
+                    (elapsed - EndboundEmber.LIFE_STAR_RITUAL_QUIET_TICK + 20) / 20.0D));
+            float returnFade = (float) (1.0D
+                    - curtainProgress * curtainProgress * (3.0D - 2.0D * curtainProgress));
+            if (elapsed >= EndboundEmber.LIFE_STAR_RITUAL_QUIET_TICK || returnFade <= 0.001F) return;
+            for (int i = 0; i < sources.size(); i++) {
+                if (elapsed < 6 + i * 3) continue;
+                if (returnFade < 1.0F && level.random.nextFloat() > returnFade) continue;
+                BlockPos source = sources.get(i);
+                double t = Math.floorMod(elapsed + i * 9, 56) / 56.0D;
+                double inv = 1 - t;
+                double x = inv * (source.getX() + 0.5D) + t * cx;
+                double z = inv * (source.getZ() + 0.5D) + t * cz;
+                double rootY = pos.getY() + 0.10D;
+                double y;
+                if (elapsed < 120) {
+                    y = inv * (source.getY() + 1.42D) + t * rootY + Math.sin(t * Math.PI) * 0.08D;
+                } else {
+                    double arch = Math.sin(t * Math.PI) * 1.35D;
+                    y = inv * (source.getY() + 1.42D) + t * focusY + arch;
+                }
+                Vector3f leafColor = (i & 1) == 0 ? LIFE_STAR_DARK_DUST_COLOR : color;
+                level.addParticle(new DustParticleOptions(leafColor, 0.9F), x, y, z, 0, 0.004D, 0);
+                if ((elapsed + i) % 4 == 0) {
+                    level.addParticle(accent, x, y, z, 0, 0.008D, 0);
+                }
+            }
+            // 叶片展开后，生命光点沿核心缓慢上升，并随八芒星与叶冠一起收拢。
+            if (elapsed >= 120) {
+                for (int i = 0; i < 2; i++) {
+                    double angle = elapsed * 0.08D + i * Math.PI;
+                    double closing = convergeProgress * convergeProgress * (3.0D - 2.0D * convergeProgress);
+                    double radius = (0.75D - charge * 0.35D) * (1.0D - 0.72D * closing);
+                    level.addParticle(accent, cx + Math.cos(angle) * radius,
+                            pos.getY() + 0.45D + (elapsed % 60) / 60.0D * 2.0D,
+                            cz + Math.sin(angle) * radius, 0, 0.01D, 0);
+                }
+            }
+            return;
+        }
+        // 其他产物在末段保留一小段静默：外圈收束，等待诞生瞬间。
+        if (elapsed >= swap - 16) return;
         for (int i = 0; i < sources.size(); i++) {
             if (elapsed < 12 + i * 5) continue;
             BlockPos source = sources.get(i);
@@ -271,17 +318,18 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         }
     }
 
-    /** 音效只在阶段节点和稀疏节拍触发，不逐 tick 叠音，也不影响原有仪式主音轨。 */
+    /** 音效覆盖完整的星图展开与终幕收束，最后 40 tick 不再叠加新节拍。 */
     private static void playHaloRitualSounds(ServerLevel level, BlockPos pos, long elapsed) {
-        if (elapsed == 40 || elapsed == 120 || elapsed == 200) {
-            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS,
-                    0.65F, 0.6F + elapsed / 400.0F);
+        int swap = EndboundEmber.HALO_RITUAL_SWAP_TICK;
+        float pitch = 0.65F + 0.7F * elapsed / (float) swap;
+        // 星图每展开一层便提高一次音阶，后半段不再停留于旧版 260 tick 的收尾。
+        if (elapsed == 40 || (elapsed >= 120 && elapsed <= swap - 80 && (elapsed - 120) % 80 == 0)) {
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.65F, pitch);
         }
-        if (elapsed >= 40 && elapsed < 260 && elapsed % 40 == 0) {
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
-                    0.7F, 0.65F + elapsed / 300.0F);
+        if (elapsed >= 40 && elapsed < swap - 40 && elapsed % 40 == 0) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, pitch);
         }
-        if (elapsed == 260) {
+        if (elapsed == swap - 40) {
             level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.85F, 1.3F);
         }
     }

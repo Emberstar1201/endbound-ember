@@ -2,6 +2,7 @@ package com.emberstar.endbounember.entity;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.item.LifeStarItem;
+import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import com.emberstar.endbounember.item.UnownedStardustItem;
 import com.emberstar.endbounember.world.ModAdvancements;
 
@@ -42,6 +43,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.Pose;
@@ -57,6 +59,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
@@ -65,7 +68,6 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -780,7 +782,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (index < 0 || index > 5) return false;
         if (index == 4) {
             return stack.is(Items.BOW) || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT)
-                    || stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem
+                    || stack.is(ItemTags.SWORDS) || stack.getItem() instanceof AxeItem
                     || stack.getItem() instanceof MaceItem;
         }
         if (index == 5) return true;
@@ -911,7 +913,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 boolean moved = false;
                 for (int equipmentIndex = 0; equipmentIndex < 6; equipmentIndex++) {
                     Slot equipment = this.slots.get(equipmentIndex);
-                    if (!equipment.hasItem() && equipment.mayPlace(moving) && equipment.safeInsert(moving).getCount() != moving.getCount()) {
+                    int before = moving.getCount();
+                    if (!equipment.hasItem() && equipment.mayPlace(moving) && equipment.safeInsert(moving).getCount() != before) {
                         moved = true;
                         break;
                     }
@@ -929,6 +932,17 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         private final int equipmentIndex;
         EquipmentSlotSlot(CompanionContainer container, int index, int x, int y) { super(container, index, x, y); this.container = container; this.equipmentIndex = index; }
         @Override public boolean mayPlace(ItemStack stack) { return container.entity.isAllowedEquipment(equipmentIndex, stack); }
+        @Override public com.mojang.datafixers.util.Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+            ResourceLocation icon = switch (equipmentIndex) {
+                case 0 -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_armor_slot_helmet");
+                case 1 -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_armor_slot_chestplate");
+                case 2 -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_armor_slot_leggings");
+                case 3 -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_armor_slot_boots");
+                case 4 -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_slot_sword");
+                default -> ResourceLocation.fromNamespaceAndPath("minecraft", "item/empty_armor_slot_shield");
+            };
+            return com.mojang.datafixers.util.Pair.of(InventoryMenu.BLOCK_ATLAS, icon);
+        }
         @Override public int getMaxStackSize() { return 1; }
     }
 
@@ -1074,7 +1088,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
      */
     static double weaponReachSqr(ItemStack weapon, LivingEntity target, double vanillaReachSqr) {
         if (weapon.isEmpty()) return vanillaReachSqr;
-        boolean meleeWeapon = weapon.getItem() instanceof SwordItem || weapon.getItem() instanceof AxeItem
+        boolean meleeWeapon = weapon.is(ItemTags.SWORDS) || weapon.getItem() instanceof AxeItem
                 || weapon.getItem() instanceof TridentItem;
         if (!meleeWeapon) return vanillaReachSqr;
         double reach = weapon.is(Items.DIAMOND_SWORD) || weapon.is(Items.DIAMOND_AXE)
@@ -1085,9 +1099,28 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     /** 近战攻击目标：持有远程武器时停用，触及距离按武器品质提升并支持对空。 */
     static final class ConditionalMeleeAttackGoal extends MeleeAttackGoal {
         private final ZombieGirl mob;
+        private long nextAttackTime;
         ConditionalMeleeAttackGoal(ZombieGirl mob) { super(mob, 1.2D, true); this.mob = mob; }
         @Override public boolean canUse() { return !mob.isRangedWeapon(mob.getWeaponForCombat()) && super.canUse(); }
         @Override public boolean canContinueToUse() { return !mob.isRangedWeapon(mob.getWeaponForCombat()) && super.canContinueToUse(); }
+
+        @Override
+        protected void resetAttackCooldown() {
+            super.resetAttackCooldown();
+            nextAttackTime = mob.level().getGameTime() + getAttackInterval();
+        }
+
+        @Override
+        protected boolean isTimeToAttack() {
+            return mob.level().getGameTime() >= nextAttackTime;
+        }
+
+        @Override
+        protected int getAttackInterval() {
+            // 原版僵尸没有攻速属性，且近战 Goal 固定冷却 20 tick；直接缩短实际冷却使光环 +250% 生效。
+            return this.adjustedTickDelay(StardustWitchHaloEvents.wearingStardustHalo(mob) ? 6 : 20);
+        }
+
         @Override
         protected boolean canPerformAttack(LivingEntity entity) {
             if (!this.isTimeToAttack() || !this.mob.getSensing().hasLineOfSight(entity)) return false;

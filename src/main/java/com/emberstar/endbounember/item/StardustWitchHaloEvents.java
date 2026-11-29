@@ -8,6 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.CuriosCompat;
+import com.emberstar.endbounember.compat.TrinketEffects;
+import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 
 import net.minecraft.core.BlockPos;
@@ -35,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -63,8 +66,11 @@ public final class StardustWitchHaloEvents {
     /** 虚无中的微光：攻击恢复速度 +250% 的属性修饰符标识（仅星尘光环） */
     private static final ResourceLocation ATTACK_SPEED_ID =
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "stardust_witch_halo_swiftness");
-    /** 移动光源：记录每名星尘光环佩戴者上一次放置光源方块的位置，便于移动后清除 */
-    private static final Map<UUID, BlockPos> HALO_LIGHT_POSITIONS = new ConcurrentHashMap<>();
+    /** 移动光源同时记录维度，避免跨维度后按相同坐标误删其他世界的光源。 */
+    private static final Map<UUID, HaloLight> HALO_LIGHT_POSITIONS = new ConcurrentHashMap<>();
+
+    private record HaloLight(ResourceKey<Level> dimension, BlockPos pos) {
+    }
 
     /** 飞行：佩戴者当前是否处于「光环授予飞行」状态（两种光环共用同一份状态） */
     private static final String FLIGHT_GRANTED = "EndboundEmberHaloFlightGranted";
@@ -77,24 +83,28 @@ public final class StardustWitchHaloEvents {
     }
 
     // ===== 光环判定助手 =====
-    /** 是否佩戴星尘光环（头盔栏或 Curios） */
+    /** 玩家保留头盔栏 / Curios 判定；受支持同伴额外检查背包或女仆饰品舱。 */
     public static boolean wearingStardustHalo(LivingEntity entity) {
-        if (!(entity instanceof Player player)) {
-            return false;
+        if (entity instanceof Player player) {
+            if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.STARDUST_WITCH_HALO.get())) {
+                return true;
+            }
+            return ModList.get().isLoaded("curios")
+                    && CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get());
         }
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.STARDUST_WITCH_HALO.get())) {
-            return true;
-        }
-        return ModList.get().isLoaded("curios")
-                && CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get());
+        return TrinketEffects.isSupportedWearer(entity)
+                && (entity.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.STARDUST_WITCH_HALO.get())
+                        || TrinketEffects.wears(entity, EndboundEmber.STARDUST_WITCH_HALO.get()));
     }
 
-    /** 是否佩戴时光光环（头盔栏或 Curios） */
+    /** 时光光环同样支持同伴头盔栏、少女背包和女仆饰品舱。 */
     public static boolean wearingTimeHalo(LivingEntity entity) {
-        if (!(entity instanceof Player player)) {
-            return false;
+        if (entity instanceof Player player) {
+            return TimeTurbulenceLevels.wearsTimeHalo(player);
         }
-        return TimeTurbulenceLevels.wearsTimeHalo(player);
+        return TrinketEffects.isSupportedWearer(entity)
+                && (entity.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.TIME_HALO.get())
+                        || TrinketEffects.wears(entity, EndboundEmber.TIME_HALO.get()));
     }
 
     /** 两种光环任意其一佩戴 */
@@ -112,7 +122,10 @@ public final class StardustWitchHaloEvents {
             event.setCanceled(true);
             if (event.getEntity() instanceof ServerPlayer serverPlayer) {
                 returnToNearestSpawn(serverPlayer);
+            } else if (event.getEntity() instanceof ZombieGirl girl) {
+                returnGirlToOwner(girl);
             }
+            // 女仆没有在此确认可用的安全传送 API，继续保留虚空免疫。
             return;
         }
         // 真实伤害：绕过护甲、抗性、无敌帧的伤害类型一律无效（含 generic_kill 等强制击杀伤害）
@@ -145,6 +158,9 @@ public final class StardustWitchHaloEvents {
     // ===== 存在的意义？（仅星尘光环）：兜底免死，拦截 setHealth(0)/kill() 等强制击杀 =====
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
+        if (!event.getEntity().level().isClientSide) {
+            clearTrackedLight(event.getEntity(), event.getEntity().level());
+        }
         if (!wearingStardustHalo(event.getEntity())) {
             return;
         }
@@ -168,12 +184,28 @@ public final class StardustWitchHaloEvents {
     @SubscribeEvent
     public static void onLivingTick(EntityTickEvent.Post event) {
         LivingEntity entity = event.getEntity() instanceof LivingEntity living ? living : null;
-        if (entity == null || entity.level().isClientSide || !(entity instanceof Mob mob)) {
+        if (entity == null || entity.level().isClientSide) {
             return;
         }
-        LivingEntity target = mob.getTarget();
-        if (target != null && wearingStardustHalo(target) && !isProvokedBy(mob, target)) {
-            mob.setTarget(null);
+        if (!(entity instanceof Player) && TrinketEffects.isSupportedWearer(entity)) {
+            if (entity.isAlive()) {
+                boolean stardust = wearingStardustHalo(entity);
+                boolean time = wearingTimeHalo(entity);
+                boolean amulet = TrinketEffects.wears(entity, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
+                // 同伴只维护被动效果；飞行与按键维度技能仍由玩家原有入口管理。
+                updatePenaltyClearing(entity, stardust || time || amulet);
+                updateHaloLight(entity, stardust || amulet);
+                updateAttackSpeed(entity, stardust);
+            } else {
+                clearTrackedLight(entity, entity.level());
+                updateAttackSpeed(entity, false);
+            }
+        }
+        if (entity instanceof Mob mob) {
+            LivingEntity target = mob.getTarget();
+            if (target != null && wearingStardustHalo(target) && !isProvokedBy(mob, target)) {
+                mob.setTarget(null);
+            }
         }
     }
 
@@ -263,17 +295,17 @@ public final class StardustWitchHaloEvents {
      * 惩罚免疫：清除挖掘疲劳、缓慢等原版负面移速 / 挖掘减速效果，
      * 以及任何负向的 MOVEMENT_SPEED 属性修饰符（药水、模组等来源）。
      */
-    private static void updatePenaltyClearing(Player player, boolean wearing) {
+    private static void updatePenaltyClearing(LivingEntity entity, boolean wearing) {
         if (!wearing) {
             return;
         }
-        if (player.hasEffect(MobEffects.DIG_SLOWDOWN)) {
-            player.removeEffect(MobEffects.DIG_SLOWDOWN);
+        if (entity.hasEffect(MobEffects.DIG_SLOWDOWN)) {
+            entity.removeEffect(MobEffects.DIG_SLOWDOWN);
         }
-        if (player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
-            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        if (entity.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+            entity.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         }
-        AttributeInstance moveSpeed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeInstance moveSpeed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (moveSpeed != null) {
             List<ResourceLocation> negatives = new ArrayList<>();
             for (AttributeModifier modifier : moveSpeed.getModifiers()) {
@@ -309,37 +341,40 @@ public final class StardustWitchHaloEvents {
         event.setNewSpeed(speed);
     }
 
-    /** 在头部放置 15 级光源方块形成移动光源，移动后清除旧位置（仅星尘光环） */
-    private static void updateHaloLight(Player player, boolean wearing) {
-        UUID id = player.getUUID();
-        BlockPos last = HALO_LIGHT_POSITIONS.get(id);
-        if (!wearing) {
-            if (last != null) {
-                clearLight(player.level(), last);
-                HALO_LIGHT_POSITIONS.remove(id);
-            }
+    /** 在头部放置 15 级移动光源，星尘光环与 Anahita 护符共用跟踪记录。 */
+    private static void updateHaloLight(LivingEntity entity, boolean wearing) {
+        UUID id = entity.getUUID();
+        HaloLight last = HALO_LIGHT_POSITIONS.get(id);
+        Level level = entity.level();
+        if (!wearing || !entity.isAlive()) {
+            clearTrackedLight(entity, level);
             return;
         }
-        BlockPos headPos = BlockPos.containing(player.getX(), player.getY() + player.getEyeHeight(), player.getZ());
-        if (headPos.equals(last)) {
+        BlockPos headPos = BlockPos.containing(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+        if (last != null && last.dimension().equals(level.dimension()) && headPos.equals(last.pos())) {
             return;
         }
         if (last != null) {
-            clearLight(player.level(), last);
+            // 正常跨维度由离开事件清理；这里兜底也只访问记录所属的旧维度。
+            Level previousLevel = last.dimension().equals(level.dimension()) ? level
+                    : entity.getServer() == null ? null : entity.getServer().getLevel(last.dimension());
+            if (previousLevel != null) {
+                clearTrackedLight(entity, previousLevel);
+            }
         }
-        Level level = player.level();
         BlockState current = level.getBlockState(headPos);
         if (current.isAir() || current.is(Blocks.LIGHT)) {
             level.setBlock(headPos, Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 15), 3);
-            HALO_LIGHT_POSITIONS.put(id, headPos);
+            HALO_LIGHT_POSITIONS.put(id, new HaloLight(level.dimension(), headPos));
         } else {
             HALO_LIGHT_POSITIONS.remove(id);
         }
     }
 
     /** 攻击恢复速度 +250%（仅星尘光环）：佩戴时挂载属性修饰符，摘下时移除 */
-    private static void updateAttackSpeed(Player player, boolean wearing) {
-        AttributeInstance attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED);
+    private static void updateAttackSpeed(LivingEntity entity, boolean wearing) {
+        // 部分同伴没有攻击速度属性；只修改已有属性，不为实体补建属性。
+        AttributeInstance attackSpeed = entity.getAttribute(Attributes.ATTACK_SPEED);
         if (attackSpeed == null) {
             return;
         }
@@ -352,35 +387,83 @@ public final class StardustWitchHaloEvents {
         }
     }
 
-    // ===== 移动光源的善后清理：登出、跨维度、重生时清除遗留光源 =====
+    // ===== 移动光源善后：实体卸载、死亡、跨维度，以及玩家登出 / 重生 =====
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide && event.getEntity() instanceof LivingEntity entity) {
+            // 使用事件中的旧世界，不能用同 UUID 实体后来进入的新世界清理。
+            clearTrackedLight(entity, event.getLevel());
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        clearTrackedLight(event.getEntity());
+        clearTrackedLight(event.getEntity(), event.getEntity().level());
     }
 
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        clearTrackedLight(event.getEntity());
+        if (event.getEntity().getServer() != null) {
+            ServerLevel previousLevel = event.getEntity().getServer().getLevel(event.getFrom());
+            if (previousLevel != null) {
+                clearTrackedLight(event.getEntity(), previousLevel);
+            }
+        }
     }
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        clearTrackedLight(event.getEntity());
+        clearTrackedLight(event.getEntity(), event.getEntity().level());
     }
 
-    private static void clearTrackedLight(Player player) {
-        BlockPos last = HALO_LIGHT_POSITIONS.remove(player.getUUID());
-        if (last == null || player.getServer() == null) {
-            return;
-        }
-        for (ServerLevel level : player.getServer().getAllLevels()) {
-            clearLight(level, last);
+    private static void clearTrackedLight(LivingEntity entity, Level level) {
+        HaloLight last = HALO_LIGHT_POSITIONS.get(entity.getUUID());
+        // 先核对维度再移除记录，防止迟到的旧维度事件误清新光源。
+        if (last != null && last.dimension().equals(level.dimension())
+                && HALO_LIGHT_POSITIONS.remove(entity.getUUID(), last)) {
+            clearLight(level, last.pos());
         }
     }
 
     private static void clearLight(Level level, BlockPos pos) {
         if (level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.LIGHT)) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /** 复用少女现有的主人与安全地面 API；找不到同维度安全落点时仅保留虚空免疫。 */
+    private static void returnGirlToOwner(ZombieGirl girl) {
+        if (!(girl.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Player owner = girl.getOwnerPlayer();
+        if (owner == null || !owner.isAlive() || owner.level() != level) {
+            return;
+        }
+        BlockPos origin = owner.blockPosition();
+        for (int radius = 2; radius <= 4; radius++) {
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (Math.abs(x) != radius && Math.abs(z) != radius) continue;
+                    for (int y = -1; y <= 2; y++) {
+                        BlockPos feet = origin.offset(x, y, z);
+                        if (!level.isLoaded(feet.below()) || !level.isLoaded(feet.above())
+                                || !level.getWorldBorder().isWithinBounds(feet)
+                                || !ZombieGirl.isSafeGroundDestination(feet, level)) continue;
+                        double targetX = feet.getX() + 0.5D;
+                        double targetZ = feet.getZ() + 0.5D;
+                        // 按少女实际体积检查碰撞，不能只验证脚部和头部方块。
+                        if (!level.noCollision(girl, girl.getBoundingBox().move(
+                                targetX - girl.getX(), feet.getY() - girl.getY(), targetZ - girl.getZ()))) continue;
+                        clearTrackedLight(girl, level);
+                        girl.teleportTo(targetX, feet.getY(), targetZ);
+                        girl.getNavigation().stop();
+                        girl.setDeltaMovement(Vec3.ZERO);
+                        girl.fallDistance = 0.0F;
+                        return;
+                    }
+                }
+            }
         }
     }
 

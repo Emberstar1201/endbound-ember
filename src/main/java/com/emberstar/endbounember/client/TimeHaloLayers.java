@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix4f;
 
 import java.util.Calendar;
@@ -75,7 +75,7 @@ public final class TimeHaloLayers {
      * @param player     佩戴者，用于读取世界时间与动画刻
      * @param partialTick 当前帧的部分刻，用于平滑指针与外环动画
      */
-    public static void render(PoseStack pose, MultiBufferSource buffers, Player player, float partialTick) {
+    public static void render(PoseStack pose, MultiBufferSource buffers, LivingEntity player, float partialTick) {
         render(pose, buffers, player, 0.0F, partialTick);
     }
 
@@ -89,7 +89,7 @@ public final class TimeHaloLayers {
      * @param layerGap 每层沿钟面法线朝相机方向依次抬高的距离（本地单位）
      * @param partialTick 当前帧的部分刻，用于平滑指针与外环动画
      */
-    public static void render(PoseStack pose, MultiBufferSource buffers, Player player, float layerGap,
+    public static void render(PoseStack pose, MultiBufferSource buffers, LivingEntity player, float layerGap,
             float partialTick) {
         float time = (float) (player.level().getGameTime() + partialTick);
         float brightness = 1.0F;
@@ -124,12 +124,12 @@ public final class TimeHaloLayers {
     }
 
     /** 当前一天内的秒数（含小数），由配置决定使用现实时间或世界内时间 */
-    public static float secondsInDay(Player player) {
+    public static float secondsInDay(LivingEntity player) {
         return secondsInDay(player, 0.0F);
     }
 
     /** 当前渲染帧的一天内秒数，可用部分刻平滑插值 */
-    public static float secondsInDay(Player player, float partialTick) {
+    public static float secondsInDay(LivingEntity player, float partialTick) {
         if (Config.TIME_HALO_MODE.get() == Config.TimeHaloMode.GAME) {
             return gameClock(player, partialTick);
         }
@@ -147,7 +147,7 @@ public final class TimeHaloLayers {
      * <p>原版一天 24000 tick 折算 24 小时（1 tick = 3.6 秒），
      * 且 dayTime 0 对应清晨 6 点，因此换算时先加 18000 tick 把清晨对齐到表盘 6 点方向。
      */
-    private static float gameClock(Player player, float partialTick) {
+    private static float gameClock(LivingEntity player, float partialTick) {
         Clock clock = GAME_CLOCKS.computeIfAbsent(player.getUUID(), id -> new Clock());
         long dayTime = player.level().getDayTime();
         if (clock.lastDayTime == Long.MIN_VALUE) {
@@ -166,7 +166,7 @@ public final class TimeHaloLayers {
     }
 
     /** 秒针速度倍率：暂停 0，变慢取配置倍率，平时 1 */
-    private static float clockScale(Player player) {
+    private static float clockScale(LivingEntity player) {
         if (player.hasEffect(ModEffects.TIME_STOP)) return 0.0F;
         if (player.hasEffect(ModEffects.TIME_SLOW)) return (float) (double) Config.TIME_HALO_SLOW_FACTOR.get();
         return 1.0F;

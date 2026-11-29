@@ -235,3 +235,46 @@ YSM 存在两份不同的代码来源，本项目只针对其中一份做兼容�
 ### 声明
 
 本项目的 YSM 兼容功能为**非官方实现**，与 YSM 作者及制作组无任何隶属、合作或背书关系。YSM 的版权归其作者所有。若 YSM 作者对本兼容层的实现方式有异议，可通过项目仓库提出，我们会在后续版本中调整或移除相关功能。
+
+---
+
+## Time Stop Clock
+
+- 项目名称：Time Stop Clock
+- 作者及原始版权：Suel_ki，`Copyright (c) 2025 Suel_ki`
+- 项目主页：<https://www.curseforge.com/minecraft/mc-mods/time-stop-clock-mod>
+- 官方仓库及许可证：<https://github.com/Suel-ki/TimeStopClock>
+- 参考发布版：`timeclock-4.7.0-neoforge-1.21.1.jar`（4.7.0+neoforge）
+- 许可证：MIT License
+
+### 本项目中的使用范围
+
+时光光环的局部时停参考了上述官方发布 JAR 的反编译实现，主要借鉴统一冻结判定、乘客链豁免、服务端同步时停状态，以及逐实体固定渲染插值的处理方式。相关实现经过修改，适配本项目按区块划定的局部范围，并补充了保留剩余延迟的方块/流体计划刻暂停。官方仓库当前仅提供说明和许可证，不将反编译结果标为上游公开源文件。
+
+相关实现包括 `TimeStopAreas.java`、`TimeFreezeClient.java`、`TimeHaloSkills.java`、`TimeStopStatePayload.java`、`ServerLevelTimeStopMixin.java`、`ClientLevelTimeStopMixin.java`、`LevelRendererTimeStopMixin.java`、`ParticleEngineTimeStopMixin.java` 及 `LevelTicksTimeStopMixin.java`。本项目未打包上游完整模组、物品、资源或其 Architectury 依赖。原始版权与许可全文随本声明一同打包至 JAR 的 `META-INF/THIRD-PARTY-NOTICES.md`。
+
+### MIT 许可证全文
+
+```text
+MIT License
+
+Copyright (c) 2025 Suel_ki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

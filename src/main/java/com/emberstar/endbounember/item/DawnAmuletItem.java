@@ -66,6 +66,8 @@ public class DawnAmuletItem extends Item {
                 .withStyle(style -> style.withColor(COLOR)));
         tooltip.add(Component.translatable("item.endbound_ember.dawn_amulet.boss")
                 .withStyle(style -> style.withColor(COLOR)));
+        tooltip.add(Component.translatable("item.endbound_ember.accessory.ragnarok_protection")
+                .withStyle(style -> style.withColor(COLOR)));
     }
 
     /** 是否佩戴护符：主手、副手或 Curios 饰品栏。 */

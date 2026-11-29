@@ -31,6 +31,8 @@ public record TimeHaloSkillPayload(int action) implements CustomPacketPayload {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(TYPE, STREAM_CODEC, TimeHaloSkillPayload::handle);
+        event.registrar("1").playToClient(TimeStopStatePayload.TYPE, TimeStopStatePayload.STREAM_CODEC,
+                TimeStopStatePayload::handle);
     }
 
     public static void handle(TimeHaloSkillPayload packet, IPayloadContext context) {

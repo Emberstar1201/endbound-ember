@@ -15,7 +15,7 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.2.2 Beta** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.2.2** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## ⚠️ Special Notice
 
@@ -29,30 +29,28 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
 
-### 1.2.2 Changelog
+### 1.2.2 Release Changelog
 
-#### Ocean Star and Void Star Rituals
+#### Display-Pedestal Rituals and Magic Circles
 
-- The Ocean Star and Void Star are no longer crafted at a workbench; they are now condensed through display-pedestal rituals.
+- The Ocean Star and Void Star are now obtained through display-pedestal rituals, replacing their workbench recipes. Guidebook entries in all four languages include ritual instructions and base layouts.
 - The Ocean Star uses a 7×7 prismarine base (prismarine, prismarine bricks, dark prismarine, sea lanterns and their stairs and slabs), with a conduit at the center, prismarine shards at the corners and nautilus shells at the edge midpoints.
 - The Void Star uses a 7×7 end stone base, with a chorus fruit at the center, obsidian at the corners and ender pearls at the edge midpoints.
-- Both rituals last 360 ticks, transform the materials at tick 280 and cost no experience; the old workbench recipes have been removed.
-- The guidebook entries in all four languages now describe the rituals and base layouts.
+- Both rituals last 360 ticks (18 seconds), produce the item at tick 280 (14 seconds) and cost no experience.
+- The Stardust Halo and Life Star share an eight-pointed star circle surrounded by three layers of broken arcs. The Life Star uses dark green and light green, retaining the vine-and-leaf patterns in all eight directions and its floating leaf crown.
+- The Life Star now follows the Stardust Halo's timing: 600 ticks (30 seconds) in total, contraction beginning at tick 320 (16 seconds), item creation at tick 520 (26 seconds), then 4 seconds of afterglow.
+- The Ocean Star uses blue-cyan ripples, the Void Star deep-purple counter-rotating orbits, the Dawn Amulet warm golden dawn rays, and the Anahita Amulet lilac stardust interwoven with dawn gold. Converging particles match each theme.
 
-#### Ritual Star-Chart Presentation
+#### High-Resolution Assets
 
-- Every item obtainable through a ritual now unfolds a star chart, gathers the materials and condenses the result on completion.
-- Theme palettes and motifs: Life Star uses green petals, Ocean Star blue-cyan ripples, Void Star a deep-purple counter-rotating orbit, the Dawn Amulet warm golden dawn rays, and the Anahita Amulet interwoven lilac stardust and dawn gold.
-- Converging particles follow the same themes, with matching stardust and accent particles for each ritual.
+- The high-resolution option now covers every existing 64×64 item icon: Life Star, End Star, Ocean Star, Starlight Star and Dawn Arrow.
+- These icons share the existing `highResolutionFlameParticles` setting with the high-resolution flame particles, Accelerator Torch and Dawn Arrow entity textures. The option remains off by default, preserving the original textures when disabled.
+- Configuration descriptions are updated in Simplified Chinese, Traditional Chinese, Hong Kong Traditional Chinese and English.
 
-#### Story Narrative and Hidden Clues
+#### Story, Hidden Clues and Advancements
 
-- The Story category now includes four fragments: "The Daylight Between Two Seconds", "The Knot Without an Answer", "The Crown Without a Throne" and "Passing the Flame", revealing the time turbulence, the stardust cord bracelet and the halos through a traveler's experiences.
-- The Anahita Amulet's ritual steps are no longer stated in its item guide; the required materials now appear only faintly in the story "Passing the Flame".
-- The narrative remains pure story prose, without instruction-style game terminology.
-
-#### Advancements
-
+- The Story category adds four fragments: "The Daylight Between Two Seconds", "The Knot Without an Answer", "The Crown Without a Throne" and "Passing the Flame", revealing the time turbulence, the stardust cord bracelet and the halos through a traveler's experiences.
+- Clues to the Anahita Amulet's ritual materials are woven into "Passing the Flame" instead of listing the ritual steps directly in the item guide.
 - Obtaining the Anahita Firstlight Liddell unlocks the "Passing the Torch" advancement.
 
 ### 1.2.1 Changelog

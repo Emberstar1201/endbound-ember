@@ -14,6 +14,7 @@
     "ItemEntityCactusDamageMixin",
     "ItemStackMadeInChinaMixin",
     "LevelTimeStopBlockEntityMixin",
+    "LevelTicksTimeStopMixin",
     "MinecraftServerAccessor",
     "MobEffectInstanceDurationMixin",
     "MobPeacefulAttackMixin",
@@ -34,6 +35,7 @@
     "GoetyApostleFlightMixin",
     "CarryOnPickupHandlerMixin",
     "TouhouMaidTargetMixin",
+    "RagnarokTraitMixin",
     "AnvilMechanicsMixin",
     "SmithingMenuDawnAmuletMixin"
   ],
@@ -42,6 +44,7 @@
     "AdvancementToastMixin",
     "AdvancementWidgetGarbledTitleMixin",
     "ClientLevelTimeStopMixin",
+    "LevelRendererTimeStopMixin",
     "ParticleEngineTimeStopMixin",
     "SwordBlockingMovementMixin",
     "SwordBlockingRenderMixin",

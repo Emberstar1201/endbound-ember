@@ -2,8 +2,8 @@
   "description": {
     "translate": "enchantment.endbound_ember.dawn_bloom"
   },
-  "supported_items": "#endbound_ember:free_will_swords",
-  "primary_items": "#endbound_ember:free_will_swords",
+  "supported_items": "#endbound_ember:weapon_enchantable",
+  "primary_items": "#endbound_ember:weapon_enchantable",
   "weight": 1,
   "max_level": 1,
   "min_cost": {

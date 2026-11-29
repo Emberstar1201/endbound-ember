@@ -3,6 +3,9 @@ package com.emberstar.endbounember.mixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.core.BlockPos;
 
 import com.emberstar.endbounember.block.AcceleratorTorchBlockEntity;
 import com.emberstar.endbounember.world.TimeHaloSkills;
@@ -18,6 +21,12 @@ import net.minecraft.world.level.block.entity.TickingBlockEntity;
  */
 @Mixin(Level.class)
 public abstract class LevelTimeStopBlockEntityMixin {
+
+    @Inject(method = "shouldTickBlocksAt(Lnet/minecraft/core/BlockPos;)Z", at = @At("HEAD"), cancellable = true)
+    private void endbound$deferFrozenBlocks(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        // 原版 runBlockEvents 会将不可 tick 的活塞/音符盒事件重新入队，而不是丢弃。
+        if (TimeHaloSkills.isBlockFrozen((Level) (Object) this, pos)) cir.setReturnValue(false);
+    }
 
     @Redirect(method = "tickBlockEntities",
             at = @At(value = "INVOKE",

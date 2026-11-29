@@ -1013,10 +1013,10 @@ public class EndboundEmber {
 
     /** 星尘光环的获取仪式：需要消耗的经验值总量 */
     public static final int HALO_RITUAL_EXPERIENCE_COST = 120_000;
-    /** 星尘光环的获取仪式：14 秒凝聚 + 4 秒诞生余辉，共 18 秒。 */
-    public static final int HALO_RITUAL_DURATION = 360;
-    /** 星尘光环的获取仪式：第 280 tick 结算，剩余时间用于产物展示。 */
-    public static final int HALO_RITUAL_SWAP_TICK = 280;
+    /** 星尘光环的获取仪式：26 秒凝聚与终幕收束 + 4 秒诞生余辉，共 30 秒。 */
+    public static final int HALO_RITUAL_DURATION = 600;
+    /** 星尘光环的获取仪式：第 520 tick 结算，剩余时间用于产物展示。 */
+    public static final int HALO_RITUAL_SWAP_TICK = 520;
     /** 星尘光环的获取仪式：祭坛方块（守神的展示台）周围环绕的展示台数量要求 */
     public static final int HALO_RITUAL_PEDESTAL_COUNT = 8;
     /** 星尘光环的获取仪式：底座必须是用末地石铺成的 7×7 正方形 */
@@ -1034,10 +1034,14 @@ public class EndboundEmber {
     /** 阿娜希塔·晨曦·莉德尔护符的获取仪式：动画结束前多少 tick 完成护符替换 */
     public static final int ANAHITA_RITUAL_SWAP_TICK = 280;
 
-    /** 生命之星的获取仪式：动画总时长（tick），15 秒 */
-    public static final int LIFE_STAR_RITUAL_DURATION = 300;
-    /** 生命之星的获取仪式：动画结束前多少 tick 完成替换 */
-    public static final int LIFE_STAR_RITUAL_SWAP_TICK = 280;
+    /** 生命之星与星尘光环共用 30 秒时序：26 秒凝聚与收束，4 秒诞生余辉。 */
+    public static final int LIFE_STAR_RITUAL_DURATION = HALO_RITUAL_DURATION;
+    /** 第 520 tick 与星尘光环同步结算产物及材料。 */
+    public static final int LIFE_STAR_RITUAL_SWAP_TICK = HALO_RITUAL_SWAP_TICK;
+    /** 第 320 tick 开始收束八芒星与叶冠，与光环终幕一致。 */
+    public static final int LIFE_STAR_RITUAL_CONVERGE_TICK = HALO_RITUAL_SWAP_TICK - 200;
+    /** 第 500 tick 法阵和叶片淡尽，留出诞生前的静默。 */
+    public static final int LIFE_STAR_RITUAL_QUIET_TICK = HALO_RITUAL_SWAP_TICK - 20;
 
     /** Herobrine 召唤仪式：动画总时长（tick），15 秒 */
     public static final int HEROBRINE_RITUAL_DURATION = 300;
@@ -1609,6 +1613,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.world.OreVeinExpansion::register);
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
         modEventBus.addListener(com.emberstar.endbounember.network.GirlInteractionPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CloudArrowVelocityPayload::register);

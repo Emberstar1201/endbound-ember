@@ -1,65 +1,45 @@
 package com.emberstar.endbounember.client;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
-import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.effect.ModEffects;
+import com.emberstar.endbounember.network.TimeStopStatePayload;
+import com.emberstar.endbounember.world.TimeStopAreas;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 /**
- * 客户端镜像的时间暂停范围。
- *
- * <p>暂停判定在服务端完成，客户端如果照常推进实体与粒子，怪物会在原地继续走动、
- * 弹射物会自行飞出，解除暂停后再被服务端位置拽回来，出现瞬移。
- * 这里按玩家身上的暂停标记重建同一片范围，让客户端也把范围内的实体和粒子停住。</p>
+ * 服务端权威的时停范围镜像；不再根据本地可见玩家的药水标记猜测范围。
+ * 实体与粒子固定局部插值的思路参考 Time Stop Clock 4.7.0，
+ * Copyright (c) 2025 Suel_ki，MIT 许可证全文见 THIRD-PARTY-NOTICES.md。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID, value = Dist.CLIENT)
 public final class TimeFreezeClient {
-
-    /** 当前所有正在暂停的玩家所在区块 */
-    private static List<ChunkPos> centers = List.of();
+    private static final Map<ResourceLocation, TimeStopStatePayload> STATES = new HashMap<>();
 
     private TimeFreezeClient() {
     }
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Pre event) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) {
-            centers = List.of();
-            return;
-        }
-        List<ChunkPos> found = new ArrayList<>();
-        for (Player player : level.players()) {
-            if (player.hasEffect(ModEffects.TIME_STOP)) {
-                found.add(player.chunkPosition());
-            }
-        }
-        centers = found.isEmpty() ? List.of() : List.copyOf(found);
+    public static void apply(TimeStopStatePayload state) {
+        STATES.put(state.dimension(), state);
     }
 
-    /** 与服务端保持一致：玩家、掉落物、经验球与载人载具不受影响 */
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        STATES.clear();
+    }
+
     public static boolean isEntityFrozen(Entity entity) {
-        if (entity instanceof Player) return false;
-        if (entity instanceof ItemEntity || entity instanceof ExperienceOrb) return false;
-        if (entity.isVehicle() && entity.getFirstPassenger() instanceof Player) return false;
-        return isFrozen(entity.blockPosition());
+        return !TimeStopAreas.isExempt(entity) && isFrozen(entity.blockPosition());
     }
 
     public static boolean isFrozen(BlockPos pos) {
@@ -71,15 +51,9 @@ public final class TimeFreezeClient {
     }
 
     private static boolean withinArea(int blockX, int blockZ) {
-        if (centers.isEmpty()) return false;
-        int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
-        int cx = SectionPos.blockToSectionCoord(blockX);
-        int cz = SectionPos.blockToSectionCoord(blockZ);
-        for (ChunkPos center : centers) {
-            if (Math.abs(center.x - cx) <= radius && Math.abs(center.z - cz) <= radius) {
-                return true;
-            }
-        }
-        return false;
+        var level = Minecraft.getInstance().level;
+        if (level == null) return false;
+        TimeStopStatePayload state = STATES.get(level.dimension().location());
+        return state != null && TimeStopAreas.contains(state.centers(), state.radius(), blockX, blockZ);
     }
 }

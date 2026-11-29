@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "endbound_ember:item/dawn_arrow"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "endbound_ember:high_resolution": 1
+      },
+      "model": "endbound_ember:item/dawn_arrow_x64"
+    }
+  ]
 }

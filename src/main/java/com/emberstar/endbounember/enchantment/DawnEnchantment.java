@@ -324,7 +324,8 @@ public final class DawnEnchantment {
     /** 剑气与技能的通用友伤过滤：不命中玩家、友方生物与已驯服生物。 */
     public static boolean canHit(LivingEntity attacker, LivingEntity target) {
         if (target == attacker || !target.isAlive() || target.isSpectator()) return false;
-        return !FriendlyMobs.isProtected(target);
+        return !attacker.isAlliedTo(target) && !target.isAlliedTo(attacker)
+                && !FriendlyMobs.isProtected(target);
     }
 
     /** 敌对生物判定：丧尸娘、溺尸娘等带敌对标签但属于友好分类的生物不算。 */

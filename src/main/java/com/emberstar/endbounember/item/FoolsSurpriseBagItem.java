@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * 愚者的惊喜袋：右键使用，先告诉玩家可能开出的奖励，再从加权池里随机抽取。
+ * 愚者的惊喜袋：右键开启，从加权奖励池中随机抽取。
  * 下界合金升级模板和盔甲纹饰模板权重明显高于其他物品。
  */
 public final class FoolsSurpriseBagItem extends Item {
@@ -79,26 +79,12 @@ public final class FoolsSurpriseBagItem extends Item {
 
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResultHolder.pass(stack);
 
-        serverPlayer.sendSystemMessage(
-                Component.translatable("item.endbound_ember.fools_surprise_bag.hint_line1")
-                        .withStyle(ChatFormatting.YELLOW));
-        serverPlayer.sendSystemMessage(
-                Component.translatable("item.endbound_ember.fools_surprise_bag.hint_line2")
-                        .withStyle(ChatFormatting.AQUA));
-        serverPlayer.sendSystemMessage(
-                Component.translatable("item.endbound_ember.fools_surprise_bag.hint_line3")
-                        .withStyle(ChatFormatting.LIGHT_PURPLE));
-
         ItemStack reward = drawReward(level, level.random.nextInt(TOTAL_WEIGHT));
 
         if (!serverPlayer.getInventory().add(reward)) {
             serverPlayer.drop(reward, false);
         }
         stack.shrink(1);
-
-        serverPlayer.sendSystemMessage(
-                Component.translatable("item.endbound_ember.fools_surprise_bag.reveal",
-                        reward.getHoverName()).withStyle(ChatFormatting.GREEN));
 
         ServerLevel sLevel = serverPlayer.serverLevel();
         sLevel.playSound(null, serverPlayer.blockPosition(),

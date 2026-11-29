@@ -78,6 +78,7 @@
   "curios.identifier.elytra": "鞘翅",
   "item.endbound_ember.dawn_amulet": "晨曦護符",
   "item.endbound_ember.dawn_amulet.condition": "生效條件：放入飾品欄，或放在主手／副手",
+  "item.endbound_ember.accessory.ragnarok_protection": "諸神黃昏庇護：保護身上全部飾品與裝備免受 L2Hostility 的封印，同樣保護少女與車萬女僕。",
   "item.endbound_ember.dawn_amulet.immunity": "晨曦庇護：免疫凋靈、末影龍與監守者施加的黑暗與凋零效果",
   "item.endbound_ember.dawn_amulet.undead": "破曉之刃：對亡靈生物造成的傷害提升200%",
   "item.endbound_ember.dawn_amulet.boss": "弒主之輝：對BOSS生物造成的傷害提升250%",
@@ -1115,6 +1116,6 @@
   "endbound_ember.configuration.durabilityHudEnabled": "耐久顯示",
   "endbound_ember.configuration.durabilityHudXOffset": "耐久顯示水平偏移",
   "endbound_ember.configuration.durabilityHudYOffset": "耐久顯示垂直偏移",
-  "endbound_ember.configuration.highResolutionFlameParticles": "高清火焰貼圖（粒子與加速火把）",
-  "endbound_ember.configuration.highResolutionFlameParticles.tooltip": "開啟後火焰粒子與加速火把使用 64×64 貼圖，更細膩；關閉則使用 16×16 貼圖。"
+  "endbound_ember.configuration.highResolutionFlameParticles": "模組高清化（正在製作中）",
+  "endbound_ember.configuration.highResolutionFlameParticles.tooltip": "開啟後使用已完成的 64×64 高清貼圖：火焰粒子、加速火把、生命之星、終界之星、海洋之星、星輝之星與黎明之箭（含箭實體）；更多高清素材製作中。"
 }

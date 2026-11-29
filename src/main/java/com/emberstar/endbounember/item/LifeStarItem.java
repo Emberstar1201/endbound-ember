@@ -65,6 +65,9 @@ public class LifeStarItem extends Item {
         // 客户端直接返回 SUCCESS：让原版把这次右键判定为已使用物品，
         // 否则会继续按左键逻辑攻击少女、或转而打开少女的背包界面。
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        // 右键实体的交互路径不经过原版物品冷却检查，必须在这里自行拦截，
+        // 否则治愈流程结束后仍能立刻治愈另一只少女。
+        if (player.getCooldowns().isOnCooldown(this)) return InteractionResult.SUCCESS;
         if (HEALING.containsKey(target.getUUID())
                 || target.getPersistentData().contains(HEALING_UNTIL)) {
             return InteractionResult.SUCCESS;

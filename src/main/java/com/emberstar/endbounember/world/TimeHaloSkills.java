@@ -10,9 +10,9 @@ import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.client.TimeFreezeClient;
 import com.emberstar.endbounember.effect.ModEffects;
+import com.emberstar.endbounember.network.TimeStopStatePayload;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -23,11 +23,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -35,7 +32,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 时光光环的三个核心技能。
@@ -44,9 +44,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <ul>
  * <li>变慢：范围内生物持续获得缓慢，实体位移速度按 {@code timeHaloSlowFactor} 缩放；
  * 实体仍然每 tick 正常推进，服务端与客户端位置同步，不会跳位</li>
- * <li>暂停：范围内非玩家实体整 tick 跳过（见 mixin），区块随机刻与方块实体也一并停住，
- * 只有佩戴者能行动，整体呈现为除佩戴者外万物凝滞；客户端同步冻结实体与粒子，
- * 弹射物保留速度，解除暂停后继续飞行</li>
+ * <li>暂停：范围内可冻结实体、区块随机刻、方块实体与方块/流体计划刻一并停住；
+ * 保留玩家、掉落物、经验球及玩家载具豁免。客户端同步范围并固定实体与粒子插值，
+ * 冻结不清除动量，计划刻保留剩余延迟，解除后继续演化</li>
  * <li>倒流：第一次按键留下锚点并快照周围实体，第二次按键把玩家与仍在场的实体送回那一刻</li>
  * </ul>
  */
@@ -71,6 +71,7 @@ public final class TimeHaloSkills {
     private static final Map<UUID, Anchor> ANCHORS = new HashMap<>();
     /** 每 tick 缓存的暂停中心区块，避免 isFrozen 里反复计算 ChunkPos */
     private static final Map<ResourceKey<Level>, List<ChunkPos>> STOP_CENTERS = new HashMap<>();
+    private static final Map<UUID, TimeStopStatePayload> SENT_STATES = new HashMap<>();
 
     /** 单个锚点最多快照的实体数，防止大范围内实体过多导致内存暴涨 */
     private static final int MAX_SNAPSHOT_ENTITIES = 256;
@@ -109,23 +110,16 @@ public final class TimeHaloSkills {
 
     private static void setMode(ServerPlayer player, Mode mode) {
         UUID id = player.getUUID();
+        player.removeEffect(ModEffects.TIME_SLOW);
+        player.removeEffect(ModEffects.TIME_STOP);
         if (mode == Mode.NONE) {
             MODES.remove(id);
-            player.removeEffect(ModEffects.TIME_SLOW);
-            player.removeEffect(ModEffects.TIME_STOP);
-            return;
+        } else {
+            MODES.put(id, mode);
+            // 只停止 tick，不改写速度；飞行、下落及弹射物的动量均在解除后继续。
+            refreshMarker(player, mode);
         }
-        MODES.put(id, mode);
-        if (mode == Mode.STOP) {
-            // 暂停生效的瞬间抹掉已有的位移，避免实体沿惯性继续漂移；
-            // 弹射物例外，保留速度，解除暂停后才能继续沿原轨迹飞出去
-            clearVelocityAround(player);
-        }
-        // 标记效果不显示图标，只供客户端光环读秒针速度
-        MobEffectInstance marker = new MobEffectInstance(
-                mode == Mode.SLOW ? ModEffects.TIME_SLOW : ModEffects.TIME_STOP,
-                MARKER_DURATION, 0, false, false, false);
-        player.addEffect(marker);
+        if (player.getServer() != null) rebuildStopAreas(player.getServer());
     }
 
     /** 倒流：第一次按下留下锚点与实体快照，第二次按下把这一带送回锚点时刻 */
@@ -187,28 +181,88 @@ public final class TimeHaloSkills {
     /** 每 tick 前缓存暂停中心，供实体与区块的拦截判断使用 */
     @SubscribeEvent
     public static void onServerTickPre(ServerTickEvent.Pre event) {
+        MinecraftServer server = event.getServer();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (MODES.containsKey(player.getUUID())
+                    && (!player.isAlive() || !TimeTurbulenceLevels.wearsTimeHalo(player))) {
+                setMode(player, Mode.NONE);
+            }
+        }
+        rebuildStopAreas(server);
+    }
+
+    private static void rebuildStopAreas(MinecraftServer server) {
         STOP_CENTERS.clear();
-        for (ServerLevel level : event.getServer().getAllLevels()) {
+        for (ServerLevel level : server.getAllLevels()) {
             List<ChunkPos> centers = new ArrayList<>();
             for (ServerPlayer player : level.players()) {
-                if (MODES.getOrDefault(player.getUUID(), Mode.NONE) == Mode.STOP) {
+                if (player.isAlive() && MODES.getOrDefault(player.getUUID(), Mode.NONE) == Mode.STOP) {
                     centers.add(player.chunkPosition());
                 }
             }
-            if (!centers.isEmpty()) {
-                STOP_CENTERS.put(level.dimension(), centers);
+            STOP_CENTERS.put(level.dimension(), List.copyOf(centers));
+        }
+        int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            TimeStopStatePayload state = new TimeStopStatePayload(player.level().dimension().location(), radius,
+                    STOP_CENTERS.getOrDefault(player.level().dimension(), List.of()));
+            if (!state.equals(SENT_STATES.put(player.getUUID(), state))) {
+                PacketDistributor.sendToPlayer(player, state);
             }
         }
     }
 
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        SENT_STATES.remove(player.getUUID());
+        if (player.getServer() != null) rebuildStopAreas(player.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) {
+            rebuildStopAreas(player.getServer());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // 即时重生可能赶在下一个 Pre 事件前替换玩家对象，不能只靠 isAlive 清理。
+        if (!event.isEndConquered()) setMode(player, Mode.NONE);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        MODES.remove(player.getUUID());
+        player.removeEffect(ModEffects.TIME_SLOW);
+        player.removeEffect(ModEffects.TIME_STOP);
+        ANCHORS.remove(player.getUUID());
+        SENT_STATES.remove(player.getUUID());
+        TimeHaloAcceleration.clear(player);
+        // 离线事件可能早于玩家列表移除；下一 tick 重建时不会再包含该玩家。
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        MODES.clear();
+        ANCHORS.clear();
+        STOP_CENTERS.clear();
+        SENT_STATES.clear();
+    }
+
     /** 是否被某个正在暂停的玩家笼罩，供 ServerLevel 的实体 tick 拦截判断 */
     public static boolean isFrozen(ServerLevel level, Entity entity) {
-        if (entity instanceof Player) return false;
-        // 掉落物与经验球不冻结：否则暂停期间农场产物永远不会消失，会无限堆积
-        if (entity instanceof ItemEntity || entity instanceof ExperienceOrb) return false;
-        // 玩家正在乘坐的载具不冻结，避免玩家与载具位置不同步
-        if (entity.isVehicle() && entity.getFirstPassenger() instanceof Player) return false;
-        return withinArea(STOP_CENTERS.get(level.dimension()), entity.getBlockX(), entity.getBlockZ());
+        return !TimeStopAreas.isExempt(entity)
+                && withinArea(STOP_CENTERS.get(level.dimension()), entity.getBlockX(), entity.getBlockZ());
+    }
+
+    /** 无时停时让计划刻队列直接走原版路径，不遍历所有已加载容器。 */
+    public static boolean hasFrozenChunks(ServerLevel level) {
+        List<ChunkPos> centers = STOP_CENTERS.get(level.dimension());
+        return centers != null && !centers.isEmpty();
     }
 
     /** 该区块是否处于暂停范围，供 ServerLevel 的区块 tick 拦截判断 */
@@ -221,7 +275,7 @@ public final class TimeHaloSkills {
         return withinArea(STOP_CENTERS.get(level.dimension()), pos.getX(), pos.getZ());
     }
 
-    /** 方块实体是否暂停：服务端查缓存范围，客户端查本地重建的范围 */
+    /** 方块实体是否暂停：服务端查范围缓存，客户端查同步快照。 */
     public static boolean isBlockFrozen(Level level, BlockPos pos) {
         if (level.isClientSide) {
             return TimeFreezeClient.isFrozen(pos);
@@ -238,6 +292,8 @@ public final class TimeHaloSkills {
         int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
         float factor = (float) (double) Config.TIME_HALO_SLOW_FACTOR.get();
         for (Entity entity : entitiesAround(player, radius)) {
+            // 另一位玩家的减速不能在暂停期间反复削减冻结实体的动量。
+            if (isFrozen(player.serverLevel(), entity)) continue;
             if (entity instanceof LivingEntity living) {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 3, false, false, false));
             }
@@ -250,16 +306,7 @@ public final class TimeHaloSkills {
 
     /** 直接用方块坐标做区块比较，不再分配 ChunkPos */
     private static boolean withinArea(List<ChunkPos> centers, int blockX, int blockZ) {
-        if (centers == null || centers.isEmpty()) return false;
-        int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
-        int cx = SectionPos.blockToSectionCoord(blockX);
-        int cz = SectionPos.blockToSectionCoord(blockZ);
-        for (ChunkPos center : centers) {
-            if (Math.abs(center.x - cx) <= radius && Math.abs(center.z - cz) <= radius) {
-                return true;
-            }
-        }
-        return false;
+        return TimeStopAreas.contains(centers, Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt(), blockX, blockZ);
     }
 
     @SubscribeEvent
@@ -323,15 +370,6 @@ public final class TimeHaloSkills {
             }
             level.sendParticles(owner, ParticleTypes.END_ROD, true,
                     anchor.x(), anchor.y() + 1.0D, anchor.z(), 2, 0.05D, 0.4D, 0.05D, 0.01D);
-        }
-    }
-
-    /** 暂停生效瞬间：把范围内实体的速度清零，之后它们不再 tick；弹射物保留动量 */
-    private static void clearVelocityAround(ServerPlayer player) {
-        int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
-        for (Entity entity : entitiesAround(player, radius)) {
-            if (entity instanceof Projectile) continue;
-            entity.setDeltaMovement(Vec3.ZERO);
         }
     }
 

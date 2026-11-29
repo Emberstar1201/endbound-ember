@@ -8,6 +8,7 @@ import com.emberstar.endbounember.entity.Herobrine;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.entity.EmberStarSorceress;
 import com.emberstar.endbounember.entity.DawnJudgementThunder;
+import com.emberstar.endbounember.network.CompanionHaloPayload;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -271,6 +272,7 @@ public class ModClientEvents {
         public DrownedGirlRenderer(EntityRendererProvider.Context context) {
             super(context, new ZombieGirlModel<DrownedGirl>(context.bakeLayer(DROWNED_GIRL_LAYER)), 0.5F);
             this.addLayer(new ItemInHandLayer<DrownedGirl, ZombieGirlModel<DrownedGirl>>(this, context.getItemInHandRenderer()));
+            this.addLayer(new GirlHaloLayer<>(this));
         }
         @Override
         public ResourceLocation getTextureLocation(DrownedGirl entity) {
@@ -282,6 +284,7 @@ public class ModClientEvents {
         public HumanGirlRenderer(EntityRendererProvider.Context context) {
             super(context, new ZombieGirlModel<HumanGirl>(context.bakeLayer(HUMAN_GIRL_LAYER)), 0.5F);
             this.addLayer(new ItemInHandLayer<HumanGirl, ZombieGirlModel<HumanGirl>>(this, context.getItemInHandRenderer()));
+            this.addLayer(new GirlHaloLayer<>(this));
         }
         @Override
         public ResourceLocation getTextureLocation(HumanGirl entity) {
@@ -295,11 +298,48 @@ public class ModClientEvents {
         public ZombieGirlRenderer(EntityRendererProvider.Context context) {
             super(context, new ZombieGirlModel<ZombieGirl>(context.bakeLayer(ZOMBIE_GIRL_LAYER)), 0.5F);
             this.addLayer(new ItemInHandLayer<ZombieGirl, ZombieGirlModel<ZombieGirl>>(this, context.getItemInHandRenderer()));
+            this.addLayer(new GirlHaloLayer<>(this));
         }
 
         @Override
         public ResourceLocation getTextureLocation(ZombieGirl entity) {
             return variantTexture(entity.getSkinVariant());
+        }
+    }
+
+    /** 三种少女共用玩家头部挂点，并同步幼年模型的头部变换。 */
+    private static final class GirlHaloLayer<T extends ZombieGirl>
+            extends net.minecraft.client.renderer.entity.layers.RenderLayer<T, ZombieGirlModel<T>> {
+        private GirlHaloLayer(RenderLayerParent<T, ZombieGirlModel<T>> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int packedLight,
+                T entity, float limbSwing, float limbSwingAmount, float partialTick,
+                float ageInTicks, float netHeadYaw, float headPitch) {
+            int halo = CompanionHaloPayload.getHalo(entity);
+            if (halo == 0 || entity.isInvisible()) return;
+            pose.pushPose();
+            try {
+                // 与 HumanoidModel 继承的 AgeableListModel.renderToBuffer 头部分支一致。
+                if (getParentModel().young) {
+                    pose.scale(0.75F, 0.75F, 0.75F);
+                    pose.translate(0.0D, 1.0D, 0.0D);
+                }
+                getParentModel().head.translateAndRotate(pose);
+                if (halo == 2) {
+                    pose.translate(0.0D, -0.72D, 0.0D);
+                    pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-30.0F));
+                    TimeHaloLayers.render(pose, buffers, entity, partialTick);
+                } else {
+                    pose.translate(0.0D, -0.85D, -0.10D);
+                    pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-12.0F));
+                    HaloLayers.render(pose, buffers, ageInTicks, 1.0F, 255);
+                }
+            } finally {
+                pose.popPose();
+            }
         }
     }
 
@@ -419,10 +459,6 @@ public class ModClientEvents {
         /** 自定义面板背景，仿照原版玩家背包的灰底 + 立体描边风格。 */
         private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
                 EndboundEmber.MODID, "textures/gui/companion_inventory.png");
-        /** 原版 inventory.png：提供标准 18×18 槽位背景与空装备栏图标。 */
-        private static final ResourceLocation INVENTORY_TEXTURE = ResourceLocation.withDefaultNamespace(
-                "textures/gui/container/inventory.png");
-
         /** 活体预览框：照搬原版玩家背包的预览区域（x 26..75、y 8..78），正好落在背景贴图的黑色预览区上。 */
         private static final int PREVIEW_X1 = 26;
         private static final int PREVIEW_Y1 = 8;
@@ -460,16 +496,6 @@ public class ModClientEvents {
                         PREVIEW_SCALE, PREVIEW_Y_OFFSET, (float) mouseX, (float) mouseY, this.girl);
             }
 
-            // 3. 空的头盔/胸甲/护腿/靴子槽显示原版装备图标提示（主手/副手不显示图标，与原版一致）。槽位凹陷已烧入背景贴图，无需逐格绘制。
-            int[] armorIconV = { 7, 25, 43, 61 };
-            for (int i = 0; i < 4; i++) {
-                if (!this.menu.slots.get(i).hasItem()) {
-                    var slot = this.menu.slots.get(i);
-                    graphics.blit(INVENTORY_TEXTURE,
-                            left + slot.x, top + slot.y,
-                            7, armorIconV[i], 16, 16, 256, 256);
-                }
-            }
         }
 
         @Override

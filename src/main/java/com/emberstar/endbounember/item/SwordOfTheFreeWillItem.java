@@ -11,6 +11,7 @@ import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.block.DoomPillarBlock;
 import com.emberstar.endbounember.block.DoomPillarBlockEntity;
 import com.emberstar.endbounember.compat.FriendlyMobs;
+import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.enchantment.FreeWillEnchantments;
 import com.emberstar.endbounember.entity.DawnSwordQiEntity;
@@ -183,29 +184,31 @@ public class SwordOfTheFreeWillItem extends Item {
      * 随普通攻击挥出剑气：白火为 100%（晨映之花 350%），
      * 强化版固有技能使剑气固定为 500% 且必定暴击、无视护甲的蓝火。
      */
-    private void castQi(ServerLevel level, ServerPlayer player, ItemStack stack) {
-        boolean blue = this.enhanced;
+    private static void castQi(ServerLevel level, LivingEntity attacker, LivingEntity hitTarget,
+            ItemStack stack, boolean blue) {
         double multiplier = blue
                 ? FreeWillEnchantments.BLUE_FLAME_MULTIPLIER
                 : (FreeWillEnchantments.hasDawnBloom(stack)
                         ? FreeWillEnchantments.DAWN_BLOOM_MULTIPLIER
                         : 1.0D);
-        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier);
+        float damage = (float) (attacker.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier);
         if (blue) damage = (float) (damage * FreeWillEnchantments.BLUE_CRIT_MULTIPLIER);
 
         ResourceKey<DamageType> type = blue
                 ? FreeWillEnchantments.BLUE_FLAME
                 : FreeWillEnchantments.FREE_WILL_LIGHT;
-        DamageSource source = level.damageSources().source(type, player);
+        DamageSource source = level.damageSources().source(type, attacker);
 
-        Vec3 eye = player.getEyePosition();
-        Vec3 direction = player.getLookAngle().normalize();
+        Vec3 eye = attacker.getEyePosition();
+        // 同伴的视线受 AI 转头速度限制，按本次近战目标瞄准，避免命中时剑气仍朝向旧目标。
+        Vec3 direction = attacker instanceof Player ? attacker.getLookAngle().normalize()
+                : hitTarget.getBoundingBox().getCenter().subtract(eye).normalize();
         Vec3 end = eye.add(direction.scale(QI_RANGE));
 
         // 一次性取回剑气路径附近的生物，再按「到视线的垂距」判定命中
         AABB search = new AABB(eye, end).inflate(QI_HIT_TOLERANCE + 1.0D);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
-                candidate -> DawnEnchantment.canHit(player, candidate))) {
+                candidate -> DawnEnchantment.canHit(attacker, candidate))) {
             Vec3 toTarget = target.getBoundingBox().getCenter().subtract(eye);
             double along = toTarget.dot(direction);
             double half = target.getBbWidth() * 0.5D + QI_HIT_TOLERANCE;
@@ -215,7 +218,7 @@ public class SwordOfTheFreeWillItem extends Item {
             target.hurt(source, damage);
         }
 
-        DawnSwordQiEntity qi = new DawnSwordQiEntity(level, player, eye, direction, QI_RANGE);
+        DawnSwordQiEntity qi = new DawnSwordQiEntity(level, attacker, eye, direction, QI_RANGE);
         qi.setSoulFire(blue);
         level.addFreshEntity(qi);
     }
@@ -387,7 +390,8 @@ public class SwordOfTheFreeWillItem extends Item {
         public static void onLivingDamaged(LivingDamageEvent.Post event) {
             if (event.getEntity().level().isClientSide) return;
             var source = event.getSource();
-            if (!(source.getEntity() instanceof ServerPlayer attacker)) return;
+            if (!(source.getEntity() instanceof LivingEntity attacker)) return;
+            if (!(attacker instanceof ServerPlayer) && !TrinketEffects.isSupportedWearer(attacker)) return;
             if (source.getDirectEntity() != attacker) return;
             // 剑气与星火不灭的追加伤害不再触发剑气
             if (source.is(FreeWillEnchantments.VOID_SPARK) || source.is(FreeWillEnchantments.BLUE_FLAME)
@@ -395,7 +399,10 @@ public class SwordOfTheFreeWillItem extends Item {
                     || source.is(DawnEnchantment.DAMAGE_TYPE)) return;
 
             ItemStack weapon = attacker.getMainHandItem();
-            if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem sword)) return;
+            boolean isFreeWillSword = weapon.getItem() instanceof SwordOfTheFreeWillItem;
+            // 晨映之花可附在其它武器上：命中时同样释放 350% 的白火剑气。
+            if (!isFreeWillSword && !FreeWillEnchantments.hasDawnBloom(weapon)) return;
+            boolean blue = weapon.getItem() instanceof SwordOfTheFreeWillItem sword && sword.isEnhanced();
             if (!(attacker.level() instanceof ServerLevel level)) return;
             // 同一次横扫命中多个目标时只挥出一道剑气
             long gameTime = level.getGameTime();
@@ -403,7 +410,7 @@ public class SwordOfTheFreeWillItem extends Item {
             if (data.getLong(LAST_QI_TICK_TAG) == gameTime) return;
             data.putLong(LAST_QI_TICK_TAG, gameTime);
 
-            sword.castQi(level, attacker, weapon);
+            castQi(level, attacker, event.getEntity(), weapon, blue);
         }
 
         /** 击杀凋灵掉落人权剑，成就改为捡起人权剑时点亮。 */

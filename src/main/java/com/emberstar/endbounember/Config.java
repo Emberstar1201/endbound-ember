@@ -278,9 +278,9 @@ public class Config {
             .comment("耐久 HUD 相对屏幕垂直中心的垂直偏移，正数向下，单位为 GUI 像素。")
             .defineInRange("durabilityHudYOffset", -30, -2000, 2000);
 
-    /** 火焰粒子分辨率：开启后使用 64×64 贴图，关闭使用 16×16 贴图。 */
+    /** 模组高清化总开关：统一启用已完成的 64×64 贴图资源。 */
     public static final ModConfigSpec.BooleanValue HIGH_RESOLUTION_FLAME_PARTICLES = CLIENT_BUILDER
-            .comment("使用 64×64 的火焰粒子贴图；关闭时使用 16×16 原版风格贴图。")
+            .comment("模组高清化（正在制作中）：开启后使用已完成的 64×64 高清贴图，目前包含火焰粒子、加速火把、生命之星、终界之星、海洋之星、星辉之星与黎明之箭（含箭实体）。")
             .define("highResolutionFlameParticles", false);
 
     /** 右下角时间显示开关。 */

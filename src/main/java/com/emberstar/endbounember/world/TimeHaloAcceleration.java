@@ -92,7 +92,7 @@ public final class TimeHaloAcceleration {
         int randomTickSpeed = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING);
         float extraCropChance = 2.5F * randomTickSpeed / 4096.0F;
         for (BlockPos pos : positions) {
-            if (!level.isLoaded(pos)) continue;
+            if (!level.isLoaded(pos) || TimeHaloSkills.isBlockPosFrozen(level, pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (state.isAir()) continue;
             if (isCrop(state)) {
