@@ -1305,15 +1305,6 @@ public class EndboundEmber {
                     .saturationModifier(0.5F)
                     .effect(() -> new MobEffectInstance(MobEffects.SATURATION, 2400, 3), 1.0F)
                     .build())));
-    // 面粉不可食用；炒面 1 点饥饿值 / 1 点饱和度；湿炒面 2 点饥饿值 / 1.5 点饱和度
-    public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
-    public static final DeferredItem<com.emberstar.endbounember.item.DryFriedFlourItem> DRY_FRIED_FLOUR = ITEMS.register("dry_fried_flour",
-            () -> new com.emberstar.endbounember.item.DryFriedFlourItem(new Item.Properties()
-                    .food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.5F).build())));
-    public static final DeferredItem<Item> WET_FRIED_FLOUR = ITEMS.register("wet_fried_flour",
-            () -> new Item(new Item.Properties()
-                    .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.375F).build())));
-
     public static final DeferredItem<SpawnEggItem> ZOMBIE_GIRL_SPAWN_EGG = ITEMS.register("zombie_girl_spawn_egg", 
             () -> new SpawnEggItem(ModEntities.ZOMBIE_GIRL.get(), 0x4A5B4A, 0xB7B7B7, new Item.Properties()));
     public static final DeferredItem<SpawnEggItem> DROWNED_GIRL_SPAWN_EGG = ITEMS.register("drowned_girl_spawn_egg",
@@ -1372,17 +1363,14 @@ public class EndboundEmber {
                         if (!guideBook.isEmpty()) output.accept(guideBook);
                     }).build());
 
-    // 食物分区：五种新增物品，图标暂用面粉
+    // 食物分区：民用与军用单兵口粮，图标使用民用单兵口粮
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FOOD_TAB =
             CREATIVE_MODE_TABS.register("food",
                     () -> CreativeModeTab.builder()
                             .title(Component.translatable("itemGroup.endbound_ember.food"))
                             .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-                            .icon(() -> FLOUR.get().getDefaultInstance())
+                            .icon(() -> CIVILIAN_RATION.get().getDefaultInstance())
                             .displayItems((parameters, output) -> {
-                                output.accept(FLOUR.get());
-                                output.accept(DRY_FRIED_FLOUR.get());
-                                output.accept(WET_FRIED_FLOUR.get());
                                 output.accept(CIVILIAN_RATION.get());
                                 output.accept(MILITARY_RATION.get());
                             }).build());
