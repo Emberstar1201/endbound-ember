@@ -20,7 +20,9 @@ public abstract class GoetyApostleFlightMixin {
             require = 0)
     private boolean endboundEmber$preserveHaloFlight(Player player) {
         // 使徒以 flying &= isCreative() 清除飞行状态；只替换这一次判断，保留玩家主动结束飞行的能力。
+        // 生命光环复用现有光环的保飞行入口，不额外开启飞行或阻止玩家主动降落。
         return player.isCreative() || StardustWitchHaloEvents.wearingStardustHalo(player)
-                || StardustWitchHaloEvents.wearingTimeHalo(player);
+                || StardustWitchHaloEvents.wearingTimeHalo(player)
+                || StardustWitchHaloEvents.wearingLifeHalo(player);
     }
 }

@@ -332,6 +332,9 @@ public class ModClientEvents {
                     pose.translate(0.0D, -0.72D, 0.0D);
                     pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-30.0F));
                     TimeHaloLayers.render(pose, buffers, entity, partialTick);
+                } else if (halo == 3) {
+                    pose.translate(0.0D, -0.85D, -0.10D);
+                    LifeHaloLayers.render(pose, buffers, ageInTicks, 1.0F, 255, -12.0F);
                 } else {
                     pose.translate(0.0D, -0.85D, -0.10D);
                     pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-12.0F));

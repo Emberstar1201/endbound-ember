@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** L2Hostility 可选兼容：三种防护饰品使佩戴者免疫诸神黄昏的整轮装备封印。 */
+/** L2Hostility 可选兼容：防护饰品与生命光环使佩戴者免疫诸神黄昏的整轮装备封印。 */
 @Pseudo
 @Mixin(targets = "dev.xkmc.l2hostility.content.traits.legendary.RagnarokTrait", remap = false)
 public abstract class RagnarokTraitMixin {
@@ -33,7 +33,9 @@ public abstract class RagnarokTraitMixin {
 
     @Unique
     private static boolean endboundEmber$hasSealProtection(LivingEntity wearer) {
-        if (StardustWitchHaloEvents.wearingStardustHalo(wearer)) return true;
+        // 生命光环佩戴者同样在抽取槽位前免除整轮封印，避免光环先被封后失去被动保护。
+        if (StardustWitchHaloEvents.wearingStardustHalo(wearer)
+                || StardustWitchHaloEvents.wearingLifeHalo(wearer)) return true;
         if (wearer instanceof Player player) {
             return DawnAmuletItem.isEquipped(player) || AnahitaFirstlightLiddellItem.isEquipped(player);
         }

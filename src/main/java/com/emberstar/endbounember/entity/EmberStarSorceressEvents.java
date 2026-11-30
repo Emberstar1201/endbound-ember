@@ -29,11 +29,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -642,10 +645,14 @@ public final class EmberStarSorceressEvents {
         };
     }
 
-    /** 击杀试炼：击败敌对生物时累计进度。 */
+    /** 击杀试炼：击败敌对生物时累计进度；玩家驯服的生物（含少女与女仆）击杀也归属主人。 */
     @SubscribeEvent
     public static void onTrialKill(LivingDeathEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || !(event.getEntity() instanceof Monster)) {
+        if (!(event.getEntity() instanceof Monster)) {
+            return;
+        }
+        ServerPlayer player = resolveTrialKillOwner(event.getSource().getEntity());
+        if (player == null) {
             return;
         }
         Trial trial = ACTIVE_TRIALS.get(player.getUUID());
@@ -653,6 +660,45 @@ public final class EmberStarSorceressEvents {
             trial.progress++;
             showProgress(player, trial);
         }
+    }
+
+    /**
+     * 解析试炼击杀归属：玩家本人、其驯服生物（含本模组少女与车万女仆），
+     * 以及它们发射的弹射物，伤害来源都定位为主人玩家。
+     */
+    private static ServerPlayer resolveTrialKillOwner(Entity attacker) {
+        if (attacker == null) {
+            return null;
+        }
+        if (attacker instanceof ServerPlayer player) {
+            return player;
+        }
+        // 弓箭等弹射物的直接来源不是射手，先追溯到真正的攻击者再判定归属。
+        if (attacker instanceof Projectile projectile && projectile.getOwner() != null) {
+            attacker = projectile.getOwner();
+            if (attacker instanceof ServerPlayer player) {
+                return player;
+            }
+        }
+        UUID ownerId = tamedOwnerUuid(attacker);
+        if (ownerId == null) {
+            return null;
+        }
+        return attacker.level().getPlayerByUUID(ownerId) instanceof ServerPlayer owner ? owner : null;
+    }
+
+    /** 取驯服生物的主人 UUID：少女用自身 owner 记录，原版宠物与女仆走 OwnableEntity。 */
+    private static UUID tamedOwnerUuid(Entity entity) {
+        if (entity instanceof ZombieGirl girl) {
+            return girl.getOwnerUUID();
+        }
+        if (entity instanceof TamableAnimal animal) {
+            return animal.isTame() ? animal.getOwnerUUID() : null;
+        }
+        if (entity instanceof OwnableEntity ownable) {
+            return ownable.getOwnerUUID();
+        }
+        return null;
     }
 
     /** 生存试炼：一旦受伤即失败。 */

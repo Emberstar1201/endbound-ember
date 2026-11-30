@@ -31,6 +31,7 @@ public final class EndboundMaidExtension implements ILittleMaid {
         // 光环被动效果由通用事件统一结算，饰品舱这里只绑定佩戴资格。
         bind(manager, EndboundEmber.STARDUST_WITCH_HALO.get());
         bind(manager, EndboundEmber.TIME_HALO.get());
+        bind(manager, EndboundEmber.LIFE_HALO.get());
     }
 
     @Override

@@ -31,9 +31,12 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -48,6 +51,8 @@ public final class FlywheelDash {
     private static final String TAG_ROOT = "FlywheelData";
     private static final String TAG_CHARGES = "charges";
     private static final String TAG_RECHARGE_START = "rechargeStart";
+    /** 独立来源标记：键存在即表示冲刺接管无敌，值保存接管前的原始状态。 */
+    private static final String TAG_DASH_WAS_INVULNERABLE = "FlywheelDashWasInvulnerable";
 
     /** 陆地冲刺距离（格）。 */
     private static final double DASH_DISTANCE = 15.0D;
@@ -126,6 +131,9 @@ public final class FlywheelDash {
 
     /** 客户端按键请求入口：校验通过后消耗一层充能开始冲刺。 */
     public static void tryDash(ServerPlayer player) {
+        DashState previous = DASHING.get(player.getUUID());
+        // 运行时丢失后先恢复持久化的原值，避免把残留无敌记作新冲刺的初始状态。
+        if (previous == null) restoreDashInvulnerability(player);
         if (!Config.FLYWHEEL_DASH_ENABLED.get()) return;
         if (player.isPassenger()) return;
 
@@ -149,8 +157,12 @@ public final class FlywheelDash {
 
         // 冲刺途中再次起跳时沿用最初的无敌状态，避免把冲刺自身提供的无敌当成原有状态，
         // 否则收尾时不会解除无敌，玩家会永久保持无敌并导致怪物无法锁定。
-        DashState previous = DASHING.get(player.getUUID());
         boolean wasInvulnerable = previous != null ? previous.wasInvulnerable : player.isInvulnerable();
+        // 必须在首次 applyMotion 设置无敌前写入；连冲不覆盖最初的状态。
+        CompoundTag persistentData = player.getPersistentData();
+        if (!persistentData.contains(TAG_DASH_WAS_INVULNERABLE)) {
+            persistentData.putBoolean(TAG_DASH_WAS_INVULNERABLE, wasInvulnerable);
+        }
         DashState state = new DashState(direction, totalTicks, wasInvulnerable);
         DASHING.put(player.getUUID(), state);
 
@@ -168,15 +180,49 @@ public final class FlywheelDash {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         if (!player.isAlive()) {
-            DASHING.remove(player.getUUID());
-            RELEASE_WINDOWS.remove(player.getUUID());
+            clearDashState(player);
             return;
         }
 
         DashState state = DASHING.get(player.getUUID());
-        if (state != null) updateDash(player, state);
+        if (state != null) {
+            updateDash(player, state);
+        } else {
+            restoreDashInvulnerability(player);
+        }
         tickReleaseWindow(player);
         tickRecharge(player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) clearDashState(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) clearDashState(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // 登录得到的是新玩家对象，先清除同 UUID 的旧运行态，不能将旧冲刺续到新对象上。
+        clearDashState(player);
+    }
+
+    private static void clearDashState(ServerPlayer player) {
+        DASHING.remove(player.getUUID());
+        RELEASE_WINDOWS.remove(player.getUUID());
+        restoreDashInvulnerability(player);
+    }
+
+    private static void restoreDashInvulnerability(ServerPlayer player) {
+        CompoundTag persistentData = player.getPersistentData();
+        // 只恢复本能力明确接管过的状态；无标记的旧残留或其他来源无敌均不猜测处理。
+        if (!persistentData.contains(TAG_DASH_WAS_INVULNERABLE)) return;
+        player.setInvulnerable(persistentData.getBoolean(TAG_DASH_WAS_INVULNERABLE));
+        persistentData.remove(TAG_DASH_WAS_INVULNERABLE);
     }
 
     private static void updateDash(ServerPlayer player, DashState state) {
@@ -196,7 +242,7 @@ public final class FlywheelDash {
                 }
             }
             if (state.endInvulnerableTicks >= END_INVULNERABLE_TICKS) {
-                stopDash(player, state);
+                stopDash(player);
             }
             return;
         }
@@ -374,9 +420,9 @@ public final class FlywheelDash {
         }
     }
 
-    private static void stopDash(ServerPlayer player, DashState state) {
+    private static void stopDash(ServerPlayer player) {
         DASHING.remove(player.getUUID());
-        if (!state.wasInvulnerable) player.setInvulnerable(false);
+        restoreDashInvulnerability(player);
 
         ServerLevel level = player.serverLevel();
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,

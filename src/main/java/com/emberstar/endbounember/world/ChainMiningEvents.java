@@ -12,6 +12,7 @@ import com.emberstar.endbounember.enchantment.AutoSmeltEnchantment;
 import com.emberstar.endbounember.enchantment.CraftsmanshipEnchantment;
 import com.emberstar.endbounember.enchantment.ExNihiloEnchantment;
 import com.emberstar.endbounember.entity.EmberStarSorceressEvents;
+import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -124,8 +125,8 @@ public final class ChainMiningEvents {
                 EmberStarSorceressEvents.addMinedBlocks(player, 1);
                 // 连锁破坏不走 BlockEvent.BreakEvent，需手动累计匠心传承（含中国制造）的破坏数
                 CraftsmanshipEnchantment.addBreaks(player, tool, 1);
-                // 每个额外连锁方块消耗 0.01 点饱和度；只在服务端实际破坏成功后收取。
-                if (!creativeMode) {
+                // 每个额外连锁方块消耗 0.01 点饱和度；生命光环豁免此处直接扣除，其他挖掘结算不变。
+                if (!creativeMode && !StardustWitchHaloEvents.wearingLifeHalo(player)) {
                     player.getFoodData().setSaturation(
                             Math.max(0.0F, player.getFoodData().getSaturationLevel() - SATURATION_COST_PER_BLOCK));
                 }

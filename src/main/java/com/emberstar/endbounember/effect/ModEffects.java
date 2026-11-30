@@ -159,8 +159,12 @@ public final class ModEffects {
                             || AnahitaFirstlightLiddellItem.isEquipped(player));
         }
 
-        /** 晨曦护符、阿娜希塔·晨曦·莉德尔、时光光环、星尘光环的佩戴者免疫判罚之雷的降临。 */
+        /** 晨曦护符、阿娜希塔·晨曦·莉德尔、时光光环、星尘光环、生命光环的佩戴者免疫判罚之雷的降临。 */
         private static boolean isJudgementThunderImmune(LivingEntity entity) {
+            // 同伴也能佩戴生命光环，判罚豁免不应只限于玩家。
+            if (StardustWitchHaloEvents.wearingLifeHalo(entity)) {
+                return true;
+            }
             if (!(entity instanceof Player player)) {
                 return false;
             }

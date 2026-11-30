@@ -5,9 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.entity.DrownedGirl;
@@ -35,8 +32,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 public class LifeStarItem extends Item {
-    private static final ResourceLocation HEALTH_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "life_star_health");
     private static final String BLOOM_COOLDOWN = "EndboundEmberLifeStarBloomCooldown";
     private static final String REVIVAL_COOLDOWN = "EndboundEmberLifeStarRevivalCooldown";
     private static final long BLOOM_COOLDOWN_TICKS = 3600L;
@@ -96,6 +91,15 @@ public class LifeStarItem extends Item {
         tooltip.add(Component.translatable("item.endbound_ember.life_star.rain_dew").withStyle(style -> style.withColor(0x9EE5A2)));
     }
 
+    /** 玩家手持 / 副手 / Curios 的原有佩戴规则，供生命环生命加成切换时复用。 */
+    public static boolean isEquipped(Player player) {
+        return player.getMainHandItem().is(EndboundEmber.LIFE_STAR.get())
+                || player.getOffhandItem().is(EndboundEmber.LIFE_STAR.get())
+                || (net.neoforged.fml.ModList.get().isLoaded("curios")
+                        && com.emberstar.endbounember.compat.CuriosCompat.isEquipped(
+                                player, EndboundEmber.LIFE_STAR.get()));
+    }
+
     @EventBusSubscriber(modid = EndboundEmber.MODID)
     public static class Events {
         @SubscribeEvent
@@ -105,7 +109,9 @@ public class LifeStarItem extends Item {
             boolean active = hasLifeStar(player);
             updateMaxHealth(player, active);
             if (!active) return;
-            if (player.tickCount % 8 == 0 && player.getHealth() < player.getMaxHealth()) player.heal(1.0F);
+            // 生命环接管同一档基础回血，生命星的绽放、雨露、复苏等被动仍照常结算。
+            if (!StardustWitchHaloEvents.wearingLifeHalo(player)
+                    && player.tickCount % 8 == 0 && player.getHealth() < player.getMaxHealth()) player.heal(1.0F);
             player.getFoodData().setExhaustion(0.0F);
             if (player.getHealth() < player.getMaxHealth() * 0.5F
                     && player.getPersistentData().getLong(BLOOM_COOLDOWN) <= player.level().getGameTime()) {
@@ -132,32 +138,11 @@ public class LifeStarItem extends Item {
         }
 
         private static boolean hasLifeStar(Player player) {
-            return player.getMainHandItem().is(EndboundEmber.LIFE_STAR.get())
-                    || player.getOffhandItem().is(EndboundEmber.LIFE_STAR.get())
-                    || hasCuriosLifeStar(player);
-        }
-
-        private static boolean hasCuriosLifeStar(Player player) {
-            if (!net.neoforged.fml.ModList.get().isLoaded("curios")) return false;
-            return com.emberstar.endbounember.compat.CuriosCompat.isEquipped(
-                    player, EndboundEmber.LIFE_STAR.get());
+            return isEquipped(player);
         }
 
         private static void updateMaxHealth(Player player, boolean active) {
-            var instance = player.getAttribute(Attributes.MAX_HEALTH);
-            if (instance == null) return;
-            AttributeModifier modifier = instance.getModifier(HEALTH_MODIFIER_ID);
-            if (active && modifier == null) {
-                instance.addPermanentModifier(new AttributeModifier(
-                        HEALTH_MODIFIER_ID,
-                        80.0D,
-                        AttributeModifier.Operation.ADD_VALUE));
-            } else if (!active && modifier != null) {
-                instance.removeModifier(HEALTH_MODIFIER_ID);
-                if (player.getHealth() > player.getMaxHealth()) {
-                    player.setHealth(player.getMaxHealth());
-                }
-            }
+            LifeHaloEvents.updateHealthBonuses(player, active);
         }
         @SubscribeEvent
         public static void onServerTick(ServerTickEvent.Post event) {

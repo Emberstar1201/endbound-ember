@@ -29,6 +29,7 @@ import com.emberstar.endbounember.item.DawnBreakBowItem;
 import com.emberstar.endbounember.item.EndStarItem;
 import com.emberstar.endbounember.item.HomeBellItem;
 import com.emberstar.endbounember.item.LifeStarItem;
+import com.emberstar.endbounember.item.LifeHaloItem;
 import com.emberstar.endbounember.item.KiloSnatchItem;
 import com.emberstar.endbounember.item.LuoHongyuItem;
 import com.emberstar.endbounember.item.ModArmorMaterials;
@@ -1159,6 +1160,11 @@ public class EndboundEmber {
             "time_halo", () -> new TimeHaloItem(ModArmorMaterials.STARDUST_WITCH_HALO,
                     new Item.Properties().rarity(Rarity.RARE)));
 
+    /** 生命光环：独立被动与说明文本，沿用光环护甲材质。 */
+    public static final DeferredItem<LifeHaloItem> LIFE_HALO = ITEMS.register(
+            "life_halo", () -> new LifeHaloItem(ModArmorMaterials.STARDUST_WITCH_HALO,
+                    new Item.Properties().rarity(Rarity.RARE)));
+
     // 永恒图腾：击败万灵之主掉落，30 耐久；手持时抵挡一次致死伤害并回满生命
     public static final DeferredItem<Item> ETERNAL_TOTEM = ITEMS.registerSimpleItem("eternal_totem",
             new Item.Properties().stacksTo(1).durability(30).rarity(Rarity.EPIC).fireResistant()
@@ -1342,6 +1348,7 @@ public class EndboundEmber {
                         output.accept(STARDUST_CORD_BRACELET.get());
                         output.accept(STARDUST_WITCH_HALO.get());
                         output.accept(TIME_HALO.get());
+                        output.accept(LIFE_HALO.get());
                         output.accept(ETERNAL_TOTEM.get());
                         output.accept(UNOWNED_STARDUST.get());
                         output.accept(EMBERSTAR.get());
@@ -1611,6 +1618,8 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.ElytraFlightPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeTurbulenceTogglePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeHaloSkillPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.LifeHaloSkillPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.LifeHaloStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EnchantmentPreviewPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.SwordParryPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.WallJumpPayload::register);

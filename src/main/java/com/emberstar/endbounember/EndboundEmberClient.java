@@ -5,6 +5,7 @@ import com.emberstar.endbounember.client.BossMusicConfigScreen;
 import com.emberstar.endbounember.client.ElytraSlotLayer;
 import com.emberstar.endbounember.client.FlameParticleProvider;
 import com.emberstar.endbounember.client.HaloLayers;
+import com.emberstar.endbounember.client.LifeHaloLayers;
 import com.emberstar.endbounember.client.TimeHaloLayers;
 import com.emberstar.endbounember.client.TimeTurbulenceSkyEffects;
 import com.emberstar.endbounember.compat.CuriosCompat;
@@ -144,7 +145,8 @@ public class EndboundEmberClient {
             // 「模组高清化」开关：开启时已接入的物品改用 64×64 贴图，每帧按配置读取，无需重载资源。
             var highResolution = ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "high_resolution");
             for (var item : java.util.List.of(EndboundEmber.LIFE_STAR.get(), EndboundEmber.END_STAR.get(),
-                    EndboundEmber.OCEAN_STAR.get(), EndboundEmber.STARLIGHT_STAR.get(), EndboundEmber.DAWN_ARROW.get())) {
+                    EndboundEmber.OCEAN_STAR.get(), EndboundEmber.STARLIGHT_STAR.get(),
+                    EndboundEmber.DAWN_STAR.get(), EndboundEmber.VOID_STAR.get(), EndboundEmber.DAWN_ARROW.get(), dawnBow)) {
                 ItemProperties.register(item, highResolution,
                         (stack, level, entity, seed) -> Config.HIGH_RESOLUTION_FLAME_PARTICLES.get() ? 1.0F : 0.0F);
             }
@@ -272,6 +274,10 @@ public class EndboundEmberClient {
          * <p>头部模型顶端位于 -0.5，这里取 -0.72，让光环压在头顶上方约 0.22 格。
          */
         private static final double TIME_HALO_HEAD_OFFSET = -0.72D;
+        /** 生命光环与普通头顶光环共用锚点，独立层内部只做竖直浮动与地球自转。 */
+        private static final double LIFE_HALO_HEAD_OFFSET = -0.85D;
+        /** 生命光环环面倾斜角度；生命层的浮动先于该倾斜应用。 */
+        private static final float LIFE_HALO_TILT = -12.0F;
         /**
          * 头顶时钟的后仰角度（度）。
          * <p>环面默认平躺、正面朝上。模型空间的 X 轴旋转会被实体渲染器的 Y 轴翻转取反，
@@ -287,7 +293,8 @@ public class EndboundEmberClient {
         public void render(PoseStack pose, MultiBufferSource buffers, int packedLight, AbstractClientPlayer player,
                 float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw,
                 float headPitch) {
-            if (!wearingHalo(player) || player.isInvisible() || player.isSpectator()) {
+            net.minecraft.world.item.Item halo = activeHalo(player);
+            if (halo == null || player.isInvisible() || player.isSpectator()) {
                 return;
             }
             Minecraft mc = Minecraft.getInstance();
@@ -296,12 +303,17 @@ public class EndboundEmberClient {
             }
 
             pose.pushPose();
-            if (wearingTimeHalo(player)) {
+            if (halo == EndboundEmber.TIME_HALO.get()) {
                 // 时光光环戴在头顶：跟随头部姿态，环面后仰一点方便第三人称看清表盘
                 getParentModel().head.translateAndRotate(pose);
                 pose.translate(0.0D, TIME_HALO_HEAD_OFFSET, 0.0D);
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(TIME_HALO_TILT));
                 TimeHaloLayers.render(pose, buffers, player, partialTick);
+            } else if (halo == EndboundEmber.LIFE_HALO.get()) {
+                // 生命光环使用独立两层动画，避免复用星尘层带入星尘、星点或公转逻辑。
+                getParentModel().head.translateAndRotate(pose);
+                pose.translate(0.0D, LIFE_HALO_HEAD_OFFSET, -0.10D);
+                LifeHaloLayers.render(pose, buffers, ageInTicks, 1.0F, 255, LIFE_HALO_TILT);
             } else {
                 getParentModel().head.translateAndRotate(pose);
                 // 头部模型原点在头部中心，向上移动到皮肤上方并保留原有视觉偏移。
@@ -313,24 +325,22 @@ public class EndboundEmberClient {
         }
     }
 
-    /** 头盔栏或 Curios 光环饰品栏佩戴均渲染 */
-    private static boolean wearingHalo(Player player) {
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.STARDUST_WITCH_HALO.get())
-                || player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.TIME_HALO.get())) {
-            return true;
-        }
+    /**
+     * 取当前用于渲染的光环物品，没有则返回 {@code null}。
+     * <p>饰品栏（Curios）优先：同时戴着头盔栏与饰品栏光环时，以饰品栏中的那一个为准；
+     * 饰品栏没有光环时才回退到头盔栏。同一栏内若有多枚光环，按时光、生命、星尘的顺序取第一个。
+     */
+    private static net.minecraft.world.item.Item activeHalo(Player player) {
         // Curios 为运行时软依赖，仅在已加载时检查饰品栏，避免未安装时链接错误
-        return ModList.get().isLoaded("curios")
-                && (CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get())
-                        || CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get()));
-    }
-
-    /** 判定玩家当前佩戴的是时光光环（区别于星尘光环，渲染成时钟） */
-    private static boolean wearingTimeHalo(Player player) {
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.TIME_HALO.get())) {
-            return true;
+        if (ModList.get().isLoaded("curios")) {
+            if (CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get())) return EndboundEmber.TIME_HALO.get();
+            if (CuriosCompat.isEquipped(player, EndboundEmber.LIFE_HALO.get())) return EndboundEmber.LIFE_HALO.get();
+            if (CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get())) return EndboundEmber.STARDUST_WITCH_HALO.get();
         }
-        return ModList.get().isLoaded("curios")
-                && CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get());
+        net.minecraft.world.item.ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.is(EndboundEmber.TIME_HALO.get())) return EndboundEmber.TIME_HALO.get();
+        if (head.is(EndboundEmber.LIFE_HALO.get())) return EndboundEmber.LIFE_HALO.get();
+        if (head.is(EndboundEmber.STARDUST_WITCH_HALO.get())) return EndboundEmber.STARDUST_WITCH_HALO.get();
+        return null;
     }
 }

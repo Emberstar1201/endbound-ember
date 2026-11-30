@@ -1,6 +1,7 @@
 package com.emberstar.endbounember.compat.tlm;
 
 import com.emberstar.endbounember.client.HaloLayers;
+import com.emberstar.endbounember.client.LifeHaloLayers;
 import com.emberstar.endbounember.client.TimeHaloLayers;
 import com.emberstar.endbounember.network.CompanionHaloPayload;
 import com.github.tartaricacid.touhoulittlemaid.client.model.bedrock.BedrockModel;
@@ -80,6 +81,9 @@ public final class MaidHaloLayers {
             pose.translate(0.0D, geo ? 0.72D : -0.72D, 0.0D);
             pose.mulPose(Axis.XP.rotationDegrees(geo ? 30.0F : -30.0F));
             TimeHaloLayers.render(pose, buffers, entity, partialTick);
+        } else if (halo == 3) {
+            pose.translate(0.0D, geo ? 0.90D : -0.85D, -0.10D);
+            LifeHaloLayers.render(pose, buffers, ageInTicks, 1.0F, 255, -12.0F);
         } else {
             pose.translate(0.0D, geo ? 0.90D : -0.85D, -0.10D);
             pose.mulPose(Axis.XP.rotationDegrees(-12.0F));

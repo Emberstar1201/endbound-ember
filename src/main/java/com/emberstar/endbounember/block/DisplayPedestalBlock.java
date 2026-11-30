@@ -163,7 +163,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         var type = pedestal.getRitualType();
         Vector3f color = dustColor(type);
         var accent = switch (type) {
-            case LIFE_STAR -> ParticleTypes.HAPPY_VILLAGER;
+            case LIFE_STAR, LIFE_HALO -> ParticleTypes.HAPPY_VILLAGER;
             case OCEAN_STAR -> ParticleTypes.NAUTILUS;
             case VOID_STAR -> ParticleTypes.PORTAL;
             // 晨曦护符补充暖色余烬；阿娜希塔用星尘微粒叠加金色尘埃。
@@ -192,8 +192,9 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         double charge = Math.min(1.0D, elapsed / (double) (swap - 20));
         double focusY = pos.getY() + 1.35D + 1.65D * charge * charge * (3 - 2 * charge);
         List<BlockPos> sources = pedestal.getAltarPedestals();
-        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_STAR) {
-            // 前段沿八方向藤脉流动，随后抬升到核心；终幕与光环的 320～480 tick 收束同步。
+        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_STAR
+                || type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+            // 生命之星与生命光环共用八方向藤脉、叶冠和 320～480 tick 收束时序。
             double convergeProgress = Math.max(0.0D, Math.min(1.0D,
                     (elapsed - EndboundEmber.LIFE_STAR_RITUAL_CONVERGE_TICK)
                             / (double) (EndboundEmber.LIFE_STAR_RITUAL_QUIET_TICK - 20
@@ -340,6 +341,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             case AMULET -> EndboundEmber.DAWN_AMULET.get();
             case ANAHITA -> EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get();
             case LIFE_STAR -> EndboundEmber.LIFE_STAR.get();
+            case LIFE_HALO -> EndboundEmber.LIFE_HALO.get();
             case OCEAN_STAR -> EndboundEmber.OCEAN_STAR.get();
             case VOID_STAR -> EndboundEmber.VOID_STAR.get();
             default -> EndboundEmber.STARDUST_WITCH_HALO.get();
@@ -351,7 +353,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         return switch (type) {
             case AMULET -> AMULET_DUST_COLOR;
             case ANAHITA -> ANAHITA_DUST_COLOR;
-            case LIFE_STAR -> LIFE_STAR_DUST_COLOR;
+            case LIFE_STAR, LIFE_HALO -> LIFE_STAR_DUST_COLOR;
             case OCEAN_STAR -> OCEAN_STAR_DUST_COLOR;
             case VOID_STAR -> VOID_STAR_DUST_COLOR;
             default -> HALO_DUST_COLOR;
@@ -688,6 +690,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
     private static boolean canTakeBackWhenIncomplete(ItemStack stored) {
         return stored.is(Items.NETHER_STAR) || stored.is(Items.END_CRYSTAL)
                 || stored.is(Items.CONDUIT) || stored.is(Items.CHORUS_FRUIT)
+                || stored.is(EndboundEmber.LIFE_STAR.get())
                 || stored.is(EndboundEmber.DAWN_AMULET.get())
                 || stored.is(EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
     }

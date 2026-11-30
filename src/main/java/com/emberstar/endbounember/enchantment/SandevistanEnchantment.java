@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
@@ -180,7 +181,8 @@ public final class SandevistanEnchantment {
         int index = Math.min(Math.max(field.level, 1), 3) - 1;
         int cost = HUNGER_COST[index];
         int foodLevel = player.getFoodData().getFoodLevel();
-        if (cost > 0 && foodLevel > 0) {
+        // 生命光环仅豁免结束时的直接饥饿扣除，增益清理、冷却和结束特效照常处理。
+        if (cost > 0 && foodLevel > 0 && !StardustWitchHaloEvents.wearingLifeHalo(player)) {
             player.getFoodData().setFoodLevel(Math.max(0, foodLevel - cost));
         }
 

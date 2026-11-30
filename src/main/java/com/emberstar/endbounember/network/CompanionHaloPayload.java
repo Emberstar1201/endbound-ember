@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** 服务端 → 客户端：同步同伴光环外观，0 为无光环，1 为星尘，2 为时光。 */
+/** 服务端 → 客户端：同步同伴光环外观，0 为无光环，1 为星尘，2 为时光，3 为生命。 */
 public record CompanionHaloPayload(int entityId, UUID uuid, byte halo) implements CustomPacketPayload {
     public static final Type<CompanionHaloPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "companion_halo"));
@@ -66,8 +66,12 @@ public record CompanionHaloPayload(int entityId, UUID uuid, byte halo) implement
     }
 
     private static byte readServerHalo(LivingEntity entity) {
+        // 类型优先级固定为时光、生命、星尘；生命类型只参与外观同步，不授予其他光环技能。
         if (StardustWitchHaloEvents.wearingTimeHalo(entity)) {
             return 2;
+        }
+        if (StardustWitchHaloEvents.wearingLifeHalo(entity)) {
+            return 3;
         }
         if (StardustWitchHaloEvents.wearingStardustHalo(entity)) {
             return 1;

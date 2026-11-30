@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -47,14 +48,16 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * 光环通用事件（星尘光环 + 时光光环共享），细分两种光环专属规则：
+ * 光环通用事件（星尘、时光、生命光环共享），各自的专属被动分别判定：
  * <p>
  * <b>星尘光环</b>：虚无中的微光（移动光源 + 攻击速度 +250%）、创造模式飞行、99% 全伤害减伤、
  * 生物强制中立、免疫虚空 / 真实伤害、致命伤免死。
  * <br>
  * <b>时光光环</b>：创造模式飞行、50% 伤害减伤、维度传送轮盘（见 {@code TimeTurbulenceLevels}）。
  * <p>
- * <b>两者共有</b>：挖掘惩罚（水下 / 悬空）免疫、移动减速效果与负向移速修饰符清除。
+ * <b>生命光环</b>：仅共用飞行、惩罚免疫与受攻击后可报复的中立；生命与效果免疫见 {@link LifeHaloEvents}。
+ * <p>
+ * <b>三者共有</b>：挖掘惩罚（水下 / 悬空）免疫、移动减速效果与负向移速修饰符清除。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class StardustWitchHaloEvents {
@@ -72,7 +75,12 @@ public final class StardustWitchHaloEvents {
     private record HaloLight(ResourceKey<Level> dimension, BlockPos pos) {
     }
 
-    /** 飞行：佩戴者当前是否处于「光环授予飞行」状态（两种光环共用同一份状态） */
+    /** 每只 Mob 独立记录实际伤害它的攻击者 UUID，不把中立扩展给佩戴者的宠物。 */
+    private static final String PROVOKED_ATTACKERS = "EndboundEmberHaloProvokedAttackers";
+    /** 目标仍在可见交战范围内时续期，脱战后 30 秒恢复中立。 */
+    private static final long PROVOCATION_TIMEOUT = 600L;
+
+    /** 飞行：佩戴者当前是否处于「光环授予飞行」状态（三种光环共用同一份状态） */
     private static final String FLIGHT_GRANTED = "EndboundEmberHaloFlightGranted";
     /** 飞行：授予飞行前是否本来就能飞（创造模式等） */
     private static final String FLIGHT_PREV_MAYFLY = "EndboundEmberHaloFlightPrevMayfly";
@@ -97,6 +105,20 @@ public final class StardustWitchHaloEvents {
                         || TrinketEffects.wears(entity, EndboundEmber.STARDUST_WITCH_HALO.get()));
     }
 
+    /** 生命光环独立判定；只有明确接入的共享被动生效，不获得星尘减伤、免死或时光技能。 */
+    public static boolean wearingLifeHalo(LivingEntity entity) {
+        if (entity instanceof Player player) {
+            if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.LIFE_HALO.get())) {
+                return true;
+            }
+            return ModList.get().isLoaded("curios")
+                    && CuriosCompat.isEquipped(player, EndboundEmber.LIFE_HALO.get());
+        }
+        return TrinketEffects.isSupportedWearer(entity)
+                && (entity.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.LIFE_HALO.get())
+                        || TrinketEffects.wears(entity, EndboundEmber.LIFE_HALO.get()));
+    }
+
     /** 时光光环同样支持同伴头盔栏、少女背包和女仆饰品舱。 */
     public static boolean wearingTimeHalo(LivingEntity entity) {
         if (entity instanceof Player player) {
@@ -107,9 +129,9 @@ public final class StardustWitchHaloEvents {
                         || TrinketEffects.wears(entity, EndboundEmber.TIME_HALO.get()));
     }
 
-    /** 两种光环任意其一佩戴 */
+    /** 只供飞行、挖掘与减速惩罚共用，不能用于伤害减免或技能判定。 */
     private static boolean wearingAnyHalo(LivingEntity entity) {
-        return wearingStardustHalo(entity) || wearingTimeHalo(entity);
+        return wearingStardustHalo(entity) || wearingTimeHalo(entity) || wearingLifeHalo(entity);
     }
 
     // ===== 直面于虚无（仅星尘光环）：免疫虚空伤害与真实伤害；坠落虚空送回最近的重生点 =====
@@ -168,17 +190,25 @@ public final class StardustWitchHaloEvents {
         event.getEntity().setHealth(event.getEntity().getMaxHealth());
     }
 
-    // ===== 虚无的存在（仅星尘光环）：生物对佩戴者保持强制中立 =====
+    // ===== 星尘保留原中立规则；生命使用实际伤害后的独立挑衅记录 =====
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         LivingEntity newTarget = event.getNewAboutToBeSetTarget();
-        if (newTarget == null || !wearingStardustHalo(newTarget)) {
-            return;
+        if (newTarget == null) return;
+        if (wearingStardustHalo(newTarget)) {
+            if (!(event.getEntity() instanceof Mob mob) || !isProvokedBy(mob, newTarget)) {
+                event.setNewAboutToBeSetTarget(null);
+            }
+        } else if (event.getEntity() instanceof Mob mob && isLifeHaloNeutralTo(mob, newTarget)) {
+            event.setNewAboutToBeSetTarget(null);
         }
-        if (event.getEntity() instanceof Mob mob && isProvokedBy(mob, newTarget)) {
-            return;
+    }
+
+    @SubscribeEvent
+    public static void onLivingPreTick(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide) {
+            updateLifeNeutrality(mob);
         }
-        event.setNewAboutToBeSetTarget(null);
     }
 
     @SubscribeEvent
@@ -191,9 +221,10 @@ public final class StardustWitchHaloEvents {
             if (entity.isAlive()) {
                 boolean stardust = wearingStardustHalo(entity);
                 boolean time = wearingTimeHalo(entity);
+                boolean life = wearingLifeHalo(entity);
                 boolean amulet = TrinketEffects.wears(entity, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
-                // 同伴只维护被动效果；飞行与按键维度技能仍由玩家原有入口管理。
-                updatePenaltyClearing(entity, stardust || time || amulet);
+                // 同伴只维护被动效果；玩家创造飞行不改写同伴原有的寻路与移动控制。
+                updatePenaltyClearing(entity, stardust || time || life || amulet);
                 updateHaloLight(entity, stardust || amulet);
                 updateAttackSpeed(entity, stardust);
             } else {
@@ -202,13 +233,16 @@ public final class StardustWitchHaloEvents {
             }
         }
         if (entity instanceof Mob mob) {
+            // 星尘保持原来的 tick 目标清理，不接入生命环的 Brain 与超时机制。
             LivingEntity target = mob.getTarget();
             if (target != null && wearingStardustHalo(target) && !isProvokedBy(mob, target)) {
                 mob.setTarget(null);
             }
+            updateLifeNeutrality(mob);
         }
     }
 
+    /** 原有星尘受击规则保留；生命光环不从此入口取消攻击或 PvP。 */
     @SubscribeEvent
     public static void onLivingHurt(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
@@ -223,11 +257,104 @@ public final class StardustWitchHaloEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onDamageApplied(LivingDamageEvent.Post event) {
+        LivingEntity victim = event.getEntity();
+        // 护盾挡下或被取消的攻击不算挑衅；实际扣血或消耗吸收生命后才记账。
+        if (victim.level().isClientSide || !(event.getNewDamage() > 0.0F
+                || event.getReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ABSORPTION) > 0.0F)) {
+            return;
+        }
+        if (victim instanceof Mob mob && event.getSource().getEntity() instanceof LivingEntity attacker
+                && attacker != victim && wearingLifeHalo(attacker)) {
+            CompoundTag attackers = mob.getPersistentData().getCompound(PROVOKED_ATTACKERS);
+            attackers.putLong(attacker.getUUID().toString(), mob.level().getGameTime() + PROVOCATION_TIMEOUT);
+            mob.getPersistentData().put(PROVOKED_ATTACKERS, attackers);
+        }
+        if (event.getSource().getEntity() instanceof Mob mob && wearingLifeHalo(victim)
+                && isLifeProvokedBy(mob, victim)) {
+            // 还击造成实际伤害时延长已有交战，不会凭空授权未经挑衅的 Mob 攻击。
+            mob.getPersistentData().getCompound(PROVOKED_ATTACKERS).putLong(
+                    victim.getUUID().toString(), mob.level().getGameTime() + PROVOCATION_TIMEOUT);
+        }
+    }
+
+    /** 生命专属目标过滤；不授予星尘任何新的独立技能豁免，也不取消伤害或 PvP。 */
+    static boolean isLifeHaloNeutralTo(Mob mob, LivingEntity target) {
+        return mob != target && wearingLifeHalo(target) && !isLifeProvokedBy(mob, target);
+    }
+
+    /** 星尘沿用旧的两个临时引用判据，不使用生命光环的 NBT 挑衅或超时规则。 */
     private static boolean isProvokedBy(Mob mob, LivingEntity haloWearer) {
         return mob.getLastHurtByMob() == haloWearer || mob.getLastHurtMob() == haloWearer;
     }
 
-    // ===== 每 tick 维护：飞行（两光环）、光源（仅星尘）、攻击速度（仅星尘）、惩罚免疫（两光环） =====
+    private static boolean isLifeProvokedBy(Mob mob, LivingEntity haloWearer) {
+        CompoundTag attackers = mob.getPersistentData().getCompound(PROVOKED_ATTACKERS);
+        String key = haloWearer.getUUID().toString();
+        long now = mob.level().getGameTime();
+        if (attackers.getLong(key) <= now) {
+            attackers.remove(key);
+            return false;
+        }
+        var brain = mob.getBrain();
+        boolean activelyTargeting = mob.getTarget() == haloWearer
+                || (brain.hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
+                        && brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null) == haloWearer);
+        var followRange = mob.getAttribute(Attributes.FOLLOW_RANGE);
+        double range = followRange == null ? 32.0D : Math.max(16.0D, followRange.getValue());
+        if (activelyTargeting && haloWearer.isAlive() && haloWearer.level() == mob.level()
+                && mob.distanceToSqr(haloWearer) <= range * range && mob.hasLineOfSight(haloWearer)) {
+            attackers.putLong(key, now + PROVOCATION_TIMEOUT);
+        }
+        return true;
+    }
+
+    private static void updateLifeNeutrality(Mob mob) {
+        LivingEntity target = mob.getTarget();
+        boolean clearedAttack = target != null && isLifeHaloNeutralTo(mob, target);
+        if (clearedAttack) {
+            mob.setTarget(null);
+        }
+        // Brain 的记忆并不一定注册在所有 Mob 上；先检查再读，避免普通怪物崩溃。
+        clearedAttack |= clearNeutralMemory(mob, MemoryModuleType.ATTACK_TARGET);
+        clearNeutralMemory(mob, MemoryModuleType.HURT_BY_ENTITY);
+        clearNeutralMemory(mob, MemoryModuleType.NEAREST_ATTACKABLE);
+        clearNeutralMemory(mob, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER);
+        clearNeutralMemory(mob, MemoryModuleType.NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD);
+        clearNeutralMemory(mob, MemoryModuleType.ROAR_TARGET);
+        var brain = mob.getBrain();
+        if (brain.hasMemoryValue(MemoryModuleType.ANGRY_AT) && mob.level() instanceof ServerLevel level) {
+            UUID angryAt = brain.getMemory(MemoryModuleType.ANGRY_AT).orElse(null);
+            if (angryAt != null && level.getEntity(angryAt) instanceof LivingEntity angryTarget
+                    && isLifeHaloNeutralTo(mob, angryTarget)) {
+                brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+            }
+        }
+        if (clearedAttack && mob.getTarget() == null) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+            mob.getNavigation().stop();
+        }
+        if (mob.tickCount % 20 == 0 && mob.getPersistentData().contains(PROVOKED_ATTACKERS)) {
+            CompoundTag attackers = mob.getPersistentData().getCompound(PROVOKED_ATTACKERS);
+            long now = mob.level().getGameTime();
+            for (String key : new ArrayList<>(attackers.getAllKeys())) {
+                if (attackers.getLong(key) <= now) attackers.remove(key);
+            }
+            if (attackers.isEmpty()) mob.getPersistentData().remove(PROVOKED_ATTACKERS);
+        }
+    }
+
+    private static <T extends LivingEntity> boolean clearNeutralMemory(Mob mob, MemoryModuleType<T> memory) {
+        var brain = mob.getBrain();
+        if (!brain.hasMemoryValue(memory)) return false;
+        T target = brain.getMemory(memory).orElse(null);
+        if (target == null || !isLifeHaloNeutralTo(mob, target)) return false;
+        brain.eraseMemory(memory);
+        return true;
+    }
+
+    // ===== 每 tick 维护：飞行（三光环）、光源（仅星尘）、攻击速度（仅星尘）、惩罚免疫（三光环） =====
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
@@ -236,8 +363,9 @@ public final class StardustWitchHaloEvents {
         }
         boolean stardust = wearingStardustHalo(player);
         boolean time = wearingTimeHalo(player);
+        boolean life = wearingLifeHalo(player);
         boolean amulet = AnahitaFirstlightLiddellItem.isEquipped(player);
-        boolean any = stardust || time;
+        boolean any = stardust || time || life;
 
         updateFlight(player, any);
         // 惩罚免疫：光环或上位护符任一佩戴即可
@@ -248,7 +376,7 @@ public final class StardustWitchHaloEvents {
     }
 
     /**
-     * 创造模式飞行：两种光环均可授予。摘下光环（两种都不戴）后恢复原状态。
+     * 创造模式飞行：三种光环均可授予。摘下全部光环后恢复原状态。
      * <p>
      * 创造与旁观模式的飞行由原版管理，这里不覆盖其状态，避免摘下光环后把创造模式的飞行能力一并收回。
      */
@@ -319,7 +447,7 @@ public final class StardustWitchHaloEvents {
         }
     }
 
-    /** 挖掘速度事件：两种光环都免疫水下 / 悬空惩罚（抵消原版 ÷5 的逻辑） */
+    /** 挖掘速度事件：三种光环都免疫水下 / 悬空惩罚（抵消原版 ÷5 的逻辑） */
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();

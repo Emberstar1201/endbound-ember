@@ -19,6 +19,8 @@ import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.enchantment.FreeWillEnchantments;
 import com.emberstar.endbounember.item.DawnAmuletItem;
 import com.emberstar.endbounember.item.AnahitaFirstlightLiddellItem;
+import com.emberstar.endbounember.item.StardustWitchHaloEvents;
+import com.emberstar.endbounember.item.LifeHaloEvents;
 import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 import com.emberstar.endbounember.mixin.RangedAttributeAccessor;
 
@@ -756,6 +758,11 @@ public class Herobrine extends Monster implements RangedAttackMob {
             if (!player.isAlive()) {
                 continue;
             }
+            // 中立观战者不被范围词条拖入战斗，已有的压力标记也一并解除。
+            if (LifeHaloEvents.isNeutralTo(this, player)) {
+                clearPlayerPressure(player);
+                continue;
+            }
             if (this.titleStats.thunderDisabled) {
                 if (player.hasEffect(ModEffects.JUDGEMENT_THUNDER)) {
                     player.removeEffect(ModEffects.JUDGEMENT_THUNDER);
@@ -1029,7 +1036,8 @@ public class Herobrine extends Monster implements RangedAttackMob {
         AABB area = new AABB(pos.x - radius, pos.y - 1.0D, pos.z - radius,
                 pos.x + radius, pos.y + 2.5D, pos.z + radius);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
-            if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
+            if (!player.isAlive() || player.isCreative() || player.isSpectator()
+                    || LifeHaloEvents.isNeutralTo(this, player)) {
                 continue;
             }
             if (telegraph.meteor) {
@@ -1322,6 +1330,10 @@ public class Herobrine extends Monster implements RangedAttackMob {
             return;
         }
         this.bossEvent.addPlayer(player);
+        // 观战并不等于挑衅：生命光环的中立佩戴者只接收血条，不承受开战压力。
+        if (LifeHaloEvents.isNeutralTo(this, player)) {
+            return;
+        }
         // 万灵之主：开战瞬间夺走玩家的盔甲与饰品，收进本体的战利品清单
         if (this.isAlive() && this.titleStats.plunderGear && !this.plunderedPlayers.contains(player.getUUID())) {
             this.plunderPlayer(player);
@@ -1345,6 +1357,10 @@ public class Herobrine extends Monster implements RangedAttackMob {
 
     /** 万灵之主：夺走玩家的盔甲与饰品，收进本体的战利品清单 */
     private void plunderPlayer(ServerPlayer player) {
+        // 未被此玩家攻击前保持中立；交战后仍按原规则夺装，仅光环自身固定受保护。
+        if (LifeHaloEvents.isNeutralTo(this, player)) {
+            return;
+        }
         List<ItemStack> taken = new ArrayList<>();
         // 盔甲四件套
         for (EquipmentSlot slot : new EquipmentSlot[]{
@@ -1387,14 +1403,16 @@ public class Herobrine extends Monster implements RangedAttackMob {
         player.setItemSlot(slot, ItemStack.EMPTY);
     }
 
-    /** 配置白名单中的物品，以及精妙背包模组的背包、两个光环、晨曦护符与生命之星，永远不会被夺走 */
+    /** 配置白名单中的物品，以及精妙背包模组的背包、三个光环、晨曦护符与生命之星，永远不会被夺走 */
     private static boolean isPlunderProtected(ItemStack stack) {
         if (stack.isEmpty()) {
             return true;
         }
         // 固定保护物品均在此拦截，避免被装备槽或背包夺取逻辑取走
+        // 生命光环仅保护物品自身，不因玩家佩戴而扩大为全部装备免疫剥夺。
         if (stack.is(EndboundEmber.STARDUST_WITCH_HALO.get())
                 || stack.is(EndboundEmber.TIME_HALO.get())
+                || stack.is(EndboundEmber.LIFE_HALO.get())
                 || stack.is(EndboundEmber.DAWN_AMULET.get())
                 || stack.is(EndboundEmber.LIFE_STAR.get())
                 || stack.is(EndboundEmber.DAWN_HELMET.get())
@@ -2009,6 +2027,11 @@ public class Herobrine extends Monster implements RangedAttackMob {
             if (ticks <= 0) {
                 return;
             }
+            // 中箭后再戴上生命光环也立即解除已有禁跑标记，不强制改变当前疾跑状态。
+            if (StardustWitchHaloEvents.wearingLifeHalo(player)) {
+                player.getPersistentData().remove(NO_SPRINT_TAG);
+                return;
+            }
             player.getPersistentData().putInt(NO_SPRINT_TAG, ticks - 1);
             if (player.isSprinting()) {
                 player.setSprinting(false);
@@ -2031,9 +2054,11 @@ public class Herobrine extends Monster implements RangedAttackMob {
 
     /** 是否免疫亡灵诅咒：携带晨曦护符（含上位护符），或佩戴本模组的光环 */
     private static boolean isCurseImmune(ServerPlayer player) {
+        // 生命光环免除词条负面状态、治疗削减与新增禁跑，沿用统一穿戴判定。
         return DawnAmuletItem.isEquipped(player)
                 || AnahitaFirstlightLiddellItem.isEquipped(player)
-                || wearsHalo(player);
+                || wearsHalo(player)
+                || StardustWitchHaloEvents.wearingLifeHalo(player);
     }
 
     /** 光环属于头盔类护甲，也可能被放进饰品栏，两种位置都算携带 */

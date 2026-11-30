@@ -3,6 +3,8 @@ package com.emberstar.endbounember.compat;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.tlm.TouhouMaidCompat;
 import com.emberstar.endbounember.entity.ZombieGirl;
+import com.emberstar.endbounember.item.LifeHaloEvents;
+import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
@@ -274,7 +276,9 @@ public final class TrinketEffects {
 
     private static void tickLifeStar(LivingEntity wearer) {
         long now = wearer.level().getGameTime();
-        if (wearer.tickCount % 8 == 0 && wearer.getHealth() < wearer.getMaxHealth()) wearer.heal(1.0F);
+        // 少女与女仆也只取一次生命环 / 生命星的基础回血，其他生命星被动保留。
+        if (!StardustWitchHaloEvents.wearingLifeHalo(wearer)
+                && wearer.tickCount % 8 == 0 && wearer.getHealth() < wearer.getMaxHealth()) wearer.heal(1.0F);
         if (wearer.getHealth() < wearer.getMaxHealth() * 0.5F
                 && wearer.getPersistentData().getLong(LIFE_BLOOM_COOLDOWN) <= now) {
             wearer.heal(wearer.getMaxHealth() * 0.33F);
@@ -326,16 +330,7 @@ public final class TrinketEffects {
     }
 
     private static void updateMaxHealth(LivingEntity wearer, boolean active) {
-        AttributeInstance instance = wearer.getAttribute(Attributes.MAX_HEALTH);
-        if (instance == null) return;
-        AttributeModifier existing = instance.getModifier(LIFE_HEALTH_ID);
-        if (active && existing == null) {
-            instance.addTransientModifier(new AttributeModifier(
-                    LIFE_HEALTH_ID, 80.0D, AttributeModifier.Operation.ADD_VALUE));
-        } else if (!active && existing != null) {
-            instance.removeModifier(LIFE_HEALTH_ID);
-            if (wearer.getHealth() > wearer.getMaxHealth()) wearer.setHealth(wearer.getMaxHealth());
-        }
+        LifeHaloEvents.updateHealthBonuses(wearer, active);
     }
 
     private static void updateBraceletAttackSpeed(LivingEntity wearer, boolean active) {

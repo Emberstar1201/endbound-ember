@@ -74,7 +74,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             case HALO -> HALO_THEME;
             case AMULET -> AMULET_THEME;
             case ANAHITA -> ANAHITA_THEME;
-            case LIFE_STAR -> LIFE_THEME;
+            case LIFE_STAR, LIFE_HALO -> LIFE_THEME;
             case OCEAN_STAR -> OCEAN_THEME;
             case VOID_STAR -> VOID_THEME;
             case HEROBRINE -> null;
@@ -166,7 +166,8 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         VertexConsumer light = buffers.getBuffer(RITUAL_LIGHT);
         pose.pushPose();
         pose.translate(0.5D, 0.055D, 0.5D);
-        boolean lifeStar = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR;
+        boolean lifeStar = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR
+                || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO;
         boolean octagram = lifeStar || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO;
         float groundAlpha = fade * (1 - hush * 0.8F);
         float trace = smooth(elapsed / 50);

@@ -160,6 +160,16 @@ public final class RitualAltar {
             false, 3, "block.endbound_ember.display_pedestal.base_plant");
 
     /**
+     * 生命光环：中心放生命之星，四角放任意花朵，四正放附魔金苹果。
+     * 复用生命之星的完整 7×7 自然底座规则，环的半径仍允许 1～3。
+     */
+    private static final Definition LIFE_HALO = new Definition(
+            RitualType.LIFE_HALO, stack -> stack.is(EndboundEmber.LIFE_STAR.get()), 1, 3, SlotMode.RING,
+            ANY_FLOWER, "block.endbound_ember.display_pedestal.item_any_flower",
+            ENCHANTED_APPLE, "item.minecraft.enchanted_golden_apple",
+            LIFE_STAR.base(), LIFE_STAR.baseFollowsRadius(), LIFE_STAR.baseRadius(), LIFE_STAR.baseKey());
+
+    /**
      * Him 仪式：中心展示台放末影水晶，四角展示台按对角分组，
      * 一组放两个下界之星，另一组放两个末影之眼；四角材料由 {@link #slots} 逐格指定。
      */
@@ -191,7 +201,7 @@ public final class RitualAltar {
             false, 3, "block.minecraft.end_stone");
 
     private static final List<Definition> DEFINITIONS = List.of(
-            HALO, AMULET, ANAHITA, LIFE_STAR, OCEAN_STAR, VOID_STAR, HEROBRINE);
+            HALO, AMULET, ANAHITA, LIFE_STAR, LIFE_HALO, OCEAN_STAR, VOID_STAR, HEROBRINE);
 
     private RitualAltar() {
     }

@@ -4,6 +4,7 @@ import org.joml.Matrix4f;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.client.HaloLayers;
+import com.emberstar.endbounember.client.LifeHaloLayers;
 import com.emberstar.endbounember.client.TimeHaloLayers;
 import com.emberstar.endbounember.compat.CuriosCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -111,15 +112,15 @@ public final class YsmHaloRenderer {
     }
 
     private static void renderHalo(Player player, PoseStack pose, MultiBufferSource buffers, float partialTick) {
-        boolean wearing = wearingHalo(player);
+        net.minecraft.world.item.Item halo = activeHalo(player);
         Matrix4f ysmHead = YsmHeadCapture.get(player.getUUID());
-        if (!wearing || player.isInvisible() || player.isSpectator()) {
+        if (halo == null || player.isInvisible() || player.isSpectator()) {
             return;
         }
 
         pose.pushPose();
         try {
-            if (wearingTimeHalo(player)) {
+            if (halo == EndboundEmber.TIME_HALO.get()) {
                 // 时光光环戴在头顶：跟随 Head locator 的姿态，环面后仰一点方便第三人称看清表盘
                 if (ysmHead != null) {
                     // ysmHead 的原点在脖子 pivot，直接叠加到渲染入口的根变换上，
@@ -134,6 +135,24 @@ public final class YsmHaloRenderer {
                 }
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(YSM_TIME_HALO_TILT));
                 TimeHaloLayers.render(pose, buffers, player, partialTick);
+                return;
+            }
+
+            if (halo == EndboundEmber.LIFE_HALO.get()) {
+                // YSM 使用 Y 朝上的骨骼空间；先定位、再由生命层执行竖直浮动与环面倾斜。
+                if (ysmHead != null) {
+                    pose.last().pose().mul(ysmHead);
+                    pose.translate(0.0D, YSM_HEAD_OFFSET, 0.0D);
+                } else {
+                    // 捕获不到骨骼时沿用普通 YSM 光环的实体根空间兜底偏移。
+                    pose.translate(0.0D, VANILLA_HEAD_OFFSET, 0.0D);
+                }
+                if (player.isCrouching()) {
+                    pose.translate(0.0D, -YSM_CROUCH_DROP, 0.0D);
+                }
+                pose.translate(0.0D, 0.0D, -0.10D);
+                LifeHaloLayers.render(pose, buffers, player.tickCount + partialTick, 1.0F, 255,
+                        YSM_TILT_DEGREES);
                 return;
             }
 
@@ -158,24 +177,22 @@ public final class YsmHaloRenderer {
         }
     }
 
-    /** 头盔栏或 Curios 光环饰品栏佩戴均渲染 */
-    private static boolean wearingHalo(Player player) {
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.STARDUST_WITCH_HALO.get())
-                || player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.TIME_HALO.get())) {
-            return true;
-        }
+    /**
+     * 取当前用于渲染的光环物品，没有则返回 {@code null}。
+     * <p>饰品栏（Curios）优先：同时戴着头盔栏与饰品栏光环时，以饰品栏中的那一个为准；
+     * 饰品栏没有光环时才回退到头盔栏。同一栏内若有多枚光环，按时光、生命、星尘的顺序取第一个。
+     */
+    private static net.minecraft.world.item.Item activeHalo(Player player) {
         // Curios 为运行时软依赖，仅在已加载时检查饰品栏，避免未安装时链接错误
-        return ModList.get().isLoaded("curios")
-                && (CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get())
-                        || CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get()));
-    }
-
-    /** 当前佩戴的物品是否为时光光环（渲染成时钟而非星尘光环） */
-    private static boolean wearingTimeHalo(Player player) {
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(EndboundEmber.TIME_HALO.get())) {
-            return true;
+        if (ModList.get().isLoaded("curios")) {
+            if (CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get())) return EndboundEmber.TIME_HALO.get();
+            if (CuriosCompat.isEquipped(player, EndboundEmber.LIFE_HALO.get())) return EndboundEmber.LIFE_HALO.get();
+            if (CuriosCompat.isEquipped(player, EndboundEmber.STARDUST_WITCH_HALO.get())) return EndboundEmber.STARDUST_WITCH_HALO.get();
         }
-        return ModList.get().isLoaded("curios")
-                && CuriosCompat.isEquipped(player, EndboundEmber.TIME_HALO.get());
+        net.minecraft.world.item.ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (head.is(EndboundEmber.TIME_HALO.get())) return EndboundEmber.TIME_HALO.get();
+        if (head.is(EndboundEmber.LIFE_HALO.get())) return EndboundEmber.LIFE_HALO.get();
+        if (head.is(EndboundEmber.STARDUST_WITCH_HALO.get())) return EndboundEmber.STARDUST_WITCH_HALO.get();
+        return null;
     }
 }
