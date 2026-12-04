@@ -1,7 +1,9 @@
 package com.emberstar.endbounember.compat.tlm;
 
+import com.emberstar.endbounember.compat.TrinketEffects;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 
@@ -14,6 +16,18 @@ public final class TouhouMaidCompat {
 
     public static boolean isMaid(LivingEntity entity) {
         return entity instanceof EntityMaid;
+    }
+
+    /** 与女仆原有回调一样逐槽处理，确保每件饰品的普通减伤只在护甲前应用一次。 */
+    public static float reduceDamageBeforeArmor(LivingEntity entity, DamageSource source, float amount) {
+        if (!(entity instanceof EntityMaid maid)) return amount;
+        var baubles = maid.getMaidBauble();
+        for (int slot = 0; slot < baubles.getSlots(); slot++) {
+            var stack = baubles.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            amount = TrinketEffects.reduceDamageBeforeArmorForItem(maid, stack.getItem(), source, amount);
+        }
+        return amount;
     }
 
     public static boolean isWearing(LivingEntity entity, Item item) {

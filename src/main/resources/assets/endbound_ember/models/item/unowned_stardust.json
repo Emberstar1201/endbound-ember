@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endbound_ember:item/unowned_stardust"
+    "layer0": "endbound_ember:item/unowned_stardust_x64"
   }
 }

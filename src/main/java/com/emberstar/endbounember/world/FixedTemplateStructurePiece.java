@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
-import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -24,15 +23,13 @@ import net.minecraft.world.level.block.Mirror;
 
 public final class FixedTemplateStructurePiece extends TemplateStructurePiece {
 
-    public FixedTemplateStructurePiece(StructureTemplateManager manager, ResourceLocation template, BlockPos origin,
-                                       boolean ignoreAir) {
+    public FixedTemplateStructurePiece(StructureTemplateManager manager, ResourceLocation template, BlockPos origin) {
         super(ModStructures.FIXED_TEMPLATE_PIECE.get(), 0, manager, template, template.toString(),
-                makeSettings(ignoreAir), origin);
+                makeSettings(), origin);
     }
 
     private FixedTemplateStructurePiece(StructureTemplateManager manager, CompoundTag tag) {
-        super(ModStructures.FIXED_TEMPLATE_PIECE.get(), tag, manager,
-                ignored -> makeSettings(tag.getBoolean("IgnoreAir")));
+        super(ModStructures.FIXED_TEMPLATE_PIECE.get(), tag, manager, ignored -> makeSettings());
     }
 
     public static FixedTemplateStructurePiece load(StructureTemplateManager manager, CompoundTag tag) {
@@ -42,21 +39,14 @@ public final class FixedTemplateStructurePiece extends TemplateStructurePiece {
     private static final ResourceLocation CAMP_TEMPLATE = ResourceLocation.fromNamespaceAndPath(
             EndboundEmber.MODID, "zombie_girl_camp");
 
-    private static StructurePlaceSettings makeSettings(boolean ignoreAir) {
-        StructurePlaceSettings settings = new StructurePlaceSettings()
+    private static StructurePlaceSettings makeSettings() {
+        // 模板空气也必须写入世界，清除道路、墓碑等预留空间中的原有地形。
+        return new StructurePlaceSettings()
                 .setRotation(Rotation.NONE)
                 .setMirror(Mirror.NONE)
                 .setIgnoreEntities(false)
                 .setKnownShape(true)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
-        if (ignoreAir) settings.addProcessor(BlockIgnoreProcessor.AIR);
-        return settings;
-    }
-
-    @Override
-    protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
-        super.addAdditionalSaveData(context, tag);
-        tag.putBoolean("IgnoreAir", this.placeSettings.getProcessors().contains(BlockIgnoreProcessor.AIR));
     }
 
     @Override

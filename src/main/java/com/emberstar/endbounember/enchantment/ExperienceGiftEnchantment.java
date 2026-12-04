@@ -61,10 +61,13 @@ public final class ExperienceGiftEnchantment {
         int level = Math.max(levelOf(killer.getMainHandItem()), levelOf(killer.getOffhandItem()));
         if (level <= 0) return;
 
-        int original = event.getDroppedExperience();
-        if (original <= 0) return;
+        event.setDroppedExperience(addGiftBonus(event.getDroppedExperience()));
+    }
 
+    /** 按基础经验增加馈赠奖励，基础经验为零时不产生额外经验。 */
+    public static int addGiftBonus(int original) {
+        if (original <= 0) return original;
         int bonus = Math.max(1, (int) (original * BONUS_RATIO));
-        event.setDroppedExperience(original + bonus);
+        return original + bonus;
     }
 }

@@ -238,6 +238,53 @@ YSM 存在两份不同的代码来源，本项目只针对其中一份做兼容�
 
 ---
 
+## ClassicBar（Classic Bar）
+
+- 项目名称：Classic Bars（ClassicBar）
+- 作者：tfarecnim（CurseForge 发布页；原始 JAR 的 `authors` 字段为 `Tfarecnim`）
+- 项目发布页：<https://www.curseforge.com/minecraft/mc-mods/classic-bars>
+- 原始仓库：<https://github.com/Tfarcenim/ClassicBar>
+- 参考发布版：`classicbar-1.20.1-6.jar`（Minecraft 1.20.1 / Forge）
+- 许可证：**MIT License**，依据上述 CurseForge 发布页及其许可证页面：<https://www.curseforge.com/minecraft/mc-mods/classic-bars/license>。
+- 声明差异：参考 JAR 内 `META-INF/mods.toml` 写有 `license="Unlicense"`，与发布页的 MIT 声明不一致；JAR 未包含独立 LICENSE 文件。本项目保留这一差异说明，并随移植内容附上发布页的 MIT 许可全文及作者署名。
+- 版权行说明：发布页的许可正文保留了 `Copyright (c) <year> <copyright holders>` 占位符。下方按原文保留，不补造年份或替换版权持有人；作者署名单独列于上方。
+
+### 本项目中的使用范围
+
+经典状态条参考本地 JAR 的 CFR 反编译结果（`BarInfo`、`StackingBarOverlay`、`Health`、`Food` 等）的展示行为，使用 Minecraft 1.21.1 / NeoForge 21.1.268 API 独立重新实现。包括按最大生命缩放的生命条、护甲、饥饿、空气、坐骑生命、伤害吸收及数值显示；护甲与吸收值超过 20 时采用分层配色。相关实现位于 `client/ClassicBarHud.java`，客户端配置位于 `Config.java`。
+
+未直接复制 Forge 源码文件，未引入 ClassicBar 的 Forge 覆盖层 API、网络同步、第三方模组兼容或完整配置系统。没有复制或分发其图片、图标等资源：状态图标在运行时引用 Minecraft 原版 HUD 精灵，条形背景与填充由本项目自行绘制。原版资源仍受其原始条款约束。
+
+### MIT 许可证全文
+
+来源：<https://www.curseforge.com/minecraft/mc-mods/classic-bars/license>（保留原文及版权占位符，仅调整换行）。
+
+```text
+The MIT License
+
+Copyright (c) <year> <copyright holders>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+---
+
 ## Time Stop Clock
 
 - 项目名称：Time Stop Clock

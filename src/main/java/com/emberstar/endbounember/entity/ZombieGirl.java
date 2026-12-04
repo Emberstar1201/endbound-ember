@@ -29,13 +29,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -142,8 +143,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.goalSelector.addGoal(0, new LowHealthEscapeGoal(this));
         this.goalSelector.addGoal(1, new RangedThreatEscapeGoal(this));
         this.goalSelector.addGoal(2, new TamedFollowOwnerGoal(this, 1.15D));
-        this.goalSelector.addGoal(2, new ConditionalMeleeAttackGoal(this));
-        this.goalSelector.addGoal(3, new ArrowRecoveryGoal(this));
+        this.goalSelector.addGoal(2, new ArrowRecoveryGoal(this));
+        this.goalSelector.addGoal(3, new ConditionalMeleeAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryCrossbowAttackGoal(this));
         this.goalSelector.addGoal(3, new TridentAttackGoal(this));
@@ -329,6 +330,15 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     @Override
+    protected void onOffspringSpawnedFromEgg(Player player, Mob child) {
+        super.onOffspringSpawnedFromEgg(player, child);
+        // 刷怪蛋生成幼体不会经过 finalizeSpawn，需要单独分配皮肤。
+        if (child instanceof ZombieGirl girl) {
+            girl.setSkinVariant(this.random.nextInt(19) + 1);
+        }
+    }
+
+    @Override
     public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,
             net.minecraft.world.entity.MobSpawnType reason,
@@ -422,6 +432,13 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (isSleeping()) lockSleepingPosition();
         if (this.level().isClientSide) return;
         ensureDiaryBook();
+        ItemStack heldWeapon = getMainHandItem();
+        if (heldWeapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
+            com.emberstar.endbounember.item.DawnBreakBowItem.applyDefaultEnchantments(heldWeapon, level().registryAccess());
+            if (tickCount % com.emberstar.endbounember.enchantment.MadeInChinaEnchantment.AUTO_REPAIR_INTERVAL_TICKS == 0) {
+                com.emberstar.endbounember.enchantment.MadeInChinaEnchantment.repair(heldWeapon);
+            }
+        }
         if (isTamed() && this.tickCount % 10 == 0) {
             eatFromCompanionInventory();
             handleBedRest();
@@ -647,6 +664,10 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        // 搬运组合键优先于背包交互；拾取条件和归属校验仍由 Carry On 处理。
+        if (com.emberstar.endbounember.compat.CarryOnCompat.isPickupRequested(player)) {
+            return InteractionResult.PASS;
+        }
         ItemStack stack = player.getItemInHand(hand);
         // 手持生命之星右键少女时只进行治愈，不打开背包界面。
         if (stack.getItem() instanceof LifeStarItem) return InteractionResult.PASS;
@@ -714,12 +735,35 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     public boolean isRangedWeapon(ItemStack stack) {
-        return stack.is(Items.BOW) || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT);
+        return stack.getItem() instanceof BowItem || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT);
     }
 
     /** 是否处于三叉戟远程姿态，背包中取出三叉戟时也算。 */
     public boolean isWieldingTrident() {
         return this.getWeaponForCombat().is(Items.TRIDENT);
+    }
+
+    private boolean hasUsableRangedWeapon() {
+        ItemStack weapon = getWeaponForCombat();
+        if (!isRangedWeapon(weapon)) return false;
+        if (weapon.is(Items.TRIDENT) || (weapon.is(Items.CROSSBOW) && CrossbowItem.isCharged(weapon))) return true;
+        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+            ItemStack stack = this.companionInventory.getStackInSlot(i);
+            if (weapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem
+                    ? stack.is(EndboundEmber.DAWN_ARROW.get())
+                    : stack.is(Items.ARROW) || stack.is(Items.TIPPED_ARROW) || stack.is(Items.SPECTRAL_ARROW)) return true;
+        }
+        return false;
+    }
+
+    boolean isInAttackPosition(LivingEntity target) {
+        if (!getSensing().hasLineOfSight(target)) return false;
+        double distance = distanceToSqr(target);
+        if (hasUsableRangedWeapon()) {
+            return distance <= (isWieldingTrident() ? 18.0D * 18.0D : 16.0D * 16.0D);
+        }
+        return isWithinMeleeAttackRange(target)
+                || distance <= weaponReachSqr(getWeaponForCombat(), target, 0.0D);
     }
 
     /** 攻击时使用的武器：优先主手，主手无武器时使用背包中的三叉戟。 */
@@ -780,12 +824,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     public static boolean isAllowedEquipment(int index, ItemStack stack) {
         if (index < 0 || index > 5) return false;
-        if (index == 4) {
-            return stack.is(Items.BOW) || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT)
-                    || stack.is(ItemTags.SWORDS) || stack.getItem() instanceof AxeItem
-                    || stack.getItem() instanceof MaceItem;
-        }
-        if (index == 5) return true;
+        if (index == 4 || index == 5) return true;
         EquipmentSlot slot = CompanionContainer.equipmentSlot(index);
         return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == slot;
     }
@@ -807,6 +846,17 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             this.level().addFreshEntity(trident);
             this.releaseUsingItem();
             this.setAggressive(false);
+            return;
+        }
+        if (weapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem bow
+                && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+                ItemStack ammo = this.companionInventory.getStackInSlot(i);
+                if (bow.getAllSupportedProjectiles().test(ammo)) {
+                    bow.shootFromCompanion(serverLevel, this, InteractionHand.MAIN_HAND, weapon, ammo, target);
+                    return;
+                }
+            }
             return;
         }
         ItemStack projectile = weapon.getItem() instanceof BowItem
@@ -1025,6 +1075,9 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     private static final class LowHealthEscapeGoal extends Goal {
         private final ZombieGirl mob;
+        private Path path;
+        private long nextEscapeTime;
+        private long escapeDeadline;
         LowHealthEscapeGoal(ZombieGirl mob) {
             this.mob = mob;
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -1032,53 +1085,136 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         private boolean shouldEscape() {
             LivingEntity attacker = mob.getLastHurtByMob();
             return attacker != null && attacker.isAlive() && !(attacker instanceof Player)
-                    && mob.getHealth() <= mob.getMaxHealth() * 0.35F;
+                    && mob.getHealth() <= mob.getMaxHealth() * 0.35F
+                    && mob.tickCount - mob.getLastHurtByMobTimestamp() <= 100
+                    && mob.distanceToSqr(attacker) <= 100.0D && mob.getSensing().hasLineOfSight(attacker);
         }
-        @Override public boolean canUse() { return shouldEscape(); }
-        @Override public boolean canContinueToUse() { return shouldEscape(); }
-        @Override public void start() { mob.setTarget(null); }
+        @Override public boolean canUse() {
+            if (mob.level().getGameTime() < nextEscapeTime || !shouldEscape()) return false;
+            nextEscapeTime = mob.level().getGameTime() + 40L;
+            LivingEntity attacker = mob.getLastHurtByMob();
+            for (int attempt = 0; attempt < 3; attempt++) {
+                Vec3 destination = DefaultRandomPos.getPosAway(mob, 10, 4, attacker.position());
+                if (destination == null || !isSafeGroundDestination(BlockPos.containing(destination), mob.level())
+                        || destination.distanceToSqr(attacker.position()) <= mob.distanceToSqr(attacker)) continue;
+                path = mob.getNavigation().createPath(BlockPos.containing(destination), 0);
+                if (path != null && path.canReach()) return true;
+            }
+            return false;
+        }
+        @Override public boolean canContinueToUse() {
+            return shouldEscape() && mob.level().getGameTime() < escapeDeadline && mob.getNavigation().isInProgress();
+        }
+        @Override public void start() {
+            escapeDeadline = mob.level().getGameTime() + 60L;
+            nextEscapeTime = mob.level().getGameTime() + 100L;
+            mob.getNavigation().stop();
+            mob.getNavigation().moveTo(path, 1.35D);
+        }
         @Override public void tick() {
             LivingEntity attacker = mob.getLastHurtByMob();
-            if (attacker == null) return;
-            Vec3 away = mob.position().subtract(attacker.position());
-            if (away.lengthSqr() < 0.01D) away = new Vec3(1.0D, 0.0D, 0.0D);
-            away = away.normalize().scale(10.0D);
-            BlockPos destination = BlockPos.containing(mob.getX() + away.x, mob.getY(), mob.getZ() + away.z);
-            if (isSafeGroundDestination(destination, mob.level())) {
-                mob.getNavigation().moveTo(destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D, 1.35D);
-            }
-            mob.getLookControl().setLookAt(attacker, 30.0F, 30.0F);
+            if (attacker != null) mob.getLookControl().setLookAt(attacker, 30.0F, 30.0F);
+        }
+        @Override public void stop() {
+            path = null;
+            mob.getNavigation().stop();
         }
     }
 
-    private static final class ArrowRecoveryGoal extends Goal {
+    protected static final class ArrowRecoveryGoal extends Goal {
         private final ZombieGirl mob;
-        private Arrow arrow;
-        ArrowRecoveryGoal(ZombieGirl mob) {
+        private AbstractArrow arrow;
+        private Path path;
+        private long nextSearchTime;
+        private long recoveryDeadline;
+        protected ArrowRecoveryGoal(ZombieGirl mob) {
             this.mob = mob;
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
         @Override public boolean canUse() {
-            if (!(mob.getWeaponForCombat().getItem() instanceof BowItem)
-                    || mob.getTarget() == null || !mob.getTarget().isAlive()) return false;
-            this.arrow = mob.level().getEntitiesOfClass(Arrow.class,
-                    mob.getBoundingBox().inflate(16.0D), candidate -> !candidate.isPickable()
-                            && candidate.getOwner() == mob
+            if (!(mob.getWeaponForCombat().getItem() instanceof BowItem) || mob.hasUsableRangedWeapon()
+                    || mob.getTarget() == null || !mob.getTarget().isAlive()
+                    || mob.level().getGameTime() < nextSearchTime) return false;
+            nextSearchTime = mob.level().getGameTime() + 100L;
+            this.arrow = mob.level().getEntitiesOfClass(AbstractArrow.class,
+                    mob.getBoundingBox().inflate(16.0D), candidate -> candidate.isAlive() && !candidate.isPickable()
+                            && candidate.getOwner() == mob && candidate.tickCount > 20
+                            && candidate.pickup == AbstractArrow.Pickup.ALLOWED
+                            && (mob.getWeaponForCombat().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem
+                                    ? candidate instanceof DawnArrowEntity : candidate instanceof Arrow)
                             && !candidate.isInWater()).stream()
-                    .findFirst().orElse(null);
-            return arrow != null;
+                    .min((first, second) -> Double.compare(mob.distanceToSqr(first), mob.distanceToSqr(second)))
+                    .orElse(null);
+            if (arrow == null) return false;
+            path = mob.getNavigation().createPath(arrow, 0);
+            return path != null && path.canReach();
+        }
+        @Override public void start() {
+            recoveryDeadline = mob.level().getGameTime() + 60L;
+            mob.getNavigation().stop();
+            mob.getNavigation().moveTo(path, 1.2D);
         }
         @Override public boolean canContinueToUse() {
-            return arrow != null && arrow.isAlive() && mob.getTarget() != null;
+            return arrow != null && arrow.isAlive() && mob.getWeaponForCombat().getItem() instanceof BowItem
+                    && !mob.hasUsableRangedWeapon() && mob.getTarget() != null && mob.getTarget().isAlive()
+                    && mob.level().getGameTime() < recoveryDeadline
+                    && (mob.getNavigation().isInProgress() || mob.distanceToSqr(arrow) <= 2.25D);
         }
         @Override public void tick() {
             mob.getLookControl().setLookAt(arrow, 30.0F, 30.0F);
-            mob.getNavigation().moveTo(arrow, 1.2D);
             if (mob.distanceToSqr(arrow) <= 2.25D) {
+                ItemStack recovered = arrow.getPickupItemStackOrigin().copyWithCount(1);
                 arrow.discard();
-                mob.addArrowToCompanionInventory(arrow.getPickupItemStackOrigin().copyWithCount(1));
+                mob.addArrowToCompanionInventory(recovered);
                 arrow = null;
             }
+        }
+        @Override public void stop() {
+            arrow = null;
+            path = null;
+            mob.getNavigation().stop();
+        }
+    }
+
+    /** 所有攻击共用节流追击；结束的路径必须清掉，防止原版复用同节点路径的完成索引。 */
+    private static final class CombatPursuit {
+        private final ZombieGirl mob;
+        private LivingEntity target;
+        private Vec3 lastTargetPosition;
+        private Vec3 lastMovementPosition;
+        private long lastMovementTime;
+        private long nextPathTime;
+
+        CombatPursuit(ZombieGirl mob) { this.mob = mob; }
+
+        void reset() {
+            target = null;
+            nextPathTime = 0L;
+        }
+
+        void tick(LivingEntity target, double speed) {
+            long now = mob.level().getGameTime();
+            boolean targetChanged = this.target != target;
+            if (targetChanged) {
+                this.target = target;
+                lastTargetPosition = target.position();
+                lastMovementPosition = mob.position();
+                lastMovementTime = now;
+                nextPathTime = 0L;
+            }
+            if (mob.position().distanceToSqr(lastMovementPosition) >= 0.25D) {
+                lastMovementPosition = mob.position();
+                lastMovementTime = now;
+            }
+            if (now < nextPathTime) return;
+            nextPathTime = now + 20L;
+            PathNavigation navigation = mob.getNavigation();
+            if (!targetChanged && navigation.isInProgress() && target.position().distanceToSqr(lastTargetPosition) < 1.0D
+                    && now - lastMovementTime < 40L) return;
+            navigation.stop();
+            Path path = navigation.createPath(target, 0);
+            navigation.moveTo(path, speed);
+            lastTargetPosition = target.position();
         }
     }
 
@@ -1096,13 +1232,43 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         return reach * reach + target.getBbWidth();
     }
 
-    /** 近战攻击目标：持有远程武器时停用，触及距离按武器品质提升并支持对空。 */
+    /** 有弹药时使用远程攻击；弹药耗尽则追击近战，保留武器触及与世界时间攻击冷却。 */
     static final class ConditionalMeleeAttackGoal extends MeleeAttackGoal {
         private final ZombieGirl mob;
+        private final CombatPursuit pursuit;
         private long nextAttackTime;
-        ConditionalMeleeAttackGoal(ZombieGirl mob) { super(mob, 1.2D, true); this.mob = mob; }
-        @Override public boolean canUse() { return !mob.isRangedWeapon(mob.getWeaponForCombat()) && super.canUse(); }
-        @Override public boolean canContinueToUse() { return !mob.isRangedWeapon(mob.getWeaponForCombat()) && super.canContinueToUse(); }
+        ConditionalMeleeAttackGoal(ZombieGirl mob) {
+            super(mob, 1.2D, true);
+            this.mob = mob;
+            this.pursuit = new CombatPursuit(mob);
+        }
+        @Override public boolean canUse() {
+            LivingEntity target = mob.getTarget();
+            return !mob.hasUsableRangedWeapon() && target != null && target.isAlive();
+        }
+        @Override public boolean canContinueToUse() {
+            return !mob.hasUsableRangedWeapon() && super.canContinueToUse();
+        }
+        @Override public void start() {
+            super.start();
+            pursuit.reset();
+        }
+        @Override public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null) return;
+            mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (mob.isInAttackPosition(target)) {
+                mob.getNavigation().stop();
+                pursuit.reset();
+            } else {
+                pursuit.tick(target, 1.2D);
+            }
+            checkAndPerformAttack(target);
+        }
+        @Override public void stop() {
+            super.stop();
+            pursuit.reset();
+        }
 
         @Override
         protected void resetAttackCooldown() {
@@ -1132,132 +1298,203 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     protected static final class RangedThreatEscapeGoal extends Goal {
         private final ZombieGirl mob;
+        private Path path;
+        private long nextEscapeTime;
+        private long escapeDeadline;
         protected RangedThreatEscapeGoal(ZombieGirl mob) {
             this.mob = mob;
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
-        private boolean shouldEscape() {
+        private boolean shouldEscape(double rangeSqr) {
             ItemStack weapon = mob.getWeaponForCombat();
             LivingEntity attacker = mob.getLastHurtByMob();
-            return (weapon.is(Items.BOW) || weapon.is(Items.CROSSBOW))
+            return (weapon.getItem() instanceof BowItem || weapon.is(Items.CROSSBOW)) && mob.hasUsableRangedWeapon()
                     && attacker != null && attacker.isAlive() && !(attacker instanceof Player)
+                    && mob.tickCount - mob.getLastHurtByMobTimestamp() <= 60
+                    && mob.distanceToSqr(attacker) <= rangeSqr && mob.getSensing().hasLineOfSight(attacker)
                     && mob.getTarget() != null && mob.getTarget().isAlive();
         }
-        @Override public boolean canUse() { return shouldEscape(); }
-        @Override public boolean canContinueToUse() { return shouldEscape(); }
-        @Override public void start() { mob.setAggressive(false); }
+        @Override public boolean canUse() {
+            if (mob.level().getGameTime() < nextEscapeTime || !shouldEscape(36.0D)) return false;
+            nextEscapeTime = mob.level().getGameTime() + 40L;
+            LivingEntity attacker = mob.getLastHurtByMob();
+            for (int attempt = 0; attempt < 3; attempt++) {
+                Vec3 destination = DefaultRandomPos.getPosAway(mob, 8, 4, attacker.position());
+                if (destination == null || !isSafeGroundDestination(BlockPos.containing(destination), mob.level())
+                        || destination.distanceToSqr(attacker.position()) <= mob.distanceToSqr(attacker)) continue;
+                path = mob.getNavigation().createPath(BlockPos.containing(destination), 0);
+                if (path != null && path.canReach()) return true;
+            }
+            return false;
+        }
+        @Override public boolean canContinueToUse() {
+            return shouldEscape(64.0D) && mob.level().getGameTime() < escapeDeadline
+                    && mob.getNavigation().isInProgress();
+        }
+        @Override public void start() {
+            mob.setAggressive(false);
+            escapeDeadline = mob.level().getGameTime() + 40L;
+            nextEscapeTime = mob.level().getGameTime() + 80L;
+            mob.getNavigation().stop();
+            mob.getNavigation().moveTo(path, 1.25D);
+        }
         @Override public void tick() {
             LivingEntity attacker = mob.getLastHurtByMob();
-            if (attacker == null) return;
-            Vec3 away = mob.position().subtract(attacker.position());
-            if (away.lengthSqr() < 0.01D) away = new Vec3(1.0D, 0.0D, 0.0D);
-            away = away.normalize().scale(8.0D);
-            mob.getNavigation().moveTo(mob.getX() + away.x, mob.getY(), mob.getZ() + away.z, 1.25D);
-            mob.getLookControl().setLookAt(attacker, 30.0F, 30.0F);
+            if (attacker != null) mob.getLookControl().setLookAt(attacker, 30.0F, 30.0F);
         }
-        @Override public void stop() { mob.getNavigation().stop(); }
+        @Override public void stop() {
+            path = null;
+            mob.getNavigation().stop();
+        }
     }
 
     protected static final class StationaryBowAttackGoal extends Goal {
         private final ZombieGirl mob;
+        private final CombatPursuit pursuit;
         private int attackCooldown;
         protected StationaryBowAttackGoal(ZombieGirl mob) {
             this.mob = mob;
+            this.pursuit = new CombatPursuit(mob);
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
         private boolean valid() {
-            return mob.getWeaponForCombat().is(Items.BOW)
+            return mob.getWeaponForCombat().getItem() instanceof BowItem && mob.hasUsableRangedWeapon()
                     && mob.getTarget() != null && mob.getTarget().isAlive();
         }
         @Override public boolean canUse() { return valid(); }
         @Override public boolean canContinueToUse() { return valid(); }
-        @Override public void start() { attackCooldown = 0; mob.getNavigation().stop(); }
+        @Override public void start() { attackCooldown = 0; pursuit.reset(); }
+        @Override public boolean requiresUpdateEveryTick() {
+            return mob.getWeaponForCombat().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem;
+        }
         @Override public void tick() {
             LivingEntity target = mob.getTarget();
-            mob.getNavigation().stop();
+            if (target == null) return;
             mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
             if (attackCooldown > 0) attackCooldown--;
-            if (attackCooldown <= 0) {
+            if (!mob.isInAttackPosition(target)) {
+                if (mob.getUseItem().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
+                    mob.stopUsingItem();
+                }
+                pursuit.tick(target, 1.2D);
+                return;
+            }
+            mob.getNavigation().stop();
+            pursuit.reset();
+            if (mob.getWeaponForCombat().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
+                if (!mob.isUsingItem()) {
+                    mob.startUsingItem(InteractionHand.MAIN_HAND);
+                } else if (mob.getTicksUsingItem() >= com.emberstar.endbounember.item.DawnBreakBowItem.FULL_DRAW_TICKS) {
+                    mob.performRangedAttack(target, 1.0F);
+                    mob.stopUsingItem();
+                }
+            } else if (attackCooldown <= 0) {
                 mob.performRangedAttack(target, 1.0F);
                 attackCooldown = 20;
             }
+        }
+        @Override public void stop() {
+            if (mob.getUseItem().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
+                mob.stopUsingItem();
+            }
+            pursuit.reset();
+            mob.getNavigation().stop();
         }
     }
 
     protected static final class StationaryCrossbowAttackGoal extends Goal {
         private final ZombieGirl mob;
+        private final CombatPursuit pursuit;
         private int attackCooldown;
-        private int pathCooldown;
         protected StationaryCrossbowAttackGoal(ZombieGirl mob) {
             this.mob = mob;
+            this.pursuit = new CombatPursuit(mob);
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
         private boolean valid() {
-            return mob.getWeaponForCombat().getItem() instanceof CrossbowItem
+            return mob.getWeaponForCombat().getItem() instanceof CrossbowItem && mob.hasUsableRangedWeapon()
                     && mob.getTarget() != null && mob.getTarget().isAlive();
         }
-        /** 已装填，或背包中还有可用弩箭；没有弹药时让位给其他 AI，避免反复空拉弩。 */
-        private boolean hasAmmo() {
-            ItemStack weapon = mob.getWeaponForCombat();
-            return CrossbowItem.isCharged(weapon) || !mob.getProjectile(weapon).isEmpty();
-        }
-        @Override public boolean canUse() { return valid() && hasAmmo(); }
-        @Override public boolean canContinueToUse() { return valid() && hasAmmo(); }
-        @Override public void start() { attackCooldown = 0; pathCooldown = 0; }
+        @Override public boolean canUse() { return valid(); }
+        @Override public boolean canContinueToUse() { return valid(); }
+        @Override public void start() { attackCooldown = 0; pursuit.reset(); }
         @Override public void tick() {
             LivingEntity target = mob.getTarget();
             if (target == null) return;
             mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            boolean attackPosition = mob.isInAttackPosition(target);
+            if (attackPosition) {
+                mob.getNavigation().stop();
+                pursuit.reset();
+            } else {
+                pursuit.tick(target, 1.2D);
+            }
             ItemStack crossbow = mob.getWeaponForCombat();
             if (CrossbowItem.isCharged(crossbow)) {
-                // 装填完成：站定瞄准，确认视线后再射击
-                mob.getNavigation().stop();
                 mob.setAggressive(false);
                 if (attackCooldown > 0) attackCooldown--;
-                if (attackCooldown <= 0 && mob.getSensing().hasLineOfSight(target)) {
+                if (attackCooldown <= 0 && attackPosition) {
                     mob.performCrossbowAttack(target, 1.0F);
                     attackCooldown = 40;
                 }
                 return;
             }
             if (mob.isUsingItem()) {
-                // 拉弩中：蓄满后必须主动释放，1.21.1 的弩只在 releaseUsing 里完成装填
-                mob.getNavigation().stop();
+                // 遮挡时保留蓄力并追击，蓄满后主动释放完成装填。
                 if (mob.getTicksUsingItem() >= CrossbowItem.getChargeDuration(mob.getUseItem(), mob)) {
                     mob.releaseUsingItem();
                     attackCooldown = 10;
                 }
                 return;
             }
-            // 没有视线或距离过远先靠近，避免原地罚站
-            if (!mob.getSensing().hasLineOfSight(target) || mob.distanceToSqr(target) > 256.0D) {
-                if (--pathCooldown <= 0) {
-                    mob.getNavigation().moveTo(target, 1.0D);
-                    pathCooldown = 20;
-                }
-                return;
-            }
-            mob.getNavigation().stop();
+            if (!attackPosition) return;
             mob.setAggressive(true);
             mob.startUsingItem(InteractionHand.MAIN_HAND);
         }
         @Override public void stop() {
+            pursuit.reset();
+            mob.getNavigation().stop();
             mob.stopUsingItem();
             mob.setAggressive(false);
         }
     }
 
-    private static final class TridentAttackGoal extends Goal {
+    protected static final class TridentAttackGoal extends Goal {
         private final ZombieGirl mob;
-        TridentAttackGoal(ZombieGirl mob) { this.mob = mob; this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
-        @Override public boolean canUse() { return mob.isWieldingTrident() && mob.getTarget() != null && mob.getTarget().isAlive(); }
-        @Override public boolean canContinueToUse() { return mob.isWieldingTrident() && mob.getTarget() != null && mob.distanceToSqr(mob.getTarget()) <= 18.0D * 18.0D; }
-        @Override public void start() { mob.setAggressive(true); mob.startUsingItem(InteractionHand.MAIN_HAND); mob.tridentCooldown = 10; }
-        @Override public void stop() { mob.stopUsingItem(); mob.setAggressive(false); mob.tridentCooldown = 0; }
+        private final CombatPursuit pursuit;
+        protected TridentAttackGoal(ZombieGirl mob) {
+            this.mob = mob;
+            this.pursuit = new CombatPursuit(mob);
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+        @Override public boolean canUse() {
+            return mob.isWieldingTrident() && mob.getTarget() != null && mob.getTarget().isAlive();
+        }
+        @Override public boolean canContinueToUse() { return canUse(); }
+        @Override public void start() { pursuit.reset(); mob.tridentCooldown = 10; }
+        @Override public void stop() {
+            pursuit.reset();
+            mob.getNavigation().stop();
+            mob.stopUsingItem();
+            mob.setAggressive(false);
+            mob.tridentCooldown = 0;
+        }
         @Override public void tick() {
             LivingEntity target = mob.getTarget();
+            if (target == null) return;
             mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (!mob.isInAttackPosition(target)) {
+                mob.stopUsingItem();
+                mob.setAggressive(false);
+                pursuit.tick(target, 1.2D);
+                return;
+            }
             mob.getNavigation().stop();
+            pursuit.reset();
+            if (!mob.isUsingItem()) {
+                mob.setAggressive(true);
+                mob.startUsingItem(InteractionHand.MAIN_HAND);
+            }
             if (--mob.tridentCooldown <= 0) {
                 mob.performRangedAttack(target, 1.0F);
                 mob.tridentCooldown = 40;

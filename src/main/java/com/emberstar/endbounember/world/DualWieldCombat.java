@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.network.DualWieldCooldownPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 @EventBusSubscriber(modid = "endbound_ember")
@@ -41,6 +43,14 @@ public final class DualWieldCombat {
         LAST_COOLDOWN_SYNC.remove(event.getEntity().getUUID());
     }
 
+    @SubscribeEvent
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (event.getTarget() instanceof Anahita anahita
+                && anahita.isPlayerAttackDisabled(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
     public static void attackOffhand(ServerPlayer player) {
         ItemStack weapon = player.getOffhandItem();
         if (!hasMatchingDualWeapon(player) || !hasAttackDamage(weapon)) return;
@@ -51,6 +61,7 @@ public final class DualWieldCombat {
         if (now - lastAttack < cooldown) return;
 
         LivingEntity target = getTarget(player);
+        if (target instanceof Anahita anahita && anahita.isPlayerAttackDisabled(player)) return;
         if (target != null && !player.canAttack(target)) target = null;
 
         LAST_OFFHAND_ATTACK.put(player.getUUID(), now);
@@ -137,7 +148,7 @@ public final class DualWieldCombat {
         // 与主手攻击使用同一套伤害属性，避免因 OFFHAND 槽位漏掉武器本身的伤害修饰符。
         double attackDamage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         float damage = (float) Math.max(1.0D, attackDamage);
-        DamageSource source = player.damageSources().playerAttack(player);
+        DamageSource source = new OffhandDamageSource(player.damageSources().playerAttack(player), weapon);
         if (!target.hurt(source, damage)) return;
 
         target.knockback(0.4F, player.getX() - target.getX(), player.getZ() - target.getZ());

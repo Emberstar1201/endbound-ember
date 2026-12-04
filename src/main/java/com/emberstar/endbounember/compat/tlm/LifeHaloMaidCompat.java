@@ -1,5 +1,6 @@
 package com.emberstar.endbounember.compat.tlm;
 
+import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.world.LifeHaloPetMemory;
 import com.github.tartaricacid.touhoulittlemaid.api.event.MaidTombstoneEvent;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
@@ -24,7 +25,15 @@ public final class LifeHaloMaidCompat {
     }
 
     public static void register() {
-        NeoForge.EVENT_BUS.register(LifeHaloMaidCompat.class);
+        try {
+            Class.forName("com.github.tartaricacid.touhoulittlemaid.api.event.MaidTombstoneEvent",
+                    false, LifeHaloMaidCompat.class.getClassLoader());
+        } catch (ClassNotFoundException exception) {
+            EndboundEmber.LOGGER.warn("Touhou Little Maid does not provide MaidTombstoneEvent; "
+                    + "life halo maid resurrection is disabled to preserve resurrection films.");
+            return;
+        }
+        NeoForge.EVENT_BUS.register(TombstoneEvents.class);
     }
 
     public static boolean isMaid(LivingEntity entity) {
@@ -64,24 +73,30 @@ public final class LifeHaloMaidCompat {
         if (entity instanceof EntityMaid maid) maid.setEntityInvulnerable(false);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public static void onTombstone(MaidTombstoneEvent event) {
-        if (event.isCanceled()) return;
-        ItemStackHandler items = event.getTombstone().getItems();
-        java.util.List<Integer> matchingFilms = new java.util.ArrayList<>();
-        for (int slot = 0; slot < items.getSlots(); slot++) {
-            ItemStack stack = items.getStackInSlot(slot);
-            if (!(stack.getItem() instanceof ItemFilm)) continue;
-            CustomData data = stack.get(InitDataComponent.MAID_INFO);
-            if (data == null) continue;
-            CompoundTag maidTag = data.copyTag();
-            // 只删除此次死亡女仆的复活胶片；包内其他女仆的胶片与所有装备照常保留。
-            if (maidTag.hasUUID("UUID") && maidTag.getUUID("UUID").equals(event.getMaid().getUUID())) {
-                matchingFilms.add(slot);
-            }
+    // 独立隔离新版事件签名，旧版女仆加载通用兼容方法时不会解析缺失的事件类。
+    public static final class TombstoneEvents {
+        private TombstoneEvents() {
         }
-        // 胶片元数据被其他模组改写而无法精确识别时，保留原死亡渠道，拒绝额外复活。
-        if (matchingFilms.isEmpty() || !LifeHaloPetMemory.recordMaidTombstone(event.getMaid())) return;
-        for (int slot : matchingFilms) items.setStackInSlot(slot, ItemStack.EMPTY);
+
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+        public static void onTombstone(MaidTombstoneEvent event) {
+            if (event.isCanceled()) return;
+            ItemStackHandler items = event.getTombstone().getItems();
+            java.util.List<Integer> matchingFilms = new java.util.ArrayList<>();
+            for (int slot = 0; slot < items.getSlots(); slot++) {
+                ItemStack stack = items.getStackInSlot(slot);
+                if (!(stack.getItem() instanceof ItemFilm)) continue;
+                CustomData data = stack.get(InitDataComponent.MAID_INFO);
+                if (data == null) continue;
+                CompoundTag maidTag = data.copyTag();
+                // 只删除此次死亡女仆的复活胶片；包内其他女仆的胶片与所有装备照常保留。
+                if (maidTag.hasUUID("UUID") && maidTag.getUUID("UUID").equals(event.getMaid().getUUID())) {
+                    matchingFilms.add(slot);
+                }
+            }
+            // 胶片元数据被其他模组改写而无法精确识别时，保留原死亡渠道，拒绝额外复活。
+            if (matchingFilms.isEmpty() || !LifeHaloPetMemory.recordMaidTombstone(event.getMaid())) return;
+            for (int slot : matchingFilms) items.setStackInSlot(slot, ItemStack.EMPTY);
+        }
     }
 }

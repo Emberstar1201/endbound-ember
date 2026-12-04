@@ -11,6 +11,7 @@ import com.emberstar.endbounember.enchantment.FreeWillEnchantments;
 import com.emberstar.endbounember.item.DawnBreakBowItem;
 
 import net.minecraft.core.Position;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
@@ -52,6 +53,9 @@ public final class DawnArrowEntity extends AbstractArrow {
 
     private boolean resolvingHit;
     private boolean confirmedDamage;
+    /** Boss 箭与玩家箭分开调伤，且禁止拾取；存档后仍保留此限制。 */
+    private boolean bossShot;
+    private int bossShotAge;
     // Retain the exact stack for growth while this arrow is loaded. Damage uses the vanilla snapshot.
     @Nullable
     private ItemStack originatingBow;
@@ -78,8 +82,21 @@ public final class DawnArrowEntity extends AbstractArrow {
         setBaseDamage(BASE_DAMAGE);
     }
 
+    public void setBossShot() {
+        this.bossShot = true;
+        this.pickup = Pickup.DISALLOWED;
+    }
+
     @Override
     public void tick() {
+        if (this.bossShot && !this.level().isClientSide) {
+            Entity owner = this.getOwner();
+            // Boss 倒下、离开世界或箭存活超过八秒后清理，落地箭也不会长期堆积。
+            if (++this.bossShotAge > 160 || owner == null || !owner.isAlive() || owner.isRemoved()) {
+                this.discard();
+                return;
+            }
+        }
         super.tick();
         // 临时的黎明箭飞行粒子示例：后续可直接替换为专用粒子，不影响箭的逻辑。
         if (level().isClientSide && !inGround && tickCount % 2 == 0) {
@@ -96,6 +113,28 @@ public final class DawnArrowEntity extends AbstractArrow {
     }
 
     @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("EndboundEmberBossShot", this.bossShot);
+        tag.putInt("EndboundEmberBossShotAge", this.bossShotAge);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.bossShot = tag.getBoolean("EndboundEmberBossShot");
+        this.bossShotAge = tag.getInt("EndboundEmberBossShotAge");
+        if (this.bossShot) this.pickup = Pickup.DISALLOWED;
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (this.bossShot && this.getOwner() instanceof LivingEntity owner
+                && target instanceof LivingEntity living && !owner.canAttack(living)) return false;
+        return super.canHitEntity(target);
+    }
+
+    @Override
     protected void onHitEntity(EntityHitResult hit) {
         if (level().isClientSide) {
             super.onHitEntity(hit);
@@ -109,7 +148,7 @@ public final class DawnArrowEntity extends AbstractArrow {
             Entity owner = getOwner();
             var spark = damageSources().source(FreeWillEnchantments.VOID_SPARK, this, owner != null ? owner : this);
             Entity target = hit.getEntity();
-            target.hurt(spark, 40.0F);
+            target.hurt(spark, this.bossShot ? 4.0F : 40.0F);
             // 判罚之雷的额外伤害生效时落下一道纯表现闪电，让玩家知道这次触发了。
             spawnJudgementThunder(target);
         } finally {
@@ -152,7 +191,7 @@ public final class DawnArrowEntity extends AbstractArrow {
         public static void onArrowDamage(LivingIncomingDamageEvent event) {
             var source = event.getSource();
             if (!source.is(DamageTypes.ARROW) || !(source.getDirectEntity() instanceof DawnArrowEntity arrow)
-                    || !arrow.resolvingHit) return;
+                    || !arrow.resolvingHit || arrow.bossShot) return;
             LivingEntity target = event.getEntity();
             float multiplier = target.getType().is(EntityTypeTags.UNDEAD) ? 2.5F : 1.0F;
             if (hasBossBar(target)) multiplier *= 3.4F;

@@ -7,6 +7,7 @@ import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.enchantment.ExperienceGiftEnchantment;
 import com.emberstar.endbounember.enchantment.MadeInChinaEnchantment;
+import com.emberstar.endbounember.entity.DawnArrowEntity;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -29,6 +30,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 public final class DawnBreakBowItem extends BowItem {
@@ -91,6 +93,51 @@ public final class DawnBreakBowItem extends BowItem {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT,
                 SoundSource.PLAYERS, 1.0F, 1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
         player.awardStat(Stats.ITEM_USED.get(this));
+    }
+
+    /** 少女使用同一套弹药、附魔和耐久流程，以满弦参数瞄准目标发射。 */
+    public void shootFromCompanion(ServerLevel level, LivingEntity shooter, InteractionHand hand,
+            ItemStack weapon, ItemStack ammo, LivingEntity target) {
+        if (!getAllSupportedProjectiles().test(ammo)) return;
+        applyDefaultEnchantments(weapon, level.registryAccess());
+        List<ItemStack> projectiles = draw(weapon, ammo, shooter);
+        if (projectiles.isEmpty()) return;
+        shoot(level, shooter, hand, weapon, projectiles, FULL_DRAW_SPEED, 1.0F, true, target);
+        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.ARROW_SHOOT,
+                shooter.getSoundSource(), 1.0F, 1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + 0.5F);
+    }
+
+    /** Boss 复用黎明箭及判罚之雷，不创建玩家武器，也不套用玩家附魔和耐久流程。 */
+    public static DawnArrowEntity shootFromBoss(ServerLevel level, LivingEntity shooter, Vec3 aimedPosition, double damage) {
+        float velocity = 1.6F;
+        DawnArrowEntity arrow = new DawnArrowEntity(level, shooter,
+                new ItemStack(EndboundEmber.DAWN_ARROW.get()), null);
+        arrow.setBossShot();
+        arrow.setBaseDamage(damage / velocity);
+        Vec3 direction = aimedPosition.subtract(arrow.position());
+        double flightTicks = direction.horizontalDistance() / velocity;
+        // 按较慢的箭速补偿下坠，保留实体碰撞与飞行时间，不追踪移动后的目标。
+        arrow.shoot(direction.x, direction.y + 0.03D * flightTicks * flightTicks,
+                direction.z, velocity, 0.0F);
+        level.addFreshEntity(arrow);
+        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(), SoundEvents.ARROW_SHOOT,
+                shooter.getSoundSource(), 1.0F, 0.9F);
+        return arrow;
+    }
+
+    @Override
+    protected void shootProjectile(LivingEntity shooter, net.minecraft.world.entity.projectile.Projectile projectile,
+            int index, float velocity, float inaccuracy, float angle, LivingEntity target) {
+        if (target == null) {
+            super.shootProjectile(shooter, projectile, index, velocity, inaccuracy, angle, null);
+            return;
+        }
+        double dx = target.getX() - shooter.getX();
+        double dz = target.getZ() - shooter.getZ();
+        double dy = target.getY(0.333D) - projectile.getY() + Math.sqrt(dx * dx + dz * dz) * 0.1D;
+        net.minecraft.world.phys.Vec3 direction = new net.minecraft.world.phys.Vec3(dx, dy, dz)
+                .yRot(angle * net.minecraft.util.Mth.DEG_TO_RAD);
+        projectile.shoot(direction.x, direction.y, direction.z, velocity, inaccuracy);
     }
 
     private static float drawPower(int ticks) {

@@ -128,7 +128,8 @@ public class ZombieGirlEvents {
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         // 所有少女共用 ZombieGirl 基类，禁止三类少女把彼此设为攻击目标。
         if (event.getEntity() instanceof ZombieGirl
-                && event.getNewAboutToBeSetTarget() instanceof ZombieGirl) {
+                && (event.getNewAboutToBeSetTarget() instanceof ZombieGirl
+                || event.getNewAboutToBeSetTarget() instanceof Anahita)) {
             event.setCanceled(true);
             return;
         }
@@ -143,6 +144,13 @@ public class ZombieGirlEvents {
      */
     @SubscribeEvent
     public static void onLivingAttack(LivingIncomingDamageEvent event) {
+        // 防止已有目标或其他模组的目标 AI 绕过过滤，让少女在战斗中误伤阿娜希塔。
+        if (event.getEntity() instanceof Anahita
+                && (event.getSource().getEntity() instanceof ZombieGirl
+                || event.getSource().getDirectEntity() instanceof ZombieGirl)) {
+            event.setCanceled(true);
+            return;
+        }
         // 三类少女都继承 ZombieGirl；阻止任何少女来源的伤害，涵盖近战和投射物（伤害实体与直接实体）。
         if (event.getEntity() instanceof ZombieGirl
                 && (event.getSource().getEntity() instanceof ZombieGirl
@@ -194,7 +202,7 @@ public class ZombieGirlEvents {
 
     /** 反击与增援只针对敌对生物；玩家、同类、友好白名单及玩家所属实体（如驯服狼、铁傀儡）不触发。 */
     private static boolean isHostileAttacker(LivingEntity attacker) {
-        if (attacker instanceof Player || attacker instanceof ZombieGirl) return false;
+        if (attacker instanceof Player || attacker instanceof ZombieGirl || attacker instanceof Anahita) return false;
         if (ZombieGirl.isFriendlySoul(attacker.getType()) || ZombieGirl.isProtectedMaid(attacker.getType())) return false;
         // 玩家召唤/驯服的实体（狼、铁傀儡、雪傀儡等）攻击少女时不触发增援
         if (attacker instanceof net.minecraft.world.entity.OwnableEntity ownable) {

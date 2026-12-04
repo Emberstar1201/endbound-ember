@@ -522,7 +522,10 @@ public class Herobrine extends Monster implements RangedAttackMob {
             return;
         }
         maxHealthCapRaised = true;
-        ((RangedAttributeAccessor) (Object) Attributes.MAX_HEALTH.value()).endboundEmber$setMaxValue(MAX_HEALTH);
+        RangedAttributeAccessor accessor = (RangedAttributeAccessor) (Object) Attributes.MAX_HEALTH.value();
+        if (accessor.endboundEmber$getMaxValue() < MAX_HEALTH) {
+            accessor.endboundEmber$setMaxValue(MAX_HEALTH);
+        }
     }
 
     @Override

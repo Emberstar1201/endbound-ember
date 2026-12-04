@@ -16,6 +16,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
 @EventBusSubscriber(value = Dist.CLIENT)
@@ -83,6 +84,8 @@ public final class ClientMusicPlayer {
     private static int index;
     private static Mode mode = Mode.LIST;
     private static boolean playing;
+    private static boolean bossMusicActive;
+    private static boolean userPaused;
     private static SimpleSoundInstance activeInstance;
     private static List<Track> tracks = List.of();
     private static boolean resourceReloading;
@@ -206,21 +209,59 @@ public final class ClientMusicPlayer {
     }
 
     public static void play() {
+        userPaused = false;
         refresh();
         if (tracks.isEmpty()) return;
         Track track = tracks.get(index);
-        stopSound();
         Minecraft minecraft = Minecraft.getInstance();
+        if (bossMusicActive) {
+            // 保留用户的播放意愿与选曲，待 Boss 音乐暂停后恢复同一实例。
+            if (activeInstance == null) activeInstance = SimpleSoundInstance.forMusic(SoundEvent.createVariableRangeEvent(track.id()));
+            playing = true;
+            return;
+        }
+        if (activeInstance != null && (playing || userPaused) && MusicChannelControl.isActive(activeInstance)) {
+            if (tracks.get(index).id().equals(activeInstance.getLocation())) {
+                playing = true;
+                MusicChannelControl.setPaused(activeInstance, false);
+                return;
+            }
+        }
+        stopSound();
         if (!playing) minecraft.getMusicManager().stopPlaying();
-        SoundEvent sound = SoundEvent.createVariableRangeEvent(track.id());
-        activeInstance = SimpleSoundInstance.forMusic(sound);
+        activeInstance = SimpleSoundInstance.forMusic(SoundEvent.createVariableRangeEvent(track.id()));
         playing = true;
         minecraft.getSoundManager().play(activeInstance);
     }
 
     public static void pause() {
-        stopSound();
+        MusicChannelControl.setPaused(activeInstance, true);
+        userPaused = true;
         playing = false;
+    }
+
+    public static boolean isBossMusicActive() {
+        return bossMusicActive;
+    }
+
+    public static void setBossMusicActive(boolean active) {
+        if (bossMusicActive == active) return;
+        bossMusicActive = active;
+        if (active) {
+            if (activeInstance != null) MusicChannelControl.setPaused(activeInstance, true);
+            Minecraft.getInstance().getMusicManager().stopPlaying();
+        } else if (activeInstance != null) {
+            if (MusicChannelControl.isActive(activeInstance)) MusicChannelControl.setPaused(activeInstance, !userPaused);
+            else if (playing && !userPaused) Minecraft.getInstance().getSoundManager().play(activeInstance);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        // 退出服务器不会收到正常的战斗结束包，不能把占用状态带到下一次登录。
+        bossMusicActive = false;
+        pause();
+        HerobrineBossMusicClient.clear();
     }
 
     public static void previous() {
@@ -253,12 +294,13 @@ public final class ClientMusicPlayer {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void suppressBackgroundMusic(SelectMusicEvent event) {
         // 整段播放期间阻止原版重新选曲，切换曲目或循环时也不交回控制权。
-        if (playing) event.overrideMusic(null);
+        if (playing || bossMusicActive) event.overrideMusic(null);
     }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!playing || activeInstance == null || Minecraft.getInstance().getSoundManager().isActive(activeInstance)) return;
+        if (bossMusicActive || !playing || activeInstance == null
+                || MusicChannelControl.isActive(activeInstance)) return;
         if (mode == Mode.SINGLE) play();
         else if (mode == Mode.LIST && index + 1 < tracks.size()) {
             index++;

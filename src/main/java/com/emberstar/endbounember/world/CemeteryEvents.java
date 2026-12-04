@@ -66,7 +66,7 @@ public final class CemeteryEvents {
         BlockPos origin = new BlockPos(target.getX() - size.getX() / 2, surfaceY - 3,
                 target.getZ() - size.getZ() / 2);
         StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true)
-                .addProcessor(BlockIgnoreProcessor.AIR).addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
+                .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
         if (!template.placeInWorld(level, origin, origin, settings, level.getRandom(), 2)) return false;
         List<BlockPos> candles = new ArrayList<>();
         for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(BlockPos.ZERO, settings, Blocks.CANDLE)) {

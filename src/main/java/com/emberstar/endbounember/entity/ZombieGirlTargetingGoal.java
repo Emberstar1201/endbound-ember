@@ -1,11 +1,13 @@
 package com.emberstar.endbounember.entity;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 import javax.annotation.Nullable;
 
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 丧尸娘的索敌 AI：
@@ -32,7 +35,16 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
      */
     private static final TargetingConditions ASSIST_TARGETING = TargetingConditions.forNonCombat().ignoreLineOfSight();
 
+    private static final long UNREACHABLE_COOLDOWN_TICKS = 100L;
+    private static final long NO_PROGRESS_TIMEOUT_TICKS = 120L;
+
+    private final Map<UUID, Long> unreachableTargets = new HashMap<>();
     private LivingEntity potentialTarget;
+    @Nullable
+    private LivingEntity trackedTarget;
+    @Nullable
+    private Vec3 progressAnchor;
+    private long lastProgressTime;
     private int cooldown;
 
     public ZombieGirlTargetingGoal(PathfinderMob mob) {
@@ -42,6 +54,13 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
 
     @Override
     public boolean canUse() {
+        long now = this.mob.level().getGameTime();
+        this.unreachableTargets.entrySet().removeIf(entry -> entry.getValue() <= now);
+        LivingEntity currentTarget = this.mob.getTarget();
+        if (currentTarget != null && isCoolingDown(currentTarget)) {
+            clearTarget();
+            currentTarget = null;
+        }
         if (this.cooldown > 0) {
             this.cooldown--;
             return false;
@@ -50,6 +69,10 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
         this.potentialTarget = findHatedTarget();
         if (this.potentialTarget == null && this.mob instanceof ZombieGirl girl && girl.isCampGuard()) {
             this.potentialTarget = findNearestCampEnemy(girl);
+        }
+        // 反击与增援可由伤害事件直接设置非亡灵目标，也需要接管其进展监测。
+        if (this.potentialTarget == null && isValidTarget(currentTarget, false)) {
+            this.potentialTarget = currentTarget;
         }
         return this.potentialTarget != null;
     }
@@ -87,13 +110,17 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
     private LivingEntity findNearestCampEnemy(ZombieGirl girl) {
         AABB area = girl.getBoundingBox().inflate(24.0D, 8.0D, 24.0D);
         LivingEntity best = null;
+        boolean bestAttackPosition = false;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : this.mob.level().getEntitiesOfClass(LivingEntity.class, area,
                 entity -> entity instanceof Enemy && isValidTarget(entity, true)
                         && girl.isInsideCampGuardRange(entity))) {
-            if (!TargetingConditions.forCombat().ignoreLineOfSight().test(this.mob, candidate)) continue;
+            if (!HATE_TARGETING.test(this.mob, candidate)) continue;
+            boolean attackPosition = girl.isInAttackPosition(candidate);
             double distance = this.mob.distanceToSqr(candidate);
-            if (distance < bestDistance) {
+            if (best == null || (attackPosition && !bestAttackPosition)
+                    || (attackPosition == bestAttackPosition && distance < bestDistance)) {
+                bestAttackPosition = attackPosition;
                 bestDistance = distance;
                 best = candidate;
             }
@@ -104,12 +131,16 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
     @Nullable
     private LivingEntity findNearestValid(AABB area, boolean requireInnateHate) {
         LivingEntity best = null;
+        boolean bestAttackPosition = false;
         double bestDistance = Double.MAX_VALUE;
         for (LivingEntity candidate : this.mob.level().getEntitiesOfClass(LivingEntity.class, area,
                 candidate -> isValidTarget(candidate, requireInnateHate))) {
             if (!HATE_TARGETING.test(this.mob, candidate)) continue;
+            boolean attackPosition = this.mob instanceof ZombieGirl girl && girl.isInAttackPosition(candidate);
             double distance = this.mob.distanceToSqr(candidate);
-            if (distance < bestDistance) {
+            if (best == null || (attackPosition && !bestAttackPosition)
+                    || (attackPosition == bestAttackPosition && distance < bestDistance)) {
+                bestAttackPosition = attackPosition;
                 bestDistance = distance;
                 best = candidate;
             }
@@ -124,7 +155,7 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
      *                          协助主人战斗为 false（主人攻击的任意生物均可协助攻击）。
      */
     private boolean isValidTarget(@Nullable LivingEntity entity, boolean requireInnateHate) {
-        if (entity == null || !entity.isAlive()) return false;
+        if (entity == null || entity instanceof Anahita || !entity.isAlive() || isCoolingDown(entity)) return false;
         // 白名单：同类（丧尸娘、溺尸娘）与车万女仆（野生/驯服）永远不攻击
         if (isWhitelisted(entity)) return false;
         EntityType<?> type = entity.getType();
@@ -145,21 +176,64 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
         return ZombieGirl.isProtectedMaid(entity.getType());
     }
 
+    private boolean isCoolingDown(LivingEntity target) {
+        Long retryTime = this.unreachableTargets.get(target.getUUID());
+        return retryTime != null && this.mob.level().getGameTime() < retryTime;
+    }
+
+    private void resetTracking(@Nullable LivingEntity target) {
+        this.trackedTarget = target;
+        this.targetMob = target;
+        this.progressAnchor = this.mob.position();
+        this.lastProgressTime = this.mob.level().getGameTime();
+    }
+
+    private void clearTarget() {
+        this.mob.setTarget(null);
+        this.targetMob = null;
+        this.mob.getNavigation().stop();
+    }
 
     @Override
     public boolean canContinueToUse() {
         LivingEntity target = this.mob.getTarget();
-        if (this.mob instanceof ZombieGirl girl && girl.isCampGuard()
-                && target instanceof Enemy && !girl.isInsideCampGuardRange(target)) {
-            this.mob.setTarget(null);
+        // 父类会回退到 targetMob 并重新设置目标，必须先尊重外部清空目标的操作。
+        if (target == null) return false;
+        if (!isValidTarget(target, false)
+                || (this.mob instanceof ZombieGirl girl && girl.isCampGuard()
+                && target instanceof Enemy && !girl.isInsideCampGuardRange(target))) {
+            clearTarget();
             return false;
         }
-        return super.canContinueToUse();
+        if (!super.canContinueToUse()) return false;
+
+        long now = this.mob.level().getGameTime();
+        // 仅少女自身的实际位移计为进展；绕路无需接近目标，目标移动也不会刷新计时。
+        if (target != this.trackedTarget || this.progressAnchor == null
+                || (this.mob instanceof ZombieGirl girl && girl.isInAttackPosition(target))
+                || this.mob.position().distanceToSqr(this.progressAnchor) >= 1.0D) {
+            resetTracking(target);
+        } else if (now - this.lastProgressTime >= NO_PROGRESS_TIMEOUT_TICKS) {
+            this.unreachableTargets.put(target.getUUID(), now + UNREACHABLE_COOLDOWN_TICKS);
+            clearTarget();
+            return false;
+        }
+        return true;
     }
 
     @Override
     public void start() {
         this.mob.setTarget(this.potentialTarget);
         super.start();
+        resetTracking(this.mob.getTarget());
+    }
+
+    @Override
+    public void stop() {
+        this.potentialTarget = null;
+        this.trackedTarget = null;
+        this.progressAnchor = null;
+        this.lastProgressTime = 0L;
+        super.stop();
     }
 }

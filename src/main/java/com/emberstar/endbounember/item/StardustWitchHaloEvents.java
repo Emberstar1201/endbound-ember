@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.CuriosCompat;
 import com.emberstar.endbounember.compat.TrinketEffects;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 
@@ -137,43 +138,46 @@ public final class StardustWitchHaloEvents {
     // ===== 直面于虚无（仅星尘光环）：免疫虚空伤害与真实伤害；坠落虚空送回最近的重生点 =====
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!wearingStardustHalo(event.getEntity())) {
-            return;
-        }
-        if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
-            event.setCanceled(true);
-            if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-                returnToNearestSpawn(serverPlayer);
-            } else if (event.getEntity() instanceof ZombieGirl girl) {
-                returnGirlToOwner(girl);
+        LivingEntity entity = event.getEntity();
+        if (wearingStardustHalo(entity)) {
+            if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
+                event.setCanceled(true);
+                if (entity instanceof ServerPlayer serverPlayer) {
+                    returnToNearestSpawn(serverPlayer);
+                } else if (entity instanceof ZombieGirl girl) {
+                    returnGirlToOwner(girl);
+                }
+                // 女仆没有在此确认可用的安全传送 API，继续保留虚空免疫。
+                return;
             }
-            // 女仆没有在此确认可用的安全传送 API，继续保留虚空免疫。
+            // 真实伤害：绕过护甲、抗性、无敌帧的伤害类型一律无效（含 generic_kill 等强制击杀伤害）
+            if (event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)
+                    || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                    || event.getSource().is(DamageTypeTags.BYPASSES_EFFECTS)
+                    || event.getSource().is(DamageTypeTags.BYPASSES_RESISTANCE)
+                    || event.getSource().is(DamageTypes.GENERIC_KILL)) {
+                event.setCanceled(true);
+                return;
+            }
+            // 饰品减伤先于原版护甲、抗性和保护附魔结算。
+            event.setAmount(event.getAmount() * STARDUST_DAMAGE_MULTIPLIER);
             return;
         }
-        // 真实伤害：绕过护甲、抗性、无敌帧的伤害类型一律无效（含 generic_kill 等强制击杀伤害）
-        if (event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)
-                || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || event.getSource().is(DamageTypeTags.BYPASSES_EFFECTS)
-                || event.getSource().is(DamageTypeTags.BYPASSES_RESISTANCE)
-                || event.getSource().is(DamageTypes.GENERIC_KILL)) {
-            event.setCanceled(true);
+
+        if (wearingTimeHalo(entity)
+                && !(entity instanceof ServerPlayer player && AnahitaFirstlightLiddellItem.isEquipped(player))) {
+            // 与上位护符同戴时只由护符应用更高的 60% 减伤，避免叠乘。
+            event.setAmount(event.getAmount() * TIME_DAMAGE_MULTIPLIER);
         }
     }
 
-    // ===== 减伤（两种光环独立）：星尘 1%、时光 50% =====
-    @SubscribeEvent
-    public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
+    /** 致命免伤在持剑星火不灭之后处理，且必须计入尚未扣除的吸收生命。 */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onLethalDamage(LivingDamageEvent.Pre event) {
         LivingEntity entity = event.getEntity();
-        if (wearingStardustHalo(entity)) {
-            float reduced = event.getOriginalDamage() * STARDUST_DAMAGE_MULTIPLIER;
-            if (reduced >= entity.getHealth()) {
-                event.setNewDamage(0.0F);
-                return;
-            }
-            event.setNewDamage(reduced);
-        } else if (wearingTimeHalo(entity)) {
-            float reduced = event.getOriginalDamage() * TIME_DAMAGE_MULTIPLIER;
-            event.setNewDamage(reduced);
+        if (wearingStardustHalo(entity) && event.getNewDamage() > 0.0F
+                && Math.max(0.0F, event.getNewDamage() - entity.getAbsorptionAmount()) >= entity.getHealth()) {
+            event.setNewDamage(0.0F);
         }
     }
 
@@ -195,6 +199,7 @@ public final class StardustWitchHaloEvents {
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         LivingEntity newTarget = event.getNewAboutToBeSetTarget();
         if (newTarget == null) return;
+        if (event.getEntity() instanceof Anahita boss && boss.isActiveChallenger(newTarget)) return;
         if (wearingStardustHalo(newTarget)) {
             if (!(event.getEntity() instanceof Mob mob) || !isProvokedBy(mob, newTarget)) {
                 event.setNewAboutToBeSetTarget(null);
@@ -235,7 +240,8 @@ public final class StardustWitchHaloEvents {
         if (entity instanceof Mob mob) {
             // 星尘保持原来的 tick 目标清理，不接入生命环的 Brain 与超时机制。
             LivingEntity target = mob.getTarget();
-            if (target != null && wearingStardustHalo(target) && !isProvokedBy(mob, target)) {
+            if (target != null && !(mob instanceof Anahita boss && boss.isActiveChallenger(target))
+                    && wearingStardustHalo(target) && !isProvokedBy(mob, target)) {
                 mob.setTarget(null);
             }
             updateLifeNeutrality(mob);
@@ -281,7 +287,8 @@ public final class StardustWitchHaloEvents {
 
     /** 生命专属目标过滤；不授予星尘任何新的独立技能豁免，也不取消伤害或 PvP。 */
     static boolean isLifeHaloNeutralTo(Mob mob, LivingEntity target) {
-        return mob != target && wearingLifeHalo(target) && !isLifeProvokedBy(mob, target);
+        return mob != target && !(mob instanceof Anahita boss && boss.isActiveChallenger(target))
+                && wearingLifeHalo(target) && !isLifeProvokedBy(mob, target);
     }
 
     /** 星尘沿用旧的两个临时引用判据，不使用生命光环的 NBT 挑衅或超时规则。 */
@@ -437,7 +444,7 @@ public final class StardustWitchHaloEvents {
         if (moveSpeed != null) {
             List<ResourceLocation> negatives = new ArrayList<>();
             for (AttributeModifier modifier : moveSpeed.getModifiers()) {
-                if (modifier.amount() < 0.0D) {
+                if (modifier.amount() < 0.0D && !Anahita.isChallengeControlModifier(modifier.id())) {
                     negatives.add(modifier.id());
                 }
             }

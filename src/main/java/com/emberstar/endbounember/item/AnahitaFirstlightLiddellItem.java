@@ -14,11 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -55,6 +54,8 @@ public class AnahitaFirstlightLiddellItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
             TooltipFlag flag) {
+        tooltip.add(Component.translatable("item.endbound_ember.anahita_firstlight_liddell.narrative")
+                .withStyle(style -> style.withColor(COLOR)));
         tooltip.add(Component.translatable("item.endbound_ember.anahita_firstlight_liddell.condition")
                 .withStyle(style -> style.withColor(COLOR)));
         tooltip.add(Component.translatable("item.endbound_ember.anahita_firstlight_liddell.immunity")
@@ -96,16 +97,15 @@ public class AnahitaFirstlightLiddellItem extends Item {
         }
 
         /**
-         * 60% 伤害减免。
-         * <p>与星尘光环同戴时取最高减免（99%），与时光光环同戴时以 60% 为准；
-         * 放在最低优先级，确保在其他减伤逻辑结算后按原始伤害重算。</p>
+         * 60% 伤害减免：在原版护甲、抗性与保护附魔之前结算。
+         * <p>与星尘光环同戴时取最高减免（99%），与时光光环同戴时以 60% 为准。</p>
          */
-        @SubscribeEvent(priority = EventPriority.LOWEST)
-        public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
+        @SubscribeEvent
+        public static void onIncomingDamage(LivingIncomingDamageEvent event) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
             if (!isEquipped(player)) return;
             if (StardustWitchHaloEvents.wearingStardustHalo(player)) return;
-            event.setNewDamage(event.getOriginalDamage() * (1.0F - DAMAGE_REDUCTION));
+            event.setAmount(event.getAmount() * (1.0F - DAMAGE_REDUCTION));
         }
     }
 }

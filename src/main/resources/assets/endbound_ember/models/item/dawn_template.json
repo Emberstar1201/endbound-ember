@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "endbound_ember:item/dawn_template"
+    "layer0": "endbound_ember:item/dawn_template_x64"
   }
 }

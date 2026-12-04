@@ -390,6 +390,8 @@ The placement-assist logic for Bedrock-style bridging is ported and adapted from
 
 <span style="color:orange">**⚠️ Audio Warning: The bell sounds in this mod have a lingering resonance effect. When wearing headphones, it may cause potential hearing damage. Please adjust the volume appropriately.**</span>
 
+<span style="color:red">**⚠️ Elytra Steering Visual Warning: This mod adds a synchronized camera and player-model banking visual effect when steering left and right during elytra gliding. This may trigger dizziness, nausea, vomiting or other discomfort in people with vestibular sensitivity or a history of motion sickness or 3D-sickness. If you experience any adverse reaction, please stop playing immediately and disable this feature (config key: `elytraRollEnabled`, enabled by default).**</span>
+
 ## Connect With Me
 
 - 📺 **Bilibili**: submissions are welcome on my personal page: <https://b23.tv/6agWJVH>

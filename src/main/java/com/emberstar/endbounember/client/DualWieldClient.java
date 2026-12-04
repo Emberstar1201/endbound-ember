@@ -2,12 +2,14 @@ package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.network.DualWieldAttackPayload;
 import com.emberstar.endbounember.world.DualWieldCombat;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,8 +37,13 @@ public final class DualWieldClient {
 
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft minecraft = Minecraft.getInstance();
+        if (event.isAttack() && isAttackDisabled(minecraft)) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            return;
+        }
+        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) return;
         // #region debug-point 双持拦截右键
         boolean dualEnabled = Config.DUAL_WIELD_ENABLED.get();
         boolean matching = minecraft.player != null && DualWieldCombat.hasMatchingDualWeapon(minecraft.player);
@@ -53,7 +60,16 @@ public final class DualWieldClient {
                 || !DualWieldCombat.hasMatchingDualWeapon(minecraft.player)) return;
         event.setSwingHand(false);
         event.setCanceled(true);
-        PacketDistributor.sendToServer(new DualWieldAttackPayload());
+        if (!isAttackDisabled(minecraft)) {
+            PacketDistributor.sendToServer(new DualWieldAttackPayload());
+        }
+    }
+
+    private static boolean isAttackDisabled(Minecraft minecraft) {
+        return minecraft.player != null
+                && minecraft.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof Anahita anahita
+                && anahita.isPlayerAttackDisabled(minecraft.player);
     }
 
     @SubscribeEvent
@@ -61,7 +77,8 @@ public final class DualWieldClient {
         Minecraft minecraft = Minecraft.getInstance();
         while (OFFHAND_ATTACK.consumeClick()) {
             if (minecraft.player != null && Config.DUAL_WIELD_ENABLED.get()
-                    && DualWieldCombat.hasMatchingDualWeapon(minecraft.player)) {
+                    && DualWieldCombat.hasMatchingDualWeapon(minecraft.player)
+                    && !isAttackDisabled(minecraft)) {
                 PacketDistributor.sendToServer(new DualWieldAttackPayload());
             }
         }

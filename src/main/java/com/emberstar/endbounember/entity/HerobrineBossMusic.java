@@ -7,22 +7,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.network.BossMusicStatePayload;
 
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
@@ -43,8 +45,8 @@ public final class HerobrineBossMusic {
     private static final ResourceLocation MUSIC_ID =
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "herobrine_boss_music");
 
-    /** 玩家 UUID -> 距离下一次重新触发音乐的 tick 数 */
-    private static final Map<UUID, Integer> REMAINING = new HashMap<>();
+    /** 玩家 UUID -> Boss 配乐是否处于播放范围 */
+    private static final Set<UUID> ACTIVE = new HashSet<>();
 
     /**
      * 玩家 UUID -> 客户端上报的实际曲目时长（tick）。
@@ -180,13 +182,9 @@ public final class HerobrineBossMusic {
             return;
         }
 
-        Integer remaining = REMAINING.get(player.getUUID());
-        if (remaining == null || remaining <= 0) {
+        if (ACTIVE.add(player.getUUID())) {
             play(player);
-            REMAINING.put(player.getUUID(), (int) detectLoopTicks(player));
-            return;
         }
-        REMAINING.put(player.getUUID(), remaining - 1);
     }
 
     /** 玩家所在世界里是否有存活的本体 Boss 在音乐半径内 */
@@ -328,24 +326,20 @@ public final class HerobrineBossMusic {
         return value;
     }
 
-    /** 先清空音乐声道（含原版背景音乐），再从头播放 Boss 曲目 */
+    /** 首次进入 Boss 音乐范围时启动专属曲目，恢复范围时由客户端恢复原通道。 */
     private static void play(ServerPlayer player) {
-        float volume = Config.HEROBRINE_BOSS_MUSIC_VOLUME.get().floatValue();
-        player.connection.send(new ClientboundStopSoundPacket(null, SoundSource.MUSIC));
-        player.connection.send(new ClientboundSoundPacket(EndboundEmber.HEROBRINE_BOSS_MUSIC,
-                SoundSource.MUSIC, player.getX(), player.getY(), player.getZ(),
-                volume, 1.0F, player.getRandom().nextLong()));
+        PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(true));
     }
 
-    /** 停止 Boss 音乐；只有确实处于播放状态时才发包，避免每 tick 刷包 */
+    /** 离开 Boss 音乐范围后只解除专属通道暂停，保留其 OGG 播放位置。 */
     private static void stop(ServerPlayer player) {
-        if (REMAINING.remove(player.getUUID()) == null) return;
-        player.connection.send(new ClientboundStopSoundPacket(MUSIC_ID, SoundSource.MUSIC));
+        if (!ACTIVE.remove(player.getUUID())) return;
+        PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(false));
     }
 
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        REMAINING.remove(event.getEntity().getUUID());
+        ACTIVE.remove(event.getEntity().getUUID());
         CLIENT_LOOP_TICKS.remove(event.getEntity().getUUID());
     }
 

@@ -3,6 +3,8 @@ package com.emberstar.endbounember.world;
 import java.util.List;
 
 import net.minecraft.core.SectionPos;
+import com.emberstar.endbounember.entity.Anahita;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -31,7 +33,7 @@ public final class TimeStopAreas {
     }
 
     public static boolean isExempt(Entity entity) {
-        if (entity instanceof Player || entity instanceof ItemEntity || entity instanceof ExperienceOrb) return true;
+        if (entity instanceof Anahita || entity instanceof Player || entity instanceof ItemEntity || entity instanceof ExperienceOrb) return true;
         // 检查整个乘客链，避免玩家坐在嵌套载具或非首位座位时被冻住。
         for (Entity passenger : entity.getIndirectPassengers()) {
             if (passenger instanceof Player) return true;

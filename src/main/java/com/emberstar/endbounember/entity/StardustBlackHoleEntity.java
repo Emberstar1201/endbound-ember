@@ -110,7 +110,7 @@ public class StardustBlackHoleEntity extends Entity {
         Entity owner = ownerEntity();
         DamageSource source = owner == null
                 ? this.level().damageSources().source(type, this)
-                : this.level().damageSources().source(type, owner, this);
+                : this.level().damageSources().source(type, this, owner);
         for (LivingEntity target : targets()) {
             target.hurt(source, amount);
         }

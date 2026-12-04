@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.entity.Anahita;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -271,7 +272,9 @@ public class EndStarItem extends Item {
             if (instance == null) return;
             List<net.minecraft.resources.ResourceLocation> negative = new ArrayList<>();
             for (AttributeModifier modifier : instance.getModifiers()) {
-                if (modifier.amount() < 0.0D) negative.add(modifier.id());
+                if (modifier.amount() < 0.0D && !Anahita.isChallengeControlModifier(modifier.id())) {
+                    negative.add(modifier.id());
+                }
             }
             for (net.minecraft.resources.ResourceLocation id : negative) {
                 instance.removeModifier(id);

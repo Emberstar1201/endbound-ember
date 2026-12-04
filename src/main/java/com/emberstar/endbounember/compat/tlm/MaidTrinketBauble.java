@@ -26,8 +26,9 @@ public final class MaidTrinketBauble implements IMaidBauble {
 
     @Override
     public boolean onInjured(EntityMaid maid, ItemStack baubleItem, DamageSource source, MutableFloat damage) {
+        // Incoming 已逐槽应用普通倍率，此处只保留免疫和最终致命伤害的保命处理。
         TrinketEffects.DamageResult result =
-                TrinketEffects.onIncomingDamageForItem(maid, item, source, damage.floatValue());
+                TrinketEffects.onLateDamageForItem(maid, item, source, damage.floatValue());
         if (result.canceled()) return true;
         damage.setValue(result.amount());
         return false;

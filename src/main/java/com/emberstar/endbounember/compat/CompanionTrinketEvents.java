@@ -1,12 +1,14 @@
 package com.emberstar.endbounember.compat;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.tlm.TouhouMaidCompat;
 import com.emberstar.endbounember.entity.ZombieGirl;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -15,8 +17,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /**
  * 饰品对非玩家佩戴者的服务端事件接线。
  *
- * <p>受击结算只处理少女；女仆的受击由车万女仆的 {@code IMaidBauble.onInjured} 逐件回调处理，
- * 避免同一份减伤被重复结算。攻击加成、仇恨中立则需要通用事件，两者都覆盖。</p>
+ * <p>少女保持完整的受击结算；女仆在此提前处理普通饰品减伤，
+ * 保命和免疫仍由 {@code IMaidBauble.onInjured} 逐件回调处理。攻击加成、仇恨中立覆盖两者。</p>
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class CompanionTrinketEvents {
@@ -44,6 +46,10 @@ public final class CompanionTrinketEvents {
                 return;
             }
             if (result.amount() != event.getAmount()) event.setAmount(result.amount());
+        } else if (ModList.get().isLoaded("touhou_little_maid") && TouhouMaidCompat.isMaid(victim)) {
+            // 普通减伤先于原版护甲，晚期 onInjured 回调不再重复应用倍率。
+            event.setAmount(TouhouMaidCompat.reduceDamageBeforeArmor(
+                    victim, event.getSource(), event.getAmount()));
         }
 
         // 少女或女仆作为攻击方：护符对亡灵 / BOSS 的伤害加成。

@@ -10,6 +10,7 @@
     "ItemStackMaxDamageMixin",
     "ItemStackAutoReplaceMixin",
     "LivingEntityInventoryTotemMixin",
+    "LivingEntityExperienceGiftMixin",
     "LivingEntityElytraSlotMixin",
     "LifeHaloFoodDataMixin",
     "LifeHaloPlayerFoodDataMixin",
@@ -52,8 +53,12 @@
     "SwordBlockingMovementMixin",
     "SwordBlockingRenderMixin",
     "KiloSnatchItemRendererMixin",
+    "SoundManagerAccessor",
+    "SoundEngineAccessor",
+    "ChannelResumeMixin",
     "LocalPlayerElytraSlotMixin",
-    "CapeLayerElytraSlotMixin"
+    "CapeLayerElytraSlotMixin",
+    "PlayerRendererElytraRollMixin"
   ],
   "injectors": {
     "defaultRequire": 1

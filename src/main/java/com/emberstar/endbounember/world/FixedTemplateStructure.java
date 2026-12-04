@@ -79,14 +79,22 @@ public final class FixedTemplateStructure extends Structure {
         if (originY < height.getMinBuildHeight()
                 || originY + templateSize.getY() > height.getMaxBuildHeight()) return Optional.empty();
         if (this.maximumCornerHeightDifference >= 0) {
-            for (int dx = 0; dx < templateSize.getX(); dx += 8) {
-                for (int dz = 0; dz < templateSize.getZ(); dz += 8) {
-                    int x = centerX - templateSize.getX() / 2 + dx;
-                    int z = centerZ - templateSize.getZ() / 2 + dz;
+            int minimumY = surfaceY;
+            int maximumY = surfaceY;
+            // 每隔四格检查地形，并包含模板最后一行、列，避免漏掉边缘土坡。
+            int lastX = templateSize.getX() - 1;
+            int lastZ = templateSize.getZ() - 1;
+            for (int dx = 0; dx < lastX + 4; dx += 4) {
+                for (int dz = 0; dz < lastZ + 4; dz += 4) {
+                    int x = centerX - templateSize.getX() / 2 + Math.min(dx, lastX);
+                    int z = centerZ - templateSize.getZ() / 2 + Math.min(dz, lastZ);
                     int cornerY = generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
                             height, context.randomState());
-                    if (cornerY <= height.getMinBuildHeight()
-                            || Math.abs(cornerY - surfaceY) > this.maximumCornerHeightDifference) return Optional.empty();
+                    if (cornerY <= height.getMinBuildHeight()) return Optional.empty();
+                    minimumY = Math.min(minimumY, cornerY);
+                    maximumY = Math.max(maximumY, cornerY);
+                    // 限制整片占地的最高、最低差，而不只是相对中心的高度差。
+                    if (maximumY - minimumY > this.maximumCornerHeightDifference) return Optional.empty();
                     Holder<Biome> biome = context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x),
                             QuartPos.fromBlock(cornerY - 1), QuartPos.fromBlock(z), context.randomState().sampler());
                     if (!validBiome(biome)) return Optional.empty();
@@ -100,7 +108,7 @@ public final class FixedTemplateStructure extends Structure {
                 centerZ - templateSize.getZ() / 2);
         return Optional.of(new GenerationStub(new BlockPos(centerX, surfaceY, centerZ),
                 pieces -> pieces.addPiece(new FixedTemplateStructurePiece(context.structureTemplateManager(),
-                        this.template, origin, this.template.getPath().equals("cemetery")))));
+                        this.template, origin))));
     }
 
     private boolean validBiome(Holder<Biome> biome) {

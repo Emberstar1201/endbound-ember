@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -31,12 +32,20 @@ public final class DeepSeaRippleEnchantment {
         if (player.level().isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return;
 
         boolean active = Config.DEEP_SEA_RIPPLE_ENABLED.get() && player.isInWater() && !player.isPassenger();
-        // 只调整移动倍率，最低档仍保留原来的缓慢耗氧效果。
         manageSpeedModifier(serverPlayer, active ? MovementSpeedState.waterMultiplier(player) : 1.0D);
-        if (active && player.getAirSupply() < player.getMaxAirSupply() && player.getAirSupply() > 0
-                && player.tickCount % 10 != 0) {
-            player.setAirSupply(player.getAirSupply() + 1);
+    }
+
+    @SubscribeEvent
+    public static void onLivingBreathe(LivingBreatheEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+                || !Config.DEEP_SEA_RIPPLE_ENABLED.get()
+                || !player.isInWater()
+                || player.isPassenger()
+                || event.canBreathe()
+                || player.tickCount % 10 == 0) {
+            return;
         }
+        event.setConsumeAirAmount(0);
     }
 
     /** 按目标倍率维护移速修饰符，倍率为 1 时移除。 */

@@ -204,28 +204,32 @@ public class LifeStarItem extends Item {
             }
 
             float amount = event.getAmount();
-            long gameTime = player.level().getGameTime();
-            if (player.getHealth() - amount <= 0.0F
-                    && player.getPersistentData().getLong(REVIVAL_COOLDOWN) <= gameTime) {
-                event.setCanceled(true);
-                for (var effect : new java.util.ArrayList<>(player.getActiveEffects())) {
-                    if (!effect.getEffect().value().isBeneficial()) {
-                        player.removeEffect(effect.getEffect());
-                    }
-                }
-                player.setHealth(player.getMaxHealth() * 0.75F);
-                player.getPersistentData().putLong(
-                        REVIVAL_COOLDOWN,
-                        gameTime + REVIVAL_COOLDOWN_TICKS);
-                return;
-            }
-
             // 朝露：仅对直接物理攻击（近战）按最大生命值的10%追加伤害
             var source = event.getSource();
             if (source.getEntity() instanceof LivingEntity
                     && source.getDirectEntity() == source.getEntity()) {
                 event.setAmount(amount + player.getMaxHealth() * 0.10F);
             }
+        }
+
+        /** 回光返照在普通减伤和人权剑星火不灭之后判定，避免提前消耗复活冷却。 */
+        @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+        public static void onLethalDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+            if (!(event.getEntity() instanceof Player player)
+                    || player.level().isClientSide || !hasLifeStar(player)) return;
+            float healthDamage = Math.max(0.0F, event.getNewDamage() - player.getAbsorptionAmount());
+            long gameTime = player.level().getGameTime();
+            if (healthDamage <= 0.0F || healthDamage < player.getHealth()
+                    || player.getPersistentData().getLong(REVIVAL_COOLDOWN) > gameTime) return;
+
+            event.setNewDamage(0.0F);
+            for (var effect : new java.util.ArrayList<>(player.getActiveEffects())) {
+                if (!effect.getEffect().value().isBeneficial()) {
+                    player.removeEffect(effect.getEffect());
+                }
+            }
+            player.setHealth(player.getMaxHealth() * 0.75F);
+            player.getPersistentData().putLong(REVIVAL_COOLDOWN, gameTime + REVIVAL_COOLDOWN_TICKS);
         }
 
         private static void replaceWithHuman(ServerLevel level, ZombieGirl old) {
@@ -253,6 +257,7 @@ public class LifeStarItem extends Item {
 
         private static void copyCommon(ZombieGirl old, ZombieGirl replacement) {
             replacement.moveTo(old.getX(), old.getY(), old.getZ(), old.getYRot(), old.getXRot());
+            replacement.setBaby(old.isBaby());
             replacement.setUUID(old.getUUID());
             replacement.setOwnerUUID(old.getOwnerUUID());
             replacement.setSkinVariant(old.getSkinVariant());

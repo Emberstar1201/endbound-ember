@@ -15,6 +15,7 @@ import com.emberstar.endbounember.entity.Herobrine;
 import com.emberstar.endbounember.item.DawnBreakBowItem;
 import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 import com.emberstar.endbounember.network.DawnEnergyPayload;
+import com.emberstar.endbounember.world.OffhandDamageSource;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
@@ -169,7 +170,7 @@ public final class DawnEnchantment {
     }
 
     /** 确保物品上的拂晓附魔等级为 1 级；附魔书写入 STORED_ENCHANTMENTS，其它物品写入 ENCHANTMENTS。 */
-    private static void ensureLevelOne(ServerPlayer player, ItemStack stack) {
+    private static void ensureLevelOne(LivingEntity player, ItemStack stack) {
         Holder<Enchantment> holder = holder(player.level());
         if (holder == null) return;
         boolean isBook = stack.is(Items.ENCHANTED_BOOK);
@@ -183,7 +184,7 @@ public final class DawnEnchantment {
     }
 
     /** 写入拂晓成长层数。 */
-    private static void setGrowthLevel(ServerPlayer player, ItemStack stack, int value) {
+    private static void setGrowthLevel(LivingEntity player, ItemStack stack, int value) {
         ensureLevelOne(player, stack);
         stack.set(EndboundEmber.DAWN_LEVEL.get(), Math.max(1, Math.min(MAX_LEVEL, value)));
     }
@@ -429,26 +430,31 @@ public final class DawnEnchantment {
             if (source.is(DAMAGE_TYPE)) return;
             if (source.is(FreeWillEnchantments.BLUE_FLAME)) return;
             if (source.is(FreeWillEnchantments.FREE_WILL_LIGHT)) return;
-            if (!(source.getEntity() instanceof ServerPlayer player)) return;
+            if (!(source.getEntity() instanceof LivingEntity attacker)) return;
             boolean ranged = source.is(DamageTypes.ARROW) && source.getDirectEntity() instanceof DawnArrowEntity;
+            if (!(attacker instanceof ServerPlayer)
+                    && !(ranged && attacker instanceof com.emberstar.endbounember.entity.ZombieGirl)) return;
             int level;
             if (ranged) {
                 ItemStack weapon = source.getWeaponItem();
                 if (weapon == null || !(weapon.getItem() instanceof DawnBreakBowItem)) return;
                 level = levelOf(weapon);
             } else {
-                if (source.getDirectEntity() != player || player.getMainHandItem().getItem() instanceof DawnBreakBowItem) return;
-                level = levelOf(player);
+                if (!(attacker instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
+                ItemStack weapon = source instanceof OffhandDamageSource offhand
+                        ? offhand.weapon() : player.getMainHandItem();
+                if (weapon.getItem() instanceof DawnBreakBowItem) return;
+                level = levelOf(weapon);
             }
             if (level <= 0) return;
 
             double multiplier = damageMultiplier(level);
-            boolean crit = player.getRandom().nextDouble() < critChance(level);
+            boolean crit = attacker.getRandom().nextDouble() < critChance(level);
             if (crit) multiplier *= critMultiplier(level);
             event.setAmount((float) (event.getAmount() * multiplier));
 
-            if (!ranged) addEnergy(player, ENERGY_PER_HIT);
-            if (!ranged && crit && player.level() instanceof ServerLevel levelObj) {
+            if (!ranged && attacker instanceof ServerPlayer player) addEnergy(player, ENERGY_PER_HIT);
+            if (!ranged && crit && attacker.level() instanceof ServerLevel levelObj) {
                 LivingEntity target = event.getEntity();
                 levelObj.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
                         target.getX(), target.getY(0.5D), target.getZ(), 12, 0.3D, 0.3D, 0.3D, 0.2D);
@@ -462,13 +468,19 @@ public final class DawnEnchantment {
         public static void onDeath(LivingDeathEvent event) {
             LivingEntity dead = event.getEntity();
             if (dead.level().isClientSide) return;
-            if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+            if (!(event.getSource().getEntity() instanceof LivingEntity player)) return;
+            if (!(player instanceof ServerPlayer)
+                    && !(player instanceof com.emberstar.endbounember.entity.ZombieGirl
+                    && event.getSource().getDirectEntity() instanceof DawnArrowEntity)) return;
 
             DamageSource source = event.getSource();
             ItemStack snapshot = source.getWeaponItem();
-            ItemStack weapon = player.getMainHandItem();
+            ItemStack weapon = source instanceof OffhandDamageSource offhand
+                    ? offhand.weapon() : player.getMainHandItem();
             boolean ranged = false;
-            if (source.getDirectEntity() instanceof DawnArrowEntity arrow
+            if (source instanceof OffhandDamageSource) {
+                if (weapon.getItem() instanceof DawnBreakBowItem) return;
+            } else if (source.getDirectEntity() instanceof DawnArrowEntity arrow
                     && snapshot != null && snapshot.getItem() instanceof DawnBreakBowItem) {
                 ranged = true;
                 weapon = arrow.heldOriginatingBow(player);
@@ -482,6 +494,8 @@ public final class DawnEnchantment {
             if (!isHostile(dead)) return;
 
             if (level < MAX_LEVEL) {
+                if (source instanceof OffhandDamageSource && player instanceof ServerPlayer serverPlayer
+                        && serverPlayer.getOffhandItem() != weapon) return;
                 setGrowthLevel(player, weapon, level + growthOf(dead));
                 if (player.level() instanceof ServerLevel levelObj) {
                     levelObj.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
@@ -490,7 +504,7 @@ public final class DawnEnchantment {
                             SoundSource.PLAYERS, 0.8F, 1.4F);
                 }
             }
-            if (!ranged) addEnergy(player, ENERGY_PER_KILL);
+            if (!ranged && player instanceof ServerPlayer serverPlayer) addEnergy(serverPlayer, ENERGY_PER_KILL);
         }
 
         /** 物品提示：在拂晓附魔行之后追加四维数值与技能说明。 */

@@ -1,0 +1,21 @@
+﻿Starting a Gradle Daemon, 2 incompatible and 11 stopped Daemons could not be reused, use --status for details
+Reusing configuration cache.
+> Task :createMinecraftArtifacts UP-TO-DATE
+
+> Task :compileJava
+.\gradlew.bat : 注: 某些输入文件使用或覆盖了已过时的 API。
+所在位置 行:15 字符: 2029
++ ... M = 'dumb'; .\gradlew.bat compileJava --console=plain *> compileJava- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (注: 某些输入文件使用或覆盖了已过时的 API。:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: 某些输入文件使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+
+[Incubating] Problems report is available at: file:///F:/MinecraftMods/endbound-ember/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 8s
+2 actionable tasks: 1 executed, 1 up-to-date
+Configuration cache entry reused.

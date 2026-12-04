@@ -195,9 +195,12 @@ public final class LifeHaloPetMemory extends SavedData {
             LivingEntity entity = entry.getKey();
             PendingDeath pending = entry.getValue();
             if (entity.getServer() != server || server.getTickCount() <= pending.tick) continue;
-            iterator.remove();
             boolean died = !entity.isAlive() && (entity.getPose() == Pose.DYING || entity.deathTime > 0
                     || entity.getRemovalReason() == Entity.RemovalReason.KILLED);
+            // 女仆可能直到死亡动画结束、remove(KILLED) 时才生成墓碑；保留快照等墓碑事件去重。
+            if (died && pending.committed == null && !entity.isRemoved()
+                    && MAID_LOADED && LifeHaloMaidCompat.isMaid(entity)) continue;
+            iterator.remove();
             if (!died || liveOriginal(server, entity.getUUID())) {
                 if (pending.committed != null) {
                     LifeHaloPetMemory data = get(server);

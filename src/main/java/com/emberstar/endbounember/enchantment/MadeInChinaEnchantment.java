@@ -95,7 +95,7 @@ public final class MadeInChinaEnchantment {
         }
     }
 
-    private static void repair(ItemStack stack) {
+    public static void repair(ItemStack stack) {
         if (levelOf(stack) <= 0) return;
         int damage = stack.getDamageValue();
         if (damage <= 0) return;

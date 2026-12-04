@@ -1,7 +1,6 @@
 package com.emberstar.endbounember.item;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -14,6 +13,7 @@ import com.emberstar.endbounember.compat.FriendlyMobs;
 import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.enchantment.FreeWillEnchantments;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.DawnSwordQiEntity;
 import com.emberstar.endbounember.network.ShockwaveVisualPayload;
 
@@ -31,7 +31,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -40,7 +39,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -54,7 +52,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -293,6 +290,10 @@ public class SwordOfTheFreeWillItem extends Item {
                         || target.getBoundingBox().distanceToSqr(this.origin) > radiusSqr) continue;
                 this.hit.add(target.getUUID());
                 target.invulnerableTime = 0;
+                if (target instanceof Anahita boss) {
+                    boss.hurtByPlayerShockwave(source, SHOCKWAVE_DAMAGE);
+                    continue;
+                }
                 target.hurt(source, SHOCKWAVE_DAMAGE);
                 // 直接设置径向冲量，保证击飞效果不被怪物的击退抗性完全抵消。
                 Vec3 away = target.position().subtract(this.origin).multiply(1.0D, 0.0D, 1.0D);
@@ -354,22 +355,28 @@ public class SwordOfTheFreeWillItem extends Item {
             SHOCKWAVES.removeIf(wave -> wave.level.getServer() == event.getServer());
         }
 
-        /** 持剑时受到伤害减免 25%；星火不灭抵挡一次致命伤害，冷却 300 秒。 */
+        /** 持剑减伤先参与正常伤害结算，不在原始伤害阶段判断是否致命。 */
         @SubscribeEvent
         public static void onIncomingDamage(LivingIncomingDamageEvent event) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
-            if (player.level().isClientSide) return;
-            ItemStack weapon = player.getMainHandItem();
-            if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem)) return;
+            if (!(player.getMainHandItem().getItem() instanceof SwordOfTheFreeWillItem)) return;
+            event.setAmount((float) (event.getAmount() * (1.0D - DAMAGE_REDUCTION)));
+        }
 
-            float amount = (float) (event.getAmount() * (1.0D - DAMAGE_REDUCTION));
+        /** 星火不灭是持剑固有效果：先结算全部减伤，再优先于其他保命效果抵挡致命伤害。 */
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public static void onLethalDamage(LivingDamageEvent.Pre event) {
+            if (!(event.getEntity() instanceof ServerPlayer player)) return;
+            if (!(player.getMainHandItem().getItem() instanceof SwordOfTheFreeWillItem)) return;
+
+            // Pre 已结算护甲、抗性、保护附魔与普通减伤，但吸收生命尚未扣除，须一并计入。
+            float healthDamage = Math.max(0.0F, event.getNewDamage() - player.getAbsorptionAmount());
             long gameTime = player.level().getGameTime();
-            boolean lethal = amount >= player.getHealth();
-            if (lethal && !event.getSource().is(DamageTypes.GENERIC_KILL)
-                    && FreeWillEnchantments.levelOf(weapon, FreeWillEnchantments.ETERNAL_SPARK) > 0
+            if (healthDamage > 0.0F && healthDamage >= player.getHealth()
+                    && !event.getSource().is(DamageTypes.GENERIC_KILL)
                     && player.getPersistentData().getLong(SPARK_COOLDOWN_TAG) <= gameTime) {
-                // 星火不灭：抵挡本次致命伤害并进入冷却
-                event.setCanceled(true);
+                // 仅抵挡后仍会致命时才消耗冷却；后续保命监听器看到零伤害便不会重复触发。
+                event.setNewDamage(0.0F);
                 player.getPersistentData().putLong(SPARK_COOLDOWN_TAG,
                         gameTime + ETERNAL_SPARK_COOLDOWN_TICKS);
                 player.displayClientMessage(
@@ -380,9 +387,7 @@ public class SwordOfTheFreeWillItem extends Item {
                     level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
                             SoundSource.PLAYERS, 1.2F, 0.6F);
                 }
-                return;
             }
-            event.setAmount(amount);
         }
 
         /** 近战命中后随斩击挥出剑气。 */
@@ -413,24 +418,15 @@ public class SwordOfTheFreeWillItem extends Item {
             castQi(level, attacker, event.getEntity(), weapon, blue);
         }
 
-        /** 击杀凋灵掉落人权剑，成就改为捡起人权剑时点亮。 */
-        @SubscribeEvent
-        public static void onLivingDrops(LivingDropsEvent event) {
-            if (event.getEntity().level().isClientSide) return;
-            if (event.getEntity().getType() != EntityType.WITHER) return;
-            if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-            if (!(player.level() instanceof ServerLevel level)) return;
-
-            Collection<ItemEntity> drops = event.getDrops();
-            drops.add(spawnDrop(level, event.getEntity(),
-                    new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get())));
-        }
-
         /** 捡起人权剑即点亮「我们逝去，我们永恒」。 */
         @SubscribeEvent
         public static void onPickup(ItemEntityPickupEvent.Post event) {
             if (!(event.getPlayer() instanceof ServerPlayer player)) return;
             if (!(event.getOriginalStack().getItem() instanceof SwordOfTheFreeWillItem)) return;
+            awardFreeWillAdvancement(player);
+        }
+
+        public static void awardFreeWillAdvancement(ServerPlayer player) {
             awardAdvancement(player, FREE_WILL_ADVANCEMENT);
         }
 
@@ -443,16 +439,5 @@ public class SwordOfTheFreeWillItem extends Item {
             }
         }
 
-        private static ItemEntity spawnDrop(ServerLevel level, LivingEntity source, ItemStack stack) {
-            ItemEntity item = new ItemEntity(level,
-                    source.getX(), source.getY() + 1.0D, source.getZ(), stack);
-            // 凋灵死亡爆炸会摧毁掉落物，这里让奖励浮空且免疫伤害
-            item.setInvulnerable(true);
-            item.setPickUpDelay(10);
-            item.setGlowingTag(true);
-            // 物品本身已声明 fireResistant，这里再清掉可能残留的燃烧状态
-            item.setRemainingFireTicks(0);
-            return item;
-        }
     }
 }

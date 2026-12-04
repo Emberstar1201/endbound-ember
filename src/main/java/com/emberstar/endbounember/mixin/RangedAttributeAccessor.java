@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  */
 @Mixin(RangedAttribute.class)
 public interface RangedAttributeAccessor {
+    @Accessor("maxValue")
+    double endboundEmber$getMaxValue();
+
     @Mutable
     @Accessor("maxValue")
     void endboundEmber$setMaxValue(double maxValue);

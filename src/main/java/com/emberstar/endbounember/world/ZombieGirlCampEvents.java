@@ -8,6 +8,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.BlockTags;
@@ -128,7 +129,9 @@ public final class ZombieGirlCampEvents {
         if (y < SPAWN_CAMP_MIN_Y) return true;
         BlockPos origin = new BlockPos(minX, y + ORIGIN_Y_OFFSET, minZ);
         if (hasCropsAround(level, origin, size)) return true;
-        if (hasObstructions(level, origin, size)) return true;
+        ObstructionResult obstruction = checkObstructions(level, origin, size);
+        if (obstruction == ObstructionResult.WAITING) return false;
+        if (obstruction == ObstructionResult.BLOCKED) return true;
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .setIgnoreEntities(false).setKnownShape(true)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
@@ -418,37 +421,59 @@ public final class ZombieGirlCampEvents {
                 spawnPos.getZ() >> 4);
     }
 
+    private enum ObstructionResult { CLEAR, BLOCKED, WAITING }
+
     /**
      * 结构体积内是否存在树木或已生成的其他结构。出生点营地是直接放进已生成世界的，
      * 必须避开树冠和灾厄哨塔这类建筑，否则营地会骑在它们上面。
      */
-    private static boolean hasObstructions(ServerLevel level, BlockPos origin, Vec3i size) {
+    private static ObstructionResult checkObstructions(ServerLevel level, BlockPos origin, Vec3i size) {
         BlockPos end = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
         for (BlockPos pos : BlockPos.betweenClosed(origin, end)) {
             BlockState state = level.getBlockState(pos);
             if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)) {
-                return true;
+                return ObstructionResult.BLOCKED;
             }
         }
-        return hasStructureOverlap(level, origin, size);
+        return checkStructureOverlap(level, origin, size);
     }
 
-    /** 营地体积是否与已生成的其他结构重叠；只统计同区块已完整生成的结构起点。 */
-    private static boolean hasStructureOverlap(ServerLevel level, BlockPos origin, Vec3i size) {
+    /** 同时检查起点和跨区块引用；起点尚未自然加载时等待，不能把未知区域视为空地。 */
+    private static ObstructionResult checkStructureOverlap(ServerLevel level, BlockPos origin, Vec3i size) {
         BoundingBox box = BoundingBox.fromCorners(origin,
                 origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+        boolean waiting = false;
         for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
             for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) continue;
+                if (chunk == null || !chunk.getFullStatus().isOrAfter(FullChunkStatus.FULL)) {
+                    waiting = true;
+                    continue;
+                }
                 for (StructureStart start : chunk.getAllStarts().values()) {
                     if (start.isValid() && start.getBoundingBox().intersects(box)) {
-                        return true;
+                        return ObstructionResult.BLOCKED;
+                    }
+                }
+                for (var entry : chunk.getAllReferences().entrySet()) {
+                    for (long startPos : entry.getValue()) {
+                        LevelChunk startChunk = level.getChunkSource().getChunkNow(
+                                ChunkPos.getX(startPos), ChunkPos.getZ(startPos));
+                        if (startChunk == null || !startChunk.getFullStatus().isOrAfter(FullChunkStatus.FULL)) {
+                            waiting = true;
+                            continue;
+                        }
+                        StructureStart start = startChunk.getStartForStructure(entry.getKey());
+                        if (start == null || !start.isValid()) {
+                            waiting = true;
+                        } else if (start.getBoundingBox().intersects(box)) {
+                            return ObstructionResult.BLOCKED;
+                        }
                     }
                 }
             }
         }
-        return false;
+        return waiting ? ObstructionResult.WAITING : ObstructionResult.CLEAR;
     }
 
     /**

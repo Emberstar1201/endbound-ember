@@ -170,9 +170,20 @@ public final class TrinketEffects {
         return result;
     }
 
-    /** 单件饰品的受击结算（女仆 onInjured 逐件回调时使用）。 */
+    /** 单件饰品的完整受击结算，少女保持原有处理顺序。 */
     public static DamageResult onIncomingDamageForItem(
             LivingEntity wearer, Item item, DamageSource source, float amount) {
+        return onDamageForItem(wearer, item, source, amount, true);
+    }
+
+    /** 女仆的晚期受伤回调保留免疫和保命，不再重复应用普通减伤。 */
+    public static DamageResult onLateDamageForItem(
+            LivingEntity wearer, Item item, DamageSource source, float amount) {
+        return onDamageForItem(wearer, item, source, amount, false);
+    }
+
+    private static DamageResult onDamageForItem(
+            LivingEntity wearer, Item item, DamageSource source, float amount, boolean applyReduction) {
         long now = wearer.level().getGameTime();
 
         if (item == EndboundEmber.LIFE_STAR.get()) {
@@ -195,9 +206,8 @@ public final class TrinketEffects {
             if (isEndKin(source.getEntity())) return DamageResult.cancel();
             if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return DamageResult.cancel();
             if (source.is(DamageTypeTags.IS_EXPLOSION)) return DamageResult.cancel();
-            if (source.is(DamageTypeTags.IS_PROJECTILE)) return DamageResult.pass(amount * 0.25F);
-            if (isMagic(source)) return DamageResult.pass(amount * 0.2F);
-            return DamageResult.pass(amount * 0.5F);
+            return DamageResult.pass(applyReduction
+                    ? reduceDamageBeforeArmorForItem(wearer, item, source, amount) : amount);
         }
 
         if (item == EndboundEmber.VOID_STAR.get()) {
@@ -223,16 +233,35 @@ public final class TrinketEffects {
                 wearer.getPersistentData().putLong(BRACELET_INVULNERABLE_UNTIL, now + BRACELET_IMMUNITY_TICKS);
                 return DamageResult.cancel();
             }
-            double progress = Math.min(1.0D, Math.max(0.0D, now / (double) BRACELET_MAX_PROGRESS_TICKS));
-            double reduction = 0.25D + 0.749D * progress;
-            return DamageResult.pass((float) (amount * (1.0D - reduction)));
+            return DamageResult.pass(applyReduction
+                    ? reduceDamageBeforeArmorForItem(wearer, item, source, amount) : amount);
         }
 
-        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) {
-            return DamageResult.pass(amount * ANAHITA_DAMAGE_MULTIPLIER);
+        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get() && applyReduction) {
+            return DamageResult.pass(reduceDamageBeforeArmorForItem(wearer, item, source, amount));
         }
 
         return DamageResult.pass(amount);
+    }
+
+    /** 仅计算普通饰品倍率，不触发免疫、回血或冷却，供女仆在护甲前逐槽结算。 */
+    public static float reduceDamageBeforeArmorForItem(
+            LivingEntity wearer, Item item, DamageSource source, float amount) {
+        if (item == EndboundEmber.END_STAR.get()) {
+            if (source.is(DamageTypeTags.IS_PROJECTILE)) return amount * 0.25F;
+            if (isMagic(source)) return amount * 0.2F;
+            return amount * 0.5F;
+        }
+        if (item == EndboundEmber.STARDUST_CORD_BRACELET.get()) {
+            long now = wearer.level().getGameTime();
+            double progress = Math.min(1.0D, Math.max(0.0D, now / (double) BRACELET_MAX_PROGRESS_TICKS));
+            double reduction = 0.25D + 0.749D * progress;
+            return (float) (amount * (1.0D - reduction));
+        }
+        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) {
+            return amount * ANAHITA_DAMAGE_MULTIPLIER;
+        }
+        return amount;
     }
 
     /** 穿戴者攻击其他生物时的伤害加成（护符对亡灵 / BOSS）。 */

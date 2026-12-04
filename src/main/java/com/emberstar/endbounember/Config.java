@@ -288,6 +288,25 @@ public class Config {
             .comment("在屏幕右下角以 24 小时制显示当前游戏内的时、分、秒。")
             .define("clockHudEnabled", true);
 
+    public static final ModConfigSpec.BooleanValue CLASSIC_BAR_ENABLED = CLIENT_BUILDER
+            .comment("Replace vanilla health, armor, food, air and mount icons with Classic Bar-style bars.",
+                    "Disabling restores the original GUI layers. Other HUDs are unchanged.")
+            .define("classicBarEnabled", true);
+
+    public static final ModConfigSpec.BooleanValue CLASSIC_BAR_SHOW_VALUES = CLIENT_BUILDER
+            .comment("Show numeric values inside Classic Bar HUD bars.")
+            .define("classicBarShowValues", true);
+
+    public static final ModConfigSpec.IntValue CLASSIC_BAR_Y_OFFSET = CLIENT_BUILDER
+            .comment("Move Classic Bar HUD bars upward from their normal position, in GUI pixels.")
+            .defineInRange("classicBarYOffset", 0, 0, 200);
+
+    /** 鞘翅滑翔转向时的镜头与玩家模型侧倾视觉。 */
+    public static final ModConfigSpec.BooleanValue ELYTRA_ROLL_ENABLED = CLIENT_BUILDER
+            .comment("鞘翅滑翔时的转向侧倾视觉效果（镜头与玩家模型同步 banking）。",
+                    "可能对前庭敏感者、晕车晕3D人群引发眩晕、恶心或呕吐，如有不适请立即关闭。")
+            .define("elytraRollEnabled", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
     static final ModConfigSpec SERVER_SPEC = SERVER_BUILDER.build();
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();

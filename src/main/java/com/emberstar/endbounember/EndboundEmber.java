@@ -1335,10 +1335,10 @@ public class EndboundEmber {
                         output.accept(COPPER_CHESTPLATE.get());
                         output.accept(COPPER_LEGGINGS.get());
                         output.accept(COPPER_BOOTS.get());
-                        output.accept(DAWN_HELMET.get());
-                        output.accept(DAWN_CHESTPLATE.get());
-                        output.accept(DAWN_LEGGINGS.get());
-                        output.accept(DAWN_BOOTS.get());
+                        output.accept(createDawnArmorStack(DAWN_HELMET.get(), parameters.holders()));
+                        output.accept(createDawnArmorStack(DAWN_CHESTPLATE.get(), parameters.holders()));
+                        output.accept(createDawnArmorStack(DAWN_LEGGINGS.get(), parameters.holders()));
+                        output.accept(createDawnArmorStack(DAWN_BOOTS.get(), parameters.holders()));
                         output.accept(LIFE_STAR.get());
                         output.accept(END_STAR.get());
                         output.accept(OCEAN_STAR.get());
@@ -1571,6 +1571,20 @@ public class EndboundEmber {
                                 }
                             }).build());
 
+    /** 创造栏晨曦盔甲与锻造配方保持一致：四种保护 III、耐久强化 II。 */
+    private static ItemStack createDawnArmorStack(Item item, HolderLookup.Provider registries) {
+        ItemStack stack = new ItemStack(item);
+        var lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchantments.set(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION), 3);
+        enchantments.set(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION), 3);
+        enchantments.set(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION), 3);
+        enchantments.set(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION), 3);
+        enchantments.set(lookup.getOrThrow(DurabilityBoostEnchantment.DURABILITY_BOOST), 2);
+        stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+        return stack;
+    }
+
     /** 构建一本只带指定附魔与等级的附魔书。 */
     public static ItemStack createEnchantedBook(HolderLookup.Provider registries, ResourceKey<Enchantment> key,
             int level) {
@@ -1611,6 +1625,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.FoodStatsPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CloudArrowVelocityPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ShockwaveVisualPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FlywheelDashPayload::register);
@@ -1627,6 +1642,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.DualWieldAttackPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DualWieldCooldownPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.BossMusicLengthPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.BossMusicStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ChainMiningRequestPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.MovementSpeedAdjustPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ChainMiningStatePayload::register);

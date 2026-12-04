@@ -10,6 +10,7 @@ import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.client.TimeFreezeClient;
 import com.emberstar.endbounember.effect.ModEffects;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.network.TimeStopStatePayload;
 
 import net.minecraft.core.BlockPos;
@@ -292,6 +293,7 @@ public final class TimeHaloSkills {
         int radius = Config.TIME_HALO_SKILL_CHUNK_RADIUS.getAsInt();
         float factor = (float) (double) Config.TIME_HALO_SLOW_FACTOR.get();
         for (Entity entity : entitiesAround(player, radius)) {
+            if (entity instanceof Anahita) continue;
             // 另一位玩家的减速不能在暂停期间反复削减冻结实体的动量。
             if (isFrozen(player.serverLevel(), entity)) continue;
             if (entity instanceof LivingEntity living) {

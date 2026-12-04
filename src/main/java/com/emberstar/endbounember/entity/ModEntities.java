@@ -70,14 +70,14 @@ public class ModEntities {
                             .updateInterval(1)
                             .build("dawn_sword_qi"));
 
-    /** 母凋零之首：强化版凋零发射的巨大头颅，飞行一段时间后分裂为多个子头颅。 */
-    public static final DeferredHolder<EntityType<?>, EntityType<MotherWitherSkull>> MOTHER_WITHER_SKULL =
-            ENTITY_TYPES.register("mother_wither_skull",
-                    () -> EntityType.Builder.<MotherWitherSkull>of(MotherWitherSkull::new, MobCategory.MISC)
-                            .sized(1.4F, 1.4F)
+    public static final DeferredHolder<EntityType<?>, EntityType<AnahitaSwordQiEntity>> ANAHITA_SWORD_QI =
+            ENTITY_TYPES.register("anahita_sword_qi",
+                    () -> EntityType.Builder.<AnahitaSwordQiEntity>of(AnahitaSwordQiEntity::new, MobCategory.MISC)
+                            .sized(0.2F, 0.2F)
                             .clientTrackingRange(8)
-                            .updateInterval(1)
-                            .build("mother_wither_skull"));
+                            .noSave()
+                            .noSummon()
+                            .build("anahita_sword_qi"));
 
     /** 下界流星：Herobrine 预警技能的坠落岩块，纯视觉实体，不参与战斗。 */
     public static final DeferredHolder<EntityType<?>, EntityType<NetherMeteor>> NETHER_METEOR =
@@ -96,6 +96,14 @@ public class ModEntities {
                             .clientTrackingRange(32)
                             .updateInterval(1)
                             .build("stardust_black_hole"));
+
+    /** 圣女·阿娜希塔：使用玩家皮肤模型的基础 Boss，不注册自然生成或刷怪蛋。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<Anahita>> ANAHITA =
+            ENTITY_TYPES.register("anahita", () -> EntityType.Builder.of(Anahita::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(10)
+                    .build("anahita"));
 
     /** Herobrine：仪式召唤的自定义 Boss，人形模型，每个玩家一份战斗目标。 */
     public static final DeferredHolder<EntityType<?>, EntityType<Herobrine>> HEROBRINE =

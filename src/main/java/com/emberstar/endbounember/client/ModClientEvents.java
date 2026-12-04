@@ -2,6 +2,7 @@ package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.entity.ModEntities;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.DrownedGirl;
 import com.emberstar.endbounember.entity.HumanGirl;
 import com.emberstar.endbounember.entity.Herobrine;
@@ -15,6 +16,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
@@ -29,11 +32,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LightningBoltRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -74,12 +80,13 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.DROWNED_GIRL.get(), DrownedGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.HUMAN_GIRL.get(), HumanGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.EMBERSTAR_SORCERESS.get(), EmberStarSorceressRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANAHITA.get(), AnahitaRenderer::new);
         event.registerEntityRenderer(ModEntities.DAWN_SWORD_QI.get(), DawnSwordQiRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANAHITA_SWORD_QI.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.DAWN_ARROW.get(), DawnArrowRenderer::new);
         // 判罚之雷复用原版落雷渲染器，只因实体类型不同而需要显式转型。
         event.registerEntityRenderer(ModEntities.DAWN_JUDGEMENT_THUNDER.get(),
                 context -> (EntityRenderer<DawnJudgementThunder>) (EntityRenderer) new LightningBoltRenderer(context));
-        event.registerEntityRenderer(ModEntities.MOTHER_WITHER_SKULL.get(), MotherWitherSkullRenderer::new);
         event.registerEntityRenderer(ModEntities.HEROBRINE.get(), HerobrineRenderer::new);
         event.registerEntityRenderer(ModEntities.NETHER_METEOR.get(), NetherMeteorRenderer::new);
         event.registerEntityRenderer(ModEntities.STARDUST_BLACK_HOLE.get(), StardustBlackHoleRenderer::new);
@@ -343,6 +350,98 @@ public class ModClientEvents {
             } finally {
                 pose.popPose();
             }
+        }
+    }
+
+    /** 阿娜希塔的细手模型：使用同步姿态呈现拉弓与普通挥剑动画。 */
+    public static class AnahitaModel extends PlayerModel<Anahita> {
+        public AnahitaModel(ModelPart root) {
+            super(root, true);
+        }
+
+        @Override
+        public void prepareMobModel(Anahita entity, float limbSwing, float limbSwingAmount, float partialTick) {
+            HumanoidModel.ArmPose pose = entity.isCharging() ? HumanoidModel.ArmPose.BOW_AND_ARROW
+                    : HumanoidModel.ArmPose.ITEM;
+            this.rightArmPose = entity.isInBattle() && entity.getMainArm() == HumanoidArm.RIGHT
+                    ? pose : HumanoidModel.ArmPose.EMPTY;
+            this.leftArmPose = entity.isInBattle() && entity.getMainArm() == HumanoidArm.LEFT
+                    ? pose : HumanoidModel.ArmPose.EMPTY;
+            super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+        }
+    }
+
+    public static class AnahitaRenderer extends MobRenderer<Anahita, AnahitaModel> {
+        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+                EndboundEmber.MODID, "textures/entity/anahita.png");
+        private static final String[] PASSIVE_NUMERALS = {
+                "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"
+        };
+
+        public AnahitaRenderer(EntityRendererProvider.Context context) {
+            super(context, new AnahitaModel(context.bakeLayer(ModelLayers.PLAYER_SLIM)), 0.5F);
+            this.addLayer(new AnahitaWeaponLayer(this, context));
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Anahita entity) {
+            return TEXTURE;
+        }
+
+        @Override
+        public void render(Anahita entity, float entityYaw, float partialTick, PoseStack pose,
+                MultiBufferSource buffers, int packedLight) {
+            super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
+            if (!entity.isInBattle() || entity.isInvisible() || !entity.isAlive()) return;
+
+            int activeMask = entity.getActiveDisciplineMask();
+            boolean sonnet = activeMask == Anahita.ALL_DISCIPLINES_MASK;
+            float age = entity.tickCount + partialTick;
+            Font font = this.getFont();
+            pose.pushPose();
+            pose.translate(0.0D, entity.getBbHeight() * 0.6D, 0.0D);
+            pose.mulPose(this.entityRenderDispatcher.cameraOrientation());
+            for (int i = 0; i < PASSIVE_NUMERALS.length; i++) {
+                boolean active = (activeMask & (1 << i)) != 0;
+                int color = sonnet ? 0xFF66B2FF : active ? 0xFFFFE7A8 : 0xFF9B91B8;
+                double angle = Math.PI * 2.0D * i / PASSIVE_NUMERALS.length + age * 0.008D;
+                float scale = active ? 0.035F : 0.024F;
+                String numeral = PASSIVE_NUMERALS[i];
+                pose.pushPose();
+                pose.translate(Math.cos(angle) * 1.35D, Math.sin(angle) * 1.35D, 0.0D);
+                pose.scale(scale, -scale, scale);
+                font.drawInBatch(numeral, -font.width(numeral) / 2.0F, -font.lineHeight / 2.0F,
+                        color, false, pose.last().pose(), buffers,
+                        Font.DisplayMode.NORMAL, 0, active ? LightTexture.FULL_BRIGHT : packedLight);
+                pose.popPose();
+            }
+            pose.popPose();
+        }
+    }
+
+    /** 仅渲染武器外观，物品从不放入 Boss 的装备槽或战利品。 */
+    private static final class AnahitaWeaponLayer extends ItemInHandLayer<Anahita, AnahitaModel> {
+        private final ItemStack sword = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
+        private final ItemStack enhancedSword = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL_ENHANCED.get());
+        private final ItemStack bow = new ItemStack(EndboundEmber.DAWN_BREAK.get());
+
+        private AnahitaWeaponLayer(RenderLayerParent<Anahita, AnahitaModel> parent,
+                EntityRendererProvider.Context context) {
+            super(parent, context.getItemInHandRenderer());
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int packedLight,
+                Anahita entity, float limbSwing, float limbSwingAmount, float partialTick,
+                float ageInTicks, float netHeadYaw, float headPitch) {
+            if (!entity.isInBattle()) return;
+            HumanoidArm arm = entity.getMainArm();
+            ItemStack weapon = entity.isRangedStance() && !entity.isChargingSwordQi()
+                    ? this.bow : entity.isEmpowered() ? this.enhancedSword : this.sword;
+            this.renderArmWithItem(entity, weapon,
+                    arm == HumanoidArm.RIGHT ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+                            : ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                    arm, pose, buffers, packedLight);
         }
     }
 
