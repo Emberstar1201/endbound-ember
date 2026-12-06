@@ -53,7 +53,8 @@ public final class BossMusicPack {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
 
         ensurePack();
-        syncActiveTrack();
+        syncActiveTrack(false);
+        syncActiveTrack(true);
         Pack pack = Pack.readMetaAndCreate(
                 new PackLocationInfo(PACK_ID,
                         Component.translatable("pack.endbound_ember.boss_music"),
@@ -67,28 +68,23 @@ public final class BossMusicPack {
         }
         event.addRepositorySource(consumer -> consumer.accept(pack));
 
-        Optional<Path> active = HerobrineBossMusic.activeTrack();
-        EndboundEmber.LOGGER.info("[BOSS 战配乐] 导入资源包已注册: 曲目={}, 共 {} 首可选",
-                active.map(path -> path.getFileName().toString()).orElse("未导入，使用自带默认曲目"),
-                HerobrineBossMusic.importedOggSources().size());
     }
 
     /** 打开系统资源管理器并定位到玩家目录，任意位置的 OGG 都会被歌单收录 */
-    public static Path openImportFolder() {
-        Path root = ensurePack();
-        Util.getPlatform().openFile(root.toFile());
-        return root;
+    public static void openImportFolder(boolean anahita) {
+        ensurePack();
+        Util.getPlatform().openFile(HerobrineBossMusic.importedPackRoot(anahita).toFile());
     }
 
     /**
      * 确保目录骨架存在：玩家目录、生成的资源包目录、pack.mcmeta 与音效目录。
      * <p>玩家提前（游戏启动前）手动放入文件时也会在首次加载资源时被识别。</p>
      */
-    public static Path ensurePack() {
-        Path root = HerobrineBossMusic.importedPackRoot();
+    private static void ensurePack() {
         Path packRoot = HerobrineBossMusic.generatedPackRoot();
         try {
             Files.createDirectories(HerobrineBossMusic.importedMusicDir());
+            Files.createDirectories(HerobrineBossMusic.importedPackRoot(true));
             Path meta = packRoot.resolve("pack.mcmeta");
             if (!Files.isRegularFile(meta)) {
                 Files.writeString(meta, PACK_META, StandardCharsets.UTF_8);
@@ -96,16 +92,15 @@ public final class BossMusicPack {
         } catch (IOException e) {
             EndboundEmber.LOGGER.warn("[BOSS 战配乐] 创建导入目录失败: {}", packRoot, e);
         }
-        return root;
     }
 
     /**
      * 把歌单里生效的曲目复制成资源包引用的固定文件名。
      * <p>没有可选曲目时清掉旧副本，让客户端重新使用 mod 自带的默认曲目。</p>
      */
-    public static void syncActiveTrack() {
-        Path served = HerobrineBossMusic.importedMusicFile();
-        Path source = HerobrineBossMusic.activeTrack().orElse(null);
+    public static void syncActiveTrack(boolean anahita) {
+        Path served = HerobrineBossMusic.importedMusicFile(anahita);
+        Path source = HerobrineBossMusic.activeTrack(anahita).orElse(null);
 
         if (source == null) {
             try {
@@ -129,7 +124,7 @@ public final class BossMusicPack {
     }
 
     /** 歌单里可选择的所有曲目，按文件名 A-Z 排序 */
-    public static List<Path> playlist() {
-        return HerobrineBossMusic.importedOggSources();
+    public static List<Path> playlist(boolean anahita) {
+        return HerobrineBossMusic.importedOggSources(anahita);
     }
 }

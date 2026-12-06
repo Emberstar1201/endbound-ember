@@ -25,6 +25,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
@@ -82,16 +83,19 @@ public final class TrinketEffects {
 
     /** 判断佩戴者是否拥有某件饰品：少女看背包，女仆看饰品舱。 */
     public static boolean wears(LivingEntity wearer, Item item) {
+        return !wornStack(wearer, item).isEmpty();
+    }
+
+    public static ItemStack wornStack(LivingEntity wearer, Item item) {
         if (wearer instanceof ZombieGirl girl) {
             for (int i = 0; i < girl.getCompanionInventorySize(); i++) {
-                if (girl.getCompanionStack(i).is(item)) return true;
+                ItemStack stack = girl.getCompanionStack(i);
+                if (stack.is(item)) return stack;
             }
-            return false;
+        } else if (ModList.get().isLoaded("touhou_little_maid")) {
+            return TouhouMaidCompat.wornStack(wearer, item);
         }
-        if (ModList.get().isLoaded("touhou_little_maid")) {
-            return TouhouMaidCompat.isWearing(wearer, item);
-        }
-        return false;
+        return ItemStack.EMPTY;
     }
 
     /** 是否为本系统支持的佩戴者（少女或车万女仆）。 */

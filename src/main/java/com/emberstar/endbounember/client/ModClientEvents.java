@@ -72,6 +72,7 @@ public class ModClientEvents {
         event.registerLayerDefinition(DROWNED_GIRL_LAYER, ZombieGirlModel::createBodyLayer);
         event.registerLayerDefinition(HUMAN_GIRL_LAYER, ZombieGirlModel::createBodyLayer);
         event.registerLayerDefinition(NetherMeteorModel.LAYER, NetherMeteorModel::createBodyLayer);
+        event.registerLayerDefinition(QuartzCrossModel.LAYER, QuartzCrossModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -89,6 +90,7 @@ public class ModClientEvents {
                 context -> (EntityRenderer<DawnJudgementThunder>) (EntityRenderer) new LightningBoltRenderer(context));
         event.registerEntityRenderer(ModEntities.HEROBRINE.get(), HerobrineRenderer::new);
         event.registerEntityRenderer(ModEntities.NETHER_METEOR.get(), NetherMeteorRenderer::new);
+        event.registerEntityRenderer(ModEntities.QUARTZ_CROSS.get(), QuartzCrossRenderer::new);
         event.registerEntityRenderer(ModEntities.STARDUST_BLACK_HOLE.get(), StardustBlackHoleRenderer::new);
         event.registerBlockEntityRenderer(EndboundEmber.DISPLAY_PEDESTAL_BLOCK_ENTITY.get(),
                 DisplayPedestalRenderer::new);

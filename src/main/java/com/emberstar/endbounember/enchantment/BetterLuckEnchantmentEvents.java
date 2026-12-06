@@ -1,20 +1,11 @@
 package com.emberstar.endbounember.enchantment;
 
-import com.emberstar.endbounember.Config;
-import com.emberstar.endbounember.EndboundEmber;
-
 import net.minecraft.util.RandomSource;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
+import net.minecraft.world.level.levelgen.RandomSupport;
 
 /**
- * 按书架数量逐步提高三个附魔档位的菜单费用及候选生成等级。
- *
- * <p>事件值同时用于菜单等级门槛和候选生成，不直接写入附魔，
- * 也不改变点击时按档位扣除的等级数。候选仍经过附魔池、兼容性及数量过滤。</p>
+ * 使用稳定的附魔种子随机值提高附魔台费用等级；不改世界随机状态。
  */
-@EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class BetterLuckEnchantmentEvents {
     /*
      * 每个档位允许达到的最高候选等级：
@@ -26,28 +17,17 @@ public final class BetterLuckEnchantmentEvents {
     private BetterLuckEnchantmentEvents() {
     }
 
-    @SubscribeEvent
-    public static void onEnchantmentLevelSet(EnchantmentLevelSetEvent event) {
-        // 配置关闭时完全不触碰事件值，行为与原版保持一致。
-        if (!Config.BETTER_LUCK_ENCHANTMENT.get()) return;
-
-        int row = event.getEnchantRow();
-        if (row < 0 || row >= MAX_LEVEL_BY_ROW.length) return;
-
-        int level = event.getEnchantLevel();
-        // 费用为 0 的档位原本不可用，不做解锁，避免凭空多出一个附魔选项。
-        if (level <= 0) return;
-
-        int power = event.getPower();
-
-        // 书架越多，触发概率越高（裸附魔台保留一次小概率机会）；提升幅度同样随书架缓慢增长。
+    /**
+     * 使用附魔台费用 PRNG 完成的种子推进结果作为随机源，使一次菜单重算中的
+     * 书架加成稳定；不读取世界随机数，也不在刷新时重掷事件。
+     */
+    public static int getStableLevel(int originalLevel, int row, int power, int enchantmentSeed) {
+        if (row < 0 || row >= MAX_LEVEL_BY_ROW.length || originalLevel <= 0) return originalLevel;
+        long key = ((long) enchantmentSeed << 32) ^ ((long) power << 8) ^ row;
+        RandomSource random = RandomSource.create(RandomSupport.mixStafford13(key));
         int chancePercent = power <= 0 ? 10 : Math.min(85, 20 + power * 4);
         int bonus = 2 + power / 4;
-
-        RandomSource random = event.getLevel().getRandom();
-        if (random.nextInt(100) >= chancePercent) return;
-
-        // 只做小幅提升并受档位上限约束，不会出现经验修补泛滥或保护 V 这类原版之外的结果。
-        event.setEnchantLevel(Math.max(level, Math.min(MAX_LEVEL_BY_ROW[row], level + bonus)));
+        if (random.nextInt(100) >= chancePercent) return originalLevel;
+        return Math.max(originalLevel, Math.min(MAX_LEVEL_BY_ROW[row], originalLevel + bonus));
     }
 }

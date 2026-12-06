@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.enchantment.EnchantingRefreshState;
 
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -72,6 +73,7 @@ public final class MovementSpeedState {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        EnchantingRefreshState.copyOnClone((ServerPlayer) event.getOriginal(), player);
         // 玩家实体重建时分别继承两个档位，兼容死亡重生和返回主世界。
         for (int skill : new int[] { DEEP_SEA, SOARING }) {
             player.getPersistentData().putInt(key(skill), readStep(event.getOriginal(), skill));

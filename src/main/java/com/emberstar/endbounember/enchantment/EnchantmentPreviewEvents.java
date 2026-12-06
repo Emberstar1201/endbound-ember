@@ -10,6 +10,7 @@ import java.util.UUID;
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.network.EnchantmentPreviewPayload;
+import com.emberstar.endbounember.enchantment.EnchantingMenuState.Candidates;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.EnchantmentMenu;
@@ -52,13 +53,29 @@ public final class EnchantmentPreviewEvents {
         }
 
         ItemStack stack = menu.getSlot(0).getItem();
-        Snapshot current = new Snapshot(menu.containerId, stack.copy(), menu.costs.clone(), menu.getEnchantmentSeed());
+        EnchantingMenuState state = EnchantingMenuState.get(player);
+        if (state == null) return;
+        state.syncInput();
+        Snapshot current = new Snapshot(menu.containerId, stack.copy(), menu.costs.clone(), menu.getEnchantmentSeed(),
+                state.revision(), player.getAbilities().instabuild);
         Snapshot previous = SNAPSHOTS.get(playerId);
-        if (previous != null && previous.sameAs(current)) return;
+        for (int row = 0; row < 3; row++) {
+            state.getOrCreate(player.registryAccess(), stack, row, menu.costs[row], menu.getEnchantmentSeed());
+        }
+        long revision = state.revision();
+        if (previous != null && previous.sameAs(current) && previous.revision == revision) return;
 
         SNAPSHOTS.put(playerId, current);
-        EnchantmentPreviewPayload.send(player, new EnchantmentPreviewPayload(
-                menu.containerId, computeRows(player, menu, stack, menu.costs, menu.getEnchantmentSeed())));
+        List<List<EnchantmentPreviewPayload.Entry>> rows = computeRows(player, state, menu.costs);
+        List<Integer> directions = new ArrayList<>(3);
+        List<Integer> remaining = new ArrayList<>(3);
+        for (int row = 0; row < 3; row++) {
+            Candidates candidates = state.get(row);
+            directions.add(candidates == null ? 0 : candidates.direction().ordinal());
+            remaining.add(EnchantingRefreshState.getRemaining(player, row));
+        }
+        EnchantmentPreviewPayload.send(player, new EnchantmentPreviewPayload(menu.containerId, revision,
+                rows, List.copyOf(directions), List.copyOf(remaining)));
     }
 
     @SubscribeEvent
@@ -68,13 +85,11 @@ public final class EnchantmentPreviewEvents {
 
     /** 复用菜单实际的 getEnchantmentList 路径，确保执行结果与预览完全一致。 */
     private static List<List<EnchantmentPreviewPayload.Entry>> computeRows(
-            ServerPlayer player, EnchantmentMenu menu, ItemStack stack, int[] costs, int seed) {
-        EnchantingTableRules.MenuAccess generator = (EnchantingTableRules.MenuAccess) menu;
+            ServerPlayer player, EnchantingMenuState state, int[] costs) {
         List<List<EnchantmentPreviewPayload.Entry>> rows = new ArrayList<>(3);
         for (int row = 0; row < 3; row++) {
-            List<EnchantmentInstance> list = costs[row] <= 0 ? List.of()
-                    : generator.endboundEmber$getEnchantmentCandidates(
-                            player.level().registryAccess(), stack, row, costs[row], seed);
+            Candidates snapshot = costs[row] <= 0 ? null : state.get(row);
+            List<EnchantmentInstance> list = snapshot == null ? List.of() : snapshot.candidates();
             List<EnchantmentPreviewPayload.Entry> entries = new ArrayList<>(list.size());
             for (EnchantmentInstance instance : list) {
                 instance.enchantment.unwrapKey().ifPresent(key ->
@@ -86,9 +101,10 @@ public final class EnchantmentPreviewEvents {
     }
 
     /** 一次菜单状态快照，变化时才重新计算并发包 */
-    private record Snapshot(int containerId, ItemStack stack, int[] costs, int seed) {
+    private record Snapshot(int containerId, ItemStack stack, int[] costs, int seed, long revision, boolean creative) {
         boolean sameAs(Snapshot other) {
             return containerId == other.containerId
+                    && creative == other.creative
                     && seed == other.seed
                     && Arrays.equals(costs, other.costs)
                     && ItemStack.matches(stack, other.stack);

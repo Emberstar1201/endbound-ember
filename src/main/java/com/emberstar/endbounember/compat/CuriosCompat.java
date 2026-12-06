@@ -21,6 +21,20 @@ public final class CuriosCompat {
                 .orElse(false);
     }
 
+    public static net.minecraft.world.item.ItemStack firstEquipped(LivingEntity entity, Item item) {
+        return CuriosApi.getCuriosInventory(entity).map(inventory -> {
+            for (var entry : inventory.getCurios().entrySet().stream()
+                    .sorted(java.util.Map.Entry.comparingByKey()).toList()) {
+                var stacks = entry.getValue().getStacks();
+                for (int index = 0; index < stacks.getSlots(); index++) {
+                    var stack = stacks.getStackInSlot(index);
+                    if (stack.is(item)) return stack;
+                }
+            }
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }).orElse(net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
     public static boolean isEquippedInSlot(LivingEntity entity, String slotId, Item item) {
         return CuriosApi.getCuriosInventory(entity)
                 .map(ICuriosItemHandler::getCurios)

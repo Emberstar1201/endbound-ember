@@ -16,6 +16,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.DiggerItem;
@@ -47,7 +48,8 @@ public final class EnchantingTableRules {
         private boolean matchesItem(Holder<Item> item) {
             return switch (this) {
                 case MELEE -> item.is(ItemTags.WEAPON_ENCHANTABLE) || item.is(ItemTags.TRIDENT_ENCHANTABLE)
-                        || item.value() instanceof SwordItem || item.value() instanceof TridentItem;
+                        || item.value() instanceof SwordItem || item.value() instanceof TridentItem
+                        || item.value() instanceof AxeItem;
                 case RANGED -> item.is(ItemTags.BOW_ENCHANTABLE) || item.is(ItemTags.CROSSBOW_ENCHANTABLE)
                         || item.is(ItemTags.TRIDENT_ENCHANTABLE) || item.value() instanceof BowItem
                         || item.value() instanceof CrossbowItem || item.value() instanceof TridentItem;
@@ -114,9 +116,27 @@ public final class EnchantingTableRules {
         var tag = enchantmentRegistry.getTag(EnchantmentTags.IN_ENCHANTING_TABLE);
         if (tag.isEmpty()) return List.of();
 
-        // 费用与适用性完全由原版/NeoForge 的费用候选 API 决定，不回退到其他等级。
+        // 保留原版/NeoForge 候选；仅为斧头补充受支持但非 primary 的伤害附魔。
         List<EnchantmentInstance> legalCandidates = EnchantmentHelper.getAvailableEnchantmentResults(
                 cost, stack, tag.get().stream());
+        if (stack.getItem() instanceof AxeItem) {
+            for (Holder<Enchantment> holder : tag.get()) {
+                if (!holder.is(EnchantmentTags.DAMAGE_EXCLUSIVE)
+                        || !holder.value().definition().supportedItems().contains(stack.getItemHolder())
+                        || !stack.supportsEnchantment(holder)
+                        || legalCandidates.stream().anyMatch(candidate -> candidate.enchantment.equals(holder))) {
+                    continue;
+                }
+                Enchantment enchantment = holder.value();
+                // 与 getAvailableEnchantmentResults 相同：只取费用范围内的最高合法等级。
+                for (int level = enchantment.getMaxLevel(); level >= enchantment.getMinLevel(); level--) {
+                    if (cost >= enchantment.getMinCost(level) && cost <= enchantment.getMaxCost(level)) {
+                        legalCandidates.add(new EnchantmentInstance(holder, level));
+                        break;
+                    }
+                }
+            }
+        }
         ItemEnchantments existing = EnchantmentHelper.getEnchantmentsForCrafting(stack);
         legalCandidates.removeIf(candidate -> candidate.level <= existing.getLevel(candidate.enchantment)
                 || existing.keySet().stream().anyMatch(holder -> !holder.equals(candidate.enchantment)

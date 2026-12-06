@@ -1,0 +1,25 @@
+{
+  "name": "The Fourteen Disciplines",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:anahita_firstlight_liddell",
+  "sortnum": 5,
+  "pages": [
+    {"type": "patchouli:text", "title": "Anahita's Fourteen Disciplines", "text": "Anahita's duel follows a set of disciplines. A normal round selects either 2 or 3 distinct disciplines with equal probability; there is also a 1% chance to enable all 14. $(br2)All disciplines in a round apply together and end together. The Stardust Halo and the field around a landed quartz cross both nullify all disciplines, but not Anahita's regular attacks."},
+    {"type": "patchouli:text", "title": "Quartz Crosses", "text": "During the battle, several quartz crosses fall from above. Once landed, each emits a visible warding field that nullifies all discipline effects while you remain within it. $(br2)Anahita can destroy the crosses. Leaving a field or losing its cross restores the current disciplines; her regular attacks still need to be dodged."},
+    {"type": "patchouli:text", "title": "I · The Silent Prelude", "text": "Your movement speed is reduced by 20%. Keep room to evade her attacks."},
+    {"type": "patchouli:text", "title": "II · Rhyme Out of Balance", "text": "Your attack speed is reduced by 35%. $(br2)Two effective normal melee hits at least 20 ticks apart can count toward an early round change, but do not end this discipline on its own."},
+    {"type": "patchouli:text", "title": "III · The Belated Echo", "text": "Projectile damage dealt to Anahita is reduced by 30%. $(br2)Two effective non-projectile hits can count toward an early round change, but do not end this discipline on its own."},
+    {"type": "patchouli:text", "title": "IV · The Unclaimed Verse", "text": "After charging for 30 ticks, Anahita fires three arrows while tracking your aim. Keep moving during the charge."},
+    {"type": "patchouli:text", "title": "V · Peace Be with You", "text": "You cannot effectively attack Anahita. Focus on defense until the whole round ends."},
+    {"type": "patchouli:text", "title": "VI · Line Break", "text": "Using a non-blocking item continuously for about 10 ticks forces you to stop using it. Blocking is unaffected."},
+    {"type": "patchouli:text", "title": "VII · The Weighty Pause", "text": "Your movement speed is reduced by 25%, and your jump strength by 100%. Evade along the ground."},
+    {"type": "patchouli:text", "title": "VIII · Refrain", "text": "After three effective hits of the same damage type, Anahita adapts to it and takes 35% less damage from that type. $(br2)After adaptation, two effective hits of other damage types can count toward an early round change."},
+    {"type": "patchouli:text", "title": "IX · The Blank Page", "text": "Moving sideways in the same direction for 20 ticks marks your position. After 30 ticks, Anahita attempts to teleport beside the mark. Change direction."},
+    {"type": "patchouli:text", "title": "X · A Gift in Rhyme", "text": "An effective normal melee hit can trigger a counter. After a 30-tick warning, it deals 12 base damage if you remain within 4 blocks and have line of sight. Cooldown: 60 ticks."},
+    {"type": "patchouli:text", "title": "XI · Reading in Reverse", "text": "Only the portion of a hit above 35 damage is halved, then Anahita's innate defense is applied. The entire hit is not halved."},
+    {"type": "patchouli:text", "title": "XII · Silent Punctuation", "text": "While within 12 blocks, a lightning mark may appear beneath you. After a 30-tick warning, it deals 12 base damage within a 2-block radius. Leave the marked area."},
+    {"type": "patchouli:text", "title": "XIII · The Unfulfilled Wish", "text": "Anahita gains 60 absorption, which absorbs 25% of damage resolved, until depleted. $(br2)Depleting it can count toward an early round change, but does not end this discipline on its own."},
+    {"type": "patchouli:text", "title": "XIV · The Finale Never Falls", "text": "Anahita's movement speed increases by 20%, or by 35% while her current health is at or below 25% of maximum."},
+    {"type": "patchouli:text", "title": "Changing Rounds", "text": "Normally, the whole round changes when its timer ends. An early change requires every discipline in that round to meet its condition; only II, III, VIII and XIII can contribute. $(br2)II, III and VIII also require at least 80 ticks of the round; XIII requires its absorption depleted after at least 60 ticks. One fulfilled condition never ends a discipline by itself."}
+  ]
+}

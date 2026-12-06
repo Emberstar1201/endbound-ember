@@ -135,19 +135,19 @@ public final class DawnEnchantment {
     }
 
     public static double damageMultiplier(int level) {
-        return 1.0D + stat(level, 0.15D, 2.0D);
+        return 1.0D + stat(level, 0.15D, 4.0D);
     }
 
     public static double critChance(int level) {
-        return Math.min(1.0D, stat(level, 0.05D, 0.35D));
+        return Math.min(1.0D, stat(level, 0.05D, 0.40D));
     }
 
     public static double critMultiplier(int level) {
-        return 1.0D + stat(level, 0.50D, 1.00D);
+        return 1.0D + stat(level, 0.50D, 1.20D);
     }
 
     public static double rangeBonus(int level) {
-        return stat(level, 1.0D, 2.5D);
+        return stat(level, 1.0D, 3.0D);
     }
 
     /** 成长曲线的指数：小于 1 时前段涨得快、后段趋于平缓。 */
@@ -155,8 +155,7 @@ public final class DawnEnchantment {
 
     /**
      * 等级 0 为 0，等级 1 为 atOne，等级 100 为 atMax。
-     * 中间按 {@link #GROWTH_EXPONENT} 的指数曲线增长：前期提升明显，后期逐渐收敛，
-     * 避免满级时数值叠加过头导致一刀秒怪。
+     * 中间按 {@link #GROWTH_EXPONENT} 的指数曲线增长：前期提升明显，后期逐渐收敛。
      */
     private static double stat(int level, double atOne, double atMax) {
         if (level <= 0) return 0.0D;

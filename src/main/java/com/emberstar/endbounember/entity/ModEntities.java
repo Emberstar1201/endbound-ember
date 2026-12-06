@@ -79,6 +79,18 @@ public class ModEntities {
                             .noSummon()
                             .build("anahita_sword_qi"));
 
+    /** 阿娜希塔的临时石英十字架：不保存，不允许命令召唤。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<QuartzCrossEntity>> QUARTZ_CROSS =
+            ENTITY_TYPES.register("quartz_cross",
+                    () -> EntityType.Builder.<QuartzCrossEntity>of(QuartzCrossEntity::new, MobCategory.MISC)
+                            .sized(0.3F, 2.75F)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .noSave()
+                            .noSummon()
+                            .build("quartz_cross"));
+
     /** 下界流星：Herobrine 预警技能的坠落岩块，纯视觉实体，不参与战斗。 */
     public static final DeferredHolder<EntityType<?>, EntityType<NetherMeteor>> NETHER_METEOR =
             ENTITY_TYPES.register("nether_meteor",

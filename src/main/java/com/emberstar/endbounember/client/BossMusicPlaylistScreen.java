@@ -2,7 +2,6 @@ package com.emberstar.endbounember.client;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 
 import com.emberstar.endbounember.entity.HerobrineBossMusic;
 
@@ -24,15 +23,19 @@ public class BossMusicPlaylistScreen extends Screen {
     private int page;
     private Component status = Component.empty();
 
-    public BossMusicPlaylistScreen(Screen parent) {
-        super(Component.translatable("endbound_ember.configuration.bossMusic.playlist.title"));
+    private final boolean anahita;
+
+    public BossMusicPlaylistScreen(Screen parent, boolean anahita) {
+        super(Component.translatable("endbound_ember.configuration.bossMusic.playlist.title")
+                .append(" - ").append(anahita ? Component.translatable("entity.endbound_ember.anahita") : Component.literal("Him")));
         this.parent = parent;
+        this.anahita = anahita;
     }
 
     @Override
     protected void init() {
         this.clearWidgets();
-        List<Path> tracks = BossMusicPack.playlist();
+        List<Path> tracks = BossMusicPack.playlist(anahita);
         int pages = Math.max(1, (tracks.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
         this.page = Math.min(this.page, pages - 1);
 
@@ -42,7 +45,7 @@ public class BossMusicPlaylistScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                 label(Component.translatable("endbound_ember.configuration.bossMusic.playlist.default"),
-                        HerobrineBossMusic.selectedTrack().isEmpty() && tracks.isEmpty()),
+                        HerobrineBossMusic.activeTrack(anahita).isEmpty()),
                 pressed -> select(null))
                 .bounds(left, top, 310, 20)
                 .build());
@@ -91,20 +94,15 @@ public class BossMusicPlaylistScreen extends Screen {
                 .append(text);
     }
 
-    /** 没点选过时，实际生效的是 A-Z 排序的第一首 */
     private boolean isSelected(Path track) {
-        Optional<Path> selected = HerobrineBossMusic.selectedTrack();
-        Path target = track.toAbsolutePath().normalize();
-        if (selected.isPresent()) {
-            return selected.get().equals(target);
-        }
-        List<Path> tracks = BossMusicPack.playlist();
-        return !tracks.isEmpty() && tracks.get(0).toAbsolutePath().normalize().equals(target);
+        return HerobrineBossMusic.activeTrack(anahita)
+                .filter(path -> path.toAbsolutePath().normalize().equals(track.toAbsolutePath().normalize()))
+                .isPresent();
     }
 
     private void select(Path track) {
-        HerobrineBossMusic.selectTrack(track);
-        BossMusicPack.syncActiveTrack();
+        HerobrineBossMusic.selectTrack(anahita, track);
+        BossMusicPack.syncActiveTrack(anahita);
         this.status = Component.translatable("endbound_ember.configuration.bossMusic.playlist.applied");
         this.init();
     }
@@ -116,7 +114,7 @@ public class BossMusicPlaylistScreen extends Screen {
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 24, 0xFFFFFF);
         if (!this.status.getString().isEmpty()) {
             graphics.drawCenteredString(this.font, this.status, this.width / 2, 40, 0xFFFF80);
-        } else if (BossMusicPack.playlist().isEmpty()) {
+        } else if (BossMusicPack.playlist(anahita).isEmpty()) {
             graphics.drawCenteredString(this.font,
                     Component.translatable("endbound_ember.configuration.bossMusic.playlist.empty"),
                     this.width / 2, 72, 0xA0A0A0);

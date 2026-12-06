@@ -6,6 +6,7 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 车万女仆兼容判定。仅在女仆模组已加载时才会被调用，避免未安装时类加载异常。
@@ -30,12 +31,14 @@ public final class TouhouMaidCompat {
         return amount;
     }
 
-    public static boolean isWearing(LivingEntity entity, Item item) {
-        if (!(entity instanceof EntityMaid maid)) return false;
-        var baubles = maid.getMaidBauble();
-        for (int slot = 0; slot < baubles.getSlots(); slot++) {
-            if (baubles.getStackInSlot(slot).is(item)) return true;
+    public static ItemStack wornStack(LivingEntity entity, Item item) {
+        if (entity instanceof EntityMaid maid) {
+            var baubles = maid.getMaidBauble();
+            for (int slot = 0; slot < baubles.getSlots(); slot++) {
+                var stack = baubles.getStackInSlot(slot);
+                if (stack.is(item)) return stack;
+            }
         }
-        return false;
+        return ItemStack.EMPTY;
     }
 }

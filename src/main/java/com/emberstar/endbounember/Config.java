@@ -242,6 +242,16 @@ public class Config {
             .comment("Replace a broken main-hand hotbar item with an undamaged item of the same type from inventory.")
             .define("autoReplaceEnabled", true);
 
+    public static final ModConfigSpec.IntValue ENCHANTING_REFRESH_LIMIT = SERVER_BUILDER
+            .comment("Maximum refreshes per enchanting row in an enchantment cycle. Zero disables refreshing.")
+            .defineInRange("enchantingRefreshLimit", 3, 0, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue ENCHANTING_REFRESH_LAPIS_COST = SERVER_BUILDER
+            .comment("Additional lapis lazuli taken from the enchanting table per refresh.")
+            .defineInRange("enchantingRefreshLapisCost", 1, 0, 64);
+    public static final ModConfigSpec.IntValue ENCHANTING_REFRESH_LEVEL_COST = SERVER_BUILDER
+            .comment("Additional experience levels (not points) charged per refresh.")
+            .defineInRange("enchantingRefreshLevelCost", 1, 0, Integer.MAX_VALUE);
+
     /** 连锁挖矿耐久保护：成功破坏额外方块后固定逐点扣 32 点而非 64 点；仅由服务器配置文件控制。 */
     public static final ModConfigSpec.BooleanValue CHAIN_MINING_DURABILITY_PROTECTION = SERVER_BUILDER
             .comment("After at least one additional block is broken, charge 32 durability points instead of 64, one point per call. Unbreaking and Made in China may reduce the actual loss. Server config only.")

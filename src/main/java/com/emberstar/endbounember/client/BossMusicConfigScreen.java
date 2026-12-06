@@ -28,13 +28,20 @@ public class BossMusicConfigScreen extends ConfigurationSectionScreen {
         // 只有游戏配置分区需要这个入口
         if (modConfig.getType() != ModConfig.Type.COMMON) return elements;
 
+        addBossMusicEntries(elements, false);
+        addBossMusicEntries(elements, true);
+        return elements;
+    }
+
+    private void addBossMusicEntries(Collection<Element> elements, boolean anahita) {
+        Component boss = anahita ? Component.translatable("entity.endbound_ember.anahita") : Component.literal("Him");
         Button folderButton = Button.builder(
                 Component.translatable("endbound_ember.configuration.bossMusic.openFolder"),
-                pressed -> BossMusicPack.openImportFolder())
+                pressed -> BossMusicPack.openImportFolder(anahita))
                 .width(Button.DEFAULT_WIDTH)
                 .build();
         elements.add(new Element(
-                Component.translatable("endbound_ember.configuration.bossMusic.import"),
+                Component.translatable("endbound_ember.configuration.bossMusic.import").append(" - ").append(boss),
                 Component.translatable("endbound_ember.configuration.bossMusic.import.tooltip"),
                 folderButton,
                 false));
@@ -43,16 +50,15 @@ public class BossMusicConfigScreen extends ConfigurationSectionScreen {
                 Component.translatable("endbound_ember.configuration.bossMusic.playlist.button"),
                 pressed -> {
                     if (this.minecraft != null) {
-                        this.minecraft.setScreen(new BossMusicPlaylistScreen(this));
+                        this.minecraft.setScreen(new BossMusicPlaylistScreen(this, anahita));
                     }
                 })
                 .width(Button.DEFAULT_WIDTH)
                 .build();
         elements.add(new Element(
-                Component.translatable("endbound_ember.configuration.bossMusic.playlist"),
+                Component.translatable("endbound_ember.configuration.bossMusic.playlist").append(" - ").append(boss),
                 Component.translatable("endbound_ember.configuration.bossMusic.playlist.tooltip"),
                 playlistButton,
                 false));
-        return elements;
     }
 }

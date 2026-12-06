@@ -2,6 +2,7 @@ package com.emberstar.endbounember.entity;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.item.LifeStarItem;
+import com.emberstar.endbounember.item.AnahitaDisciplineEvents;
 import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import com.emberstar.endbounember.item.UnownedStardustItem;
 import com.emberstar.endbounember.world.ModAdvancements;
@@ -1236,7 +1237,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     static final class ConditionalMeleeAttackGoal extends MeleeAttackGoal {
         private final ZombieGirl mob;
         private final CombatPursuit pursuit;
-        private long nextAttackTime;
+        private long lastAttackTime = Long.MIN_VALUE;
         ConditionalMeleeAttackGoal(ZombieGirl mob) {
             super(mob, 1.2D, true);
             this.mob = mob;
@@ -1273,18 +1274,19 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         @Override
         protected void resetAttackCooldown() {
             super.resetAttackCooldown();
-            nextAttackTime = mob.level().getGameTime() + getAttackInterval();
+            lastAttackTime = mob.level().getGameTime();
         }
 
         @Override
         protected boolean isTimeToAttack() {
-            return mob.level().getGameTime() >= nextAttackTime;
+            return lastAttackTime == Long.MIN_VALUE || mob.level().getGameTime() >= lastAttackTime + getAttackInterval();
         }
 
         @Override
         protected int getAttackInterval() {
             // 原版僵尸没有攻速属性，且近战 Goal 固定冷却 20 tick；直接缩短实际冷却使光环 +250% 生效。
-            return this.adjustedTickDelay(StardustWitchHaloEvents.wearingStardustHalo(mob) ? 6 : 20);
+            int interval = this.adjustedTickDelay(StardustWitchHaloEvents.wearingStardustHalo(mob) ? 6 : 20);
+            return AnahitaDisciplineEvents.companionMeleeInterval(mob, interval);
         }
 
         @Override

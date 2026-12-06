@@ -5,6 +5,7 @@ import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.world.ZombieGirlCampSavedData;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -13,6 +14,8 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -154,13 +157,38 @@ public final class ZombieGirlSpawnEvents {
                 || level.getFluidState(pos.below()).is(FluidTags.WATER);
     }
 
+    private static boolean isNaturalSpawnGround(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return (state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.ROOTED_DIRT)
+                || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM)
+                || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.MUD)
+                || state.is(Blocks.STONE)
+                || state.is(Blocks.DEEPSLATE)
+                || state.is(Blocks.ANDESITE)
+                || state.is(Blocks.DIORITE)
+                || state.is(Blocks.GRANITE)
+                || state.is(Blocks.TUFF)
+                || state.is(Blocks.CALCITE)
+                || state.is(Blocks.SAND)
+                || state.is(Blocks.RED_SAND)
+                || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.SNOW_BLOCK))
+                && state.isFaceSturdy(level, pos, Direction.UP)
+                && level.getFluidState(pos).isEmpty();
+    }
+
     private static boolean canSpawnAt(ServerLevel level, Mob entity, BlockPos pos, boolean drowned) {
         if (drowned) {
             if (!level.getFluidState(pos).is(FluidTags.WATER)) {
                 return false;
             }
         } else {
-            if (!level.getBlockState(pos.below()).blocksMotion()) {
+            if (!isNaturalSpawnGround(level, pos.below())) {
                 return false;
             }
             if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()) {

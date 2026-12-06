@@ -1,0 +1,25 @@
+{
+  "name": "戒律",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:anahita_firstlight_liddell",
+  "sortnum": 5,
+  "pages": [
+    {"type": "patchouli:text", "title": "圣女的十四戒律", "text": "阿娜希塔的决斗以戒律为约。普通轮次等概率选取2条或3条，不重复；另有1%概率同时启用全部14条。$(br2)本轮戒律共同生效、统一结束。佩戴星尘光环，或站在落地的石英十字架力场范围内，均可免除全部戒律；圣女的常规攻击仍会生效。"},
+    {"type": "patchouli:text", "title": "石英十字架的庇护", "text": "战斗期间，数枚石英十字架会从空中落下。落地后，它们散发可见的庇护力场；身处力场范围内可免除全部戒律效果。$(br2)圣女会摧毁十字架。离开力场或十字架被毁后，当前戒律重新生效；仍需躲避圣女的常规攻击。"},
+    {"type": "patchouli:text", "title": "I · 静默的序章", "text": "你的移动速度降低20%。留意距离，为躲避攻击预留余地。"},
+    {"type": "patchouli:text", "title": "II · 失衡的韵脚", "text": "你的攻击速度降低35%。$(br2)两次间隔至少20 tick的有效普通近战命中，可满足本条的提前换轮条件；不会单独结束本条。"},
+    {"type": "patchouli:text", "title": "III · 迟来的回声", "text": "圣女受到的投射伤害降低30%。$(br2)两次有效非投射命中可满足本条的提前换轮条件；不会单独结束本条。"},
+    {"type": "patchouli:text", "title": "IV · 无主之句", "text": "圣女蓄力30 tick后射出三连箭，瞄准会随你的移动更新。不要在蓄力时停留原地。"},
+    {"type": "patchouli:text", "title": "V · 愿和平同在", "text": "你无法对圣女造成有效攻击。暂且专注防守，等待整轮戒律结束。"},
+    {"type": "patchouli:text", "title": "VI · 断行", "text": "连续使用非格挡物品约10 tick后，使用会被强制中断。格挡不受此条影响。"},
+    {"type": "patchouli:text", "title": "VII · 沉重的顿点", "text": "你的移动速度降低25%，跳跃强度降低100%。依靠地面走位避开威胁。"},
+    {"type": "patchouli:text", "title": "VIII · 反复句", "text": "连续三次同一伤害类型的有效命中后，圣女适应该类型，后续同类型伤害降低35%。$(br2)适应后以其他伤害类型有效命中两次，可满足本条的提前换轮条件。"},
+    {"type": "patchouli:text", "title": "IX · 空白页", "text": "向同一侧连续横移20 tick会留下标记。30 tick后，圣女会尝试传送至标记侧方。及时改变走位。"},
+    {"type": "patchouli:text", "title": "X · 押韵的回礼", "text": "有效普通近战命中可触发圣女反击。预警30 tick后，若你仍在4格内且未被遮挡，将受到12点基础伤害。反击有60 tick冷却。"},
+    {"type": "patchouli:text", "title": "XI · 逆读", "text": "本次伤害超过35点的部分减半，随后再计算圣女的固有防御。并非将整次伤害减半。"},
+    {"type": "patchouli:text", "title": "XII · 沉默的标点", "text": "你在圣女12格内时，脚下可能出现落雷标记。30 tick预警后，半径2格范围承受12点基础伤害。离开标记区域。"},
+    {"type": "patchouli:text", "title": "XIII · 未竟之愿", "text": "圣女获得60点吸收额度，用于吸收结算伤害的25%，直到额度耗尽。$(br2)耗尽额度可满足本条的提前换轮条件；不会单独结束本条。"},
+    {"type": "patchouli:text", "title": "XIV · 终章不落", "text": "圣女移动速度提高20%；当她当前生命不高于最大生命的25%时，提高至35%。"},
+    {"type": "patchouli:text", "title": "整轮换律", "text": "通常等整轮计时结束后一起换律。提前换轮要求本轮所有条目均满足条件，因此只能由II、III、VIII、XIII组成。$(br2)II、III、VIII还要求本轮至少经过80 tick；XIII要求额度耗尽且至少经过60 tick。满足一条不会让它独立退出。"}
+  ]
+}

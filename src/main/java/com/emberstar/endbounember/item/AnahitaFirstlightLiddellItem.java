@@ -70,6 +70,9 @@ public class AnahitaFirstlightLiddellItem extends Item {
                 .withStyle(style -> style.withColor(COLOR)));
         tooltip.add(Component.translatable("item.endbound_ember.accessory.ragnarok_protection")
                 .withStyle(style -> style.withColor(COLOR)));
+        tooltip.add(Component.translatable("item.endbound_ember.anahita_firstlight_liddell.disciplines",
+                Component.keybind("key.endbound_ember.anahita_disciplines"))
+                .withStyle(style -> style.withColor(COLOR)));
     }
 
     /** 是否佩戴护符：主手、副手或 Curios 饰品栏。 */
@@ -81,6 +84,39 @@ public class AnahitaFirstlightLiddellItem extends Item {
         if (!ModList.get().isLoaded("curios")) return false;
         return com.emberstar.endbounember.compat.CuriosCompat.isEquipped(
                 player, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
+    }
+
+    public static final int ALL_DISCIPLINES = (1 << 14) - 1;
+    private static final String DISCIPLINES = "endbound_ember_disciplines";
+
+    public static ItemStack disciplineAmulet(Player player) {
+        Item item = EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get();
+        if (player.getMainHandItem().is(item)) return player.getMainHandItem();
+        if (player.getOffhandItem().is(item)) return player.getOffhandItem();
+        return ModList.get().isLoaded("curios")
+                ? com.emberstar.endbounember.compat.CuriosCompat.firstEquipped(player, item) : ItemStack.EMPTY;
+    }
+
+    public static int activeDisciplineMask(Player player) {
+        if (!player.isAlive()) return 0;
+        var data = disciplineAmulet(player).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data == null ? 0 : data.copyTag().getInt(DISCIPLINES) & ALL_DISCIPLINES;
+    }
+
+    public static void setDisciplines(ItemStack stack, int mask) {
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                stack, tag -> tag.putInt(DISCIPLINES, mask & ALL_DISCIPLINES));
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+            Player player, net.minecraft.world.InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isShiftKeyDown() || stack != disciplineAmulet(player)) return super.use(level, player, hand);
+        if (player instanceof ServerPlayer serverPlayer) {
+            com.emberstar.endbounember.network.AnahitaDisciplinePayload.open(serverPlayer);
+        }
+        return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     @EventBusSubscriber(modid = EndboundEmber.MODID)

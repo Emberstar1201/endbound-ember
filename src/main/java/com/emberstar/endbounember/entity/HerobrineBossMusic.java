@@ -7,12 +7,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -45,8 +43,8 @@ public final class HerobrineBossMusic {
     private static final ResourceLocation MUSIC_ID =
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "herobrine_boss_music");
 
-    /** 玩家 UUID -> Boss 配乐是否处于播放范围 */
-    private static final Set<UUID> ACTIVE = new HashSet<>();
+    /** 玩家 UUID -> 当前 Boss 曲目 */
+    private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
 
     /**
      * 玩家 UUID -> 客户端上报的实际曲目时长（tick）。
@@ -74,13 +72,14 @@ public final class HerobrineBossMusic {
     }
 
     /** 玩家导入目录：任意位置的 OGG 都会被歌单收录 */
-    public static Path importedPackRoot() {
-        return FMLPaths.CONFIGDIR.get().resolve("endbound_ember").resolve("boss_music");
+    public static Path importedPackRoot(boolean anahita) {
+        return FMLPaths.CONFIGDIR.get().resolve("endbound_ember")
+                .resolve(anahita ? "anahita_boss_music" : "boss_music");
     }
 
     /** 自动生成的客户端资源包根目录 */
     public static Path generatedPackRoot() {
-        return importedPackRoot().resolve(GENERATED_DIR_NAME);
+        return importedPackRoot(false).resolve(GENERATED_DIR_NAME);
     }
 
     /** 资源包里存放音效的目录 */
@@ -89,21 +88,21 @@ public final class HerobrineBossMusic {
     }
 
     /** 资源包实际引用的曲目路径，内容来自玩家导入曲目的副本 */
-    public static Path importedMusicFile() {
-        return importedMusicDir().resolve(SERVED_FILE_NAME);
+    public static Path importedMusicFile(boolean anahita) {
+        return importedMusicDir().resolve(anahita ? "anahita_boss_music.ogg" : SERVED_FILE_NAME);
     }
 
     /** 歌单选择记录文件 */
-    public static Path selectionFile() {
-        return importedPackRoot().resolve(SELECTION_FILE_NAME);
+    private static Path selectionFile(boolean anahita) {
+        return importedPackRoot(anahita).resolve(SELECTION_FILE_NAME);
     }
 
     /**
      * 导入目录里所有可用的 OGG（文件名不限），按文件名 A-Z 排序。
      * <p>自动生成的资源包副本所在目录不参与扫描，避免把副本当成玩家曲目。</p>
      */
-    public static List<Path> importedOggSources() {
-        Path root = importedPackRoot();
+    public static List<Path> importedOggSources(boolean anahita) {
+        Path root = importedPackRoot(anahita);
         if (!Files.isDirectory(root)) return List.of();
 
         Path generated = generatedPackRoot().toAbsolutePath().normalize();
@@ -125,15 +124,15 @@ public final class HerobrineBossMusic {
     }
 
     /** 歌单里当前点选的曲目；文件被删除或改名后自动失效 */
-    public static Optional<Path> selectedTrack() {
-        Path file = selectionFile();
+    public static Optional<Path> selectedTrack(boolean anahita) {
+        Path file = selectionFile(anahita);
         if (!Files.isRegularFile(file)) return Optional.empty();
 
         try {
             String relative = Files.readString(file, StandardCharsets.UTF_8).trim();
             if (relative.isEmpty()) return Optional.empty();
 
-            Path root = importedPackRoot().toAbsolutePath().normalize();
+            Path root = importedPackRoot(anahita).toAbsolutePath().normalize();
             Path resolved = root.resolve(relative).normalize();
             if (!resolved.startsWith(root) || !isOgg(resolved) || !Files.isRegularFile(resolved)) {
                 return Optional.empty();
@@ -148,14 +147,15 @@ public final class HerobrineBossMusic {
      * 记录歌单选择。
      * <p>传入 {@code null} 表示不使用导入曲目，回退到 mod 自带默认曲目。</p>
      */
-    public static void selectTrack(Path track) {
-        Path file = selectionFile();
+    public static void selectTrack(boolean anahita, Path track) {
+        Path file = selectionFile(anahita);
         try {
             if (track == null) {
-                Files.deleteIfExists(file);
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, "", StandardCharsets.UTF_8);
                 return;
             }
-            Path root = importedPackRoot().toAbsolutePath().normalize();
+            Path root = importedPackRoot(anahita).toAbsolutePath().normalize();
             Files.createDirectories(root);
             Files.writeString(file, root.relativize(track.toAbsolutePath().normalize()).toString(),
                     StandardCharsets.UTF_8);
@@ -165,11 +165,11 @@ public final class HerobrineBossMusic {
     }
 
     /** 实际应该生效的曲目：优先用歌单选中的，没选过就用文件名字典序第一首 */
-    public static Optional<Path> activeTrack() {
-        Optional<Path> selected = selectedTrack();
-        if (selected.isPresent()) return selected;
+    public static Optional<Path> activeTrack(boolean anahita) {
+        Optional<Path> selected = selectedTrack(anahita);
+        if (selected.isPresent() || Files.isRegularFile(selectionFile(anahita))) return selected;
 
-        List<Path> sources = importedOggSources();
+        List<Path> sources = importedOggSources(anahita);
         return sources.isEmpty() ? Optional.empty() : Optional.of(sources.get(0));
     }
 
@@ -177,13 +177,21 @@ public final class HerobrineBossMusic {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        if (!player.isAlive() || !Config.HEROBRINE_BOSS_MUSIC_ENABLED.get() || !bossNearby(player)) {
+        if (!player.isAlive() || !Config.HEROBRINE_BOSS_MUSIC_ENABLED.get()) {
             stop(player);
             return;
         }
 
-        if (ACTIVE.add(player.getUUID())) {
-            play(player);
+        double range = Config.HEROBRINE_BOSS_MUSIC_RANGE.get();
+        boolean anahitaBattle = !player.serverLevel().getEntitiesOfClass(Anahita.class,
+                player.getBoundingBox().inflate(range),
+                boss -> boss.distanceToSqr(player) <= range * range && boss.isActiveChallenger(player)).isEmpty();
+        int track = anahitaBattle ? BossMusicStatePayload.ANAHITA
+                : bossNearby(player) ? BossMusicStatePayload.HEROBRINE : BossMusicStatePayload.NONE;
+        if (track == BossMusicStatePayload.NONE) {
+            stop(player);
+        } else if (!Integer.valueOf(track).equals(ACTIVE.put(player.getUUID(), track))) {
+            PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(track));
         }
     }
 
@@ -238,10 +246,10 @@ public final class HerobrineBossMusic {
      * 文件缺失或格式不支持时返回 0。
      */
     private static double readOggSeconds() {
-        double served = readSeconds(importedMusicFile());
+        double served = readSeconds(importedMusicFile(false));
         if (served > 0.0D) return served;
 
-        Path active = activeTrack().orElse(null);
+        Path active = activeTrack(false).orElse(null);
         if (active != null) {
             double seconds = readSeconds(active);
             if (seconds > 0.0D) return seconds;
@@ -326,15 +334,9 @@ public final class HerobrineBossMusic {
         return value;
     }
 
-    /** 首次进入 Boss 音乐范围时启动专属曲目，恢复范围时由客户端恢复原通道。 */
-    private static void play(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(true));
-    }
-
-    /** 离开 Boss 音乐范围后只解除专属通道暂停，保留其 OGG 播放位置。 */
     private static void stop(ServerPlayer player) {
-        if (!ACTIVE.remove(player.getUUID())) return;
-        PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(false));
+        if (ACTIVE.remove(player.getUUID()) == null) return;
+        PacketDistributor.sendToPlayer(player, new BossMusicStatePayload(BossMusicStatePayload.NONE));
     }
 
     @SubscribeEvent

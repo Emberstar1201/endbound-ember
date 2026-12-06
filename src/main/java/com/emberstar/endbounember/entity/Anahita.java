@@ -2,8 +2,10 @@ package com.emberstar.endbounember.entity;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -21,14 +23,18 @@ import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import com.emberstar.endbounember.mixin.RangedAttributeAccessor;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -67,6 +73,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -115,8 +122,8 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final String CHALLENGER_TAG = "AnahitaChallenger";
     private static final int STATE_IDLE = 0;
     private static final int STATE_FIGHTING = 1;
-    private static final int STATE_REWARD = 2;
-    private static final int STATE_REWARDED = 3;
+    private static final int LEGACY_STATE_REWARD = 2;
+    private static final int LEGACY_STATE_REWARDED = 3;
     private static final int STATE_PREPARING = 4;
     private static final int PREPARATION_TICKS = 50;
     private static final int ABANDONED_TICKS = 20 * 60;
@@ -132,6 +139,10 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final int ARROW_RELEASE_INTERVAL = 8;
     private static final int BURST_ARROW_COUNT = 3;
     private static final int COUNTER_COOLDOWN_TICKS = 60;
+    private static final int CROSS_COUNT = 3;
+    private static final int CROSS_REPLENISH_TICKS = 300;
+    private static final int CROSS_WARNING_TICKS = 30;
+    private static final int CROSS_DESTROY_COOLDOWN = 100;
     private static final int ITEM_USE_INTERRUPT_TICKS = 10;
     private static final double COUNTER_RADIUS = 4.0D;
     private static final ResourceLocation FINAL_SPEED_ID = EndboundEmber.id("anahita_final_speed");
@@ -152,6 +163,8 @@ public class Anahita extends PathfinderMob implements Enemy {
             .defineId(Anahita.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_ATTACK_LOCK = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_CROSS_IMMUNITY = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<UUID>> DATA_CHALLENGER = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final String CONTROL_MODIFIER_PREFIX = "anahita_control/";
@@ -170,6 +183,12 @@ public class Anahita extends PathfinderMob implements Enemy {
     private DamageSource playerShockwaveSource;
     private int recoveryTicks;
     private int recoveryDelayTicks;
+    private int crossReplenishTicks;
+    private int crossDestroyCooldown;
+    private int crossWarningTicks;
+    private boolean crossImmuneLastTick;
+    @Nullable
+    private QuartzCrossEntity destroyingCross;
 
     private int preparingTicks;
     private int disciplineMask;
@@ -273,6 +292,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         builder.define(DATA_EMPOWERED, false);
         builder.define(DATA_ACTIVE_DISCIPLINES, 0);
         builder.define(DATA_ATTACK_LOCK, false);
+        builder.define(DATA_CROSS_IMMUNITY, false);
         builder.define(DATA_CHALLENGER, Optional.empty());
     }
 
@@ -301,13 +321,23 @@ public class Anahita extends PathfinderMob implements Enemy {
         return (this.disciplineMask & disciplineBit(discipline)) != 0;
     }
 
-    private static boolean isDisciplineImmune(Player player) {
-        return StardustWitchHaloEvents.wearingStardustHalo(player);
+    private boolean isDisciplineImmune(Player player) {
+        return StardustWitchHaloEvents.wearingStardustHalo(player)
+                || (this.level().isClientSide ? this.entityData.get(DATA_CROSS_IMMUNITY)
+                        && this.isActiveChallenger(player) : this.isInsideCrossField(player));
+    }
+
+    private boolean isInsideCrossField(Player player) {
+        return this.level() instanceof ServerLevel level && this.challengerId != null
+                && player.getUUID().equals(this.challengerId)
+                && !level.getEntitiesOfClass(QuartzCrossEntity.class, player.getBoundingBox().inflate(4.0D),
+                        cross -> cross.belongsTo(this) && cross.protects(player)).isEmpty();
     }
 
     public boolean isPlayerAttackDisabled(Player player) {
         return this.entityData.get(DATA_ATTACK_LOCK) && this.isActiveChallenger(player)
-                && !isDisciplineImmune(player);
+                && !this.entityData.get(DATA_CROSS_IMMUNITY)
+                && !StardustWitchHaloEvents.wearingStardustHalo(player);
     }
 
     public static Component getPreparingDialogue() {
@@ -330,51 +360,54 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.entityData.set(DATA_EMPOWERED, tag.getBoolean(EMPOWERED_TAG));
         this.latchEmpowered();
         this.recoveryTicks = Math.max(0, Math.min(tag.getInt(RECOVERY_TAG), RECOVERY_INTERVAL - 1));
-        this.state = tag.contains(STATE_TAG) ? tag.getInt(STATE_TAG) : STATE_IDLE;
-        this.challengerId = tag.hasUUID(CHALLENGER_TAG) ? tag.getUUID(CHALLENGER_TAG) : null;
-        if (this.state < STATE_IDLE || this.state > STATE_PREPARING) this.state = STATE_IDLE;
-        if (this.state == STATE_PREPARING || this.state == STATE_FIGHTING || (this.state == STATE_REWARD && this.challengerId == null)) {
-            this.state = STATE_IDLE;
-            this.challengerId = null;
-            this.setHealth(this.getMaxHealth());
-        } else if (this.state == STATE_REWARDED) {
-            this.challengerId = null;
+        int savedState = tag.getInt(STATE_TAG);
+        if (savedState == LEGACY_STATE_REWARD && tag.hasUUID(CHALLENGER_TAG)
+                && this.level() instanceof ServerLevel level) {
+            ChallengeData.get(level).recordVictory(tag.getUUID(CHALLENGER_TAG));
         }
-        this.entityData.set(DATA_CHALLENGER, this.challengerId == null ? Optional.empty() : Optional.of(this.challengerId));
-        this.setState(this.state);
-        this.setTarget(null);
-        this.clearPassive();
-        this.stopCombat();
+        // 旧已领奖状态没有玩家 UUID，不能恢复个人进度。
+        if ((savedState == STATE_FIGHTING || savedState == STATE_PREPARING
+                || savedState == LEGACY_STATE_REWARD || savedState == LEGACY_STATE_REWARDED)
+                && this.getHealth() > 0.0F) {
+            this.resetChallenge();
+        } else {
+            this.clearPassive();
+            this.challengerId = null;
+            this.entityData.set(DATA_CHALLENGER, Optional.empty());
+            this.setState(STATE_IDLE);
+            this.setTarget(null);
+            this.stopCombat();
+        }
         this.bossEvent.setName(this.getDisplayName());
     }
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player.level().isClientSide) return InteractionResult.SUCCESS;
-        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
-        if (this.state == STATE_REWARD && serverPlayer.getUUID().equals(this.challengerId)) {
-            this.claimReward(serverPlayer);
+        if (hand != InteractionHand.MAIN_HAND || !this.isAlive()) return InteractionResult.PASS;
+        if (this.level().isClientSide) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer serverPlayer) || !(this.level() instanceof ServerLevel level)) {
+            return InteractionResult.PASS;
+        }
+        ChallengeData data = ChallengeData.get(level);
+        UUID playerId = serverPlayer.getUUID();
+        ChallengeData.Status status = data.players.get(playerId);
+        if (status == ChallengeData.Status.PENDING) {
+            this.claimReward(level, serverPlayer, data);
             return InteractionResult.CONSUME;
         }
-        if ((this.state == STATE_PREPARING || this.state == STATE_FIGHTING)
-                && serverPlayer.getUUID().equals(this.challengerId)) {
-            serverPlayer.sendSystemMessage(this.state == STATE_PREPARING ? getPreparingDialogue()
-                    : Component.translatable("dialogue.endbound_ember.anahita.fighting"));
-            return InteractionResult.CONSUME;
-        }
-        if (this.state == STATE_REWARD) {
-            serverPlayer.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.reward_other"));
-            return InteractionResult.CONSUME;
-        }
-        if (this.state == STATE_REWARDED) {
+        if (status == ChallengeData.Status.CLAIMED) {
             serverPlayer.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.thanks"));
+            return InteractionResult.CONSUME;
+        }
+        if (this.state == STATE_PREPARING && playerId.equals(this.challengerId)) {
+            serverPlayer.sendSystemMessage(getPreparingDialogue());
             return InteractionResult.CONSUME;
         }
         if (serverPlayer.isCreative() || serverPlayer.isSpectator()) return InteractionResult.PASS;
         if (this.state == STATE_IDLE) {
+            if (data.players.containsKey(playerId)) return InteractionResult.CONSUME;
             this.setHealth(this.getMaxHealth());
-            this.challengerId = serverPlayer.getUUID();
+            this.challengerId = playerId;
             this.entityData.set(DATA_CHALLENGER, Optional.of(this.challengerId));
             this.preparingTicks = PREPARATION_TICKS;
             this.swordQiCooldown = 0;
@@ -388,26 +421,31 @@ public class Anahita extends PathfinderMob implements Enemy {
         return InteractionResult.PASS;
     }
 
-    private void claimReward(ServerPlayer player) {
-        ItemStack sword = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
-        boolean addedToInventory = player.getInventory().add(sword);
-        if (!addedToInventory) {
-            ItemEntity item = new ItemEntity(this.level(), player.getX(), player.getY() + 0.5D,
-                    player.getZ(), sword);
-            item.setTarget(player.getUUID());
-            item.setPickUpDelay(10);
-            item.setInvulnerable(true);
-            item.setGlowingTag(true);
-            item.setRemainingFireTicks(0);
-            if (!(this.level() instanceof ServerLevel level) || !level.addFreshEntity(item)) return;
-        } else {
-            com.emberstar.endbounember.item.SwordOfTheFreeWillItem.Events.awardFreeWillAdvancement(player);
+    private void claimReward(ServerLevel level, ServerPlayer player, ChallengeData data) {
+        UUID playerId = player.getUUID();
+        // 物品生成与经验发放会触发事件，防止回调在本次领奖完成前重入。
+        if (!data.claiming.add(playerId)) return;
+        try {
+            ItemStack sword = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
+            boolean addedToInventory = player.getInventory().add(sword);
+            if (!addedToInventory) {
+                ItemEntity item = new ItemEntity(level, player.getX(), player.getY() + 0.5D,
+                        player.getZ(), sword);
+                item.setTarget(playerId);
+                item.setPickUpDelay(10);
+                item.setInvulnerable(true);
+                item.setGlowingTag(true);
+                item.setRemainingFireTicks(0);
+                if (!level.addFreshEntity(item)) return;
+            } else {
+                com.emberstar.endbounember.item.SwordOfTheFreeWillItem.Events.awardFreeWillAdvancement(player);
+            }
+            player.giveExperiencePoints(300000);
+            data.markClaimed(playerId);
+            player.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.reward"));
+        } finally {
+            data.claiming.remove(playerId);
         }
-        player.giveExperiencePoints(300000);
-        player.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.reward"));
-        this.setState(STATE_REWARDED);
-        this.challengerId = null;
-        this.entityData.set(DATA_CHALLENGER, Optional.empty());
     }
 
 
@@ -452,7 +490,10 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.bossEvent.setProgress(state == STATE_PREPARING ? 1.0F
                 : state == STATE_FIGHTING ? this.getHealth() / this.getMaxHealth() : 0.0F);
         this.updateBossName();
-        if (state != STATE_PREPARING && state != STATE_FIGHTING) this.bossEvent.removeAllPlayers();
+        if (state != STATE_PREPARING && state != STATE_FIGHTING) {
+            this.bossEvent.removeAllPlayers();
+            this.clearQuartzCrosses();
+        }
     }
 
     private void updateBossName() {
@@ -464,7 +505,8 @@ public class Anahita extends PathfinderMob implements Enemy {
             boolean first = true;
             for (int i = 1; i < DISCIPLINE_MIN_TICKS.length; i++) {
                 if ((mask & disciplineBit(i)) == 0) continue;
-                name.append(first ? " " : " / ").append(Component.translatable(PASSIVE_KEY + i));
+                String key = PASSIVE_KEY + (i == 5 ? "peace_be_with_you" : Integer.toString(i));
+                name.append(first ? " " : " / ").append(Component.translatable(key));
                 first = false;
             }
         }
@@ -528,10 +570,16 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     private void tickChallenge() {
         ServerPlayer challenger = this.getChallenger();
+        if (challenger != null && (!challenger.isAlive()
+                || ChallengeData.get(challenger.serverLevel()).players.containsKey(challenger.getUUID()))) {
+            this.resetChallenge();
+            return;
+        }
         if (challenger == null || !this.isEligibleChallenger(challenger)) {
             if (++this.abandonedTicks == 1) {
                 this.suspendPassive();
                 this.entityData.set(DATA_IN_BATTLE, false);
+                this.clearQuartzCrosses();
                 this.clearShockwave();
                 this.discardLaunchedAttacks();
                 this.setTarget(null);
@@ -543,10 +591,12 @@ public class Anahita extends PathfinderMob implements Enemy {
         boolean resumed = this.abandonedTicks > 0;
         this.abandonedTicks = 0;
         if (resumed && this.state == STATE_FIGHTING) this.entityData.set(DATA_IN_BATTLE, true);
+        this.tickQuartzCrosses(challenger);
         this.bossEvent.addPlayer(challenger);
         if (this.state == STATE_PREPARING) {
             if (--this.preparingTicks > 0) return;
             this.setState(STATE_FIGHTING);
+            this.crossReplenishTicks = 0;
             this.advancePassive(challenger);
             this.setLastHurtByPlayer(challenger);
             challenger.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.challenge"));
@@ -623,6 +673,100 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.shockwaveTicks = 0;
         this.shockwaveCooldown = 0;
         this.shockwaveHits.clear();
+    }
+
+    private void tickQuartzCrosses(ServerPlayer challenger) {
+        if (!(this.level() instanceof ServerLevel level)) return;
+        boolean protectedNow = this.isInsideCrossField(challenger);
+        this.entityData.set(DATA_CROSS_IMMUNITY, protectedNow);
+        if (protectedNow != this.crossImmuneLastTick) {
+            if (protectedNow) this.clearDisciplineEffects();
+            else this.showPassive(challenger);
+            this.crossImmuneLastTick = protectedNow;
+        }
+        List<QuartzCrossEntity> crosses = level.getEntitiesOfClass(QuartzCrossEntity.class,
+                challenger.getBoundingBox().inflate(48.0D), cross -> cross.belongsTo(this));
+        if (crossReplenishTicks > 0) crossReplenishTicks--;
+        if (crossReplenishTicks <= 0) {
+            int missing = CROSS_COUNT - crosses.size();
+            for (int i = 0; i < missing; i++) this.spawnQuartzCross(level, challenger, crosses);
+            crossReplenishTicks = CROSS_REPLENISH_TICKS;
+        }
+        if (crossDestroyCooldown > 0) crossDestroyCooldown--;
+        if (destroyingCross != null && (!destroyingCross.isAlive() || !destroyingCross.belongsTo(this)
+                || !destroyingCross.canBeDestroyed() || this.distanceToSqr(destroyingCross) > 16.0D
+                || !this.getSensing().hasLineOfSight(destroyingCross))) {
+            destroyingCross.setDestructionWarning(false);
+            destroyingCross = null;
+            crossWarningTicks = 0;
+        }
+        if (destroyingCross == null) {
+            if (crossDestroyCooldown > 0) return;
+            destroyingCross = crosses.stream().filter(QuartzCrossEntity::canBeDestroyed)
+                    .filter(cross -> this.distanceToSqr(cross) <= 16.0D && this.getSensing().hasLineOfSight(cross))
+                    .min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            if (destroyingCross != null) {
+                destroyingCross.setDestructionWarning(true);
+                crossWarningTicks = CROSS_WARNING_TICKS;
+            }
+            return;
+        }
+        if (--crossWarningTicks <= 0) {
+            destroyingCross.destroyByOwner(this);
+            destroyingCross = null;
+            crossDestroyCooldown = CROSS_DESTROY_COOLDOWN;
+        }
+    }
+
+    private void spawnQuartzCross(ServerLevel level, ServerPlayer challenger, List<QuartzCrossEntity> existing) {
+        for (int attempt = 0; attempt < 16; attempt++) {
+            double angle = this.random.nextDouble() * Math.PI * 2.0D;
+            double distance = 4.0D + this.random.nextDouble() * 6.0D;
+            int x = Mth.floor(challenger.getX() + Math.cos(angle) * distance);
+            int z = Mth.floor(challenger.getZ() + Math.sin(angle) * distance);
+            BlockPos column = new BlockPos(x, Mth.floor(challenger.getY()), z);
+            if (!level.hasChunkAt(column)) continue;
+            if (!level.getWorldBorder().isWithinBounds(column)) continue;
+            BlockPos ground = column.above();
+            int minY = Math.max(column.getY() - 3, level.getMinBuildHeight() + 1);
+            while (ground.getY() >= minY
+                    && !level.getBlockState(ground.below()).isSolidRender(level, ground.below())) {
+                ground = ground.below();
+            }
+            if (ground.getY() < minY) continue;
+            Vec3 location = Vec3.atBottomCenterOf(ground);
+            if (existing.stream().anyMatch(cross -> cross.distanceToSqr(location) < 25.0D)) continue;
+            QuartzCrossEntity cross = ModEntities.QUARTZ_CROSS.get().create(level);
+            if (cross == null) return;
+            cross.setPos(location.x, location.y, location.z);
+            AABB landingBox = cross.getBoundingBox();
+            // 检查从起点到落点的整段空间；低天花板下缩短下落距离。
+            double drop = 0.25D;
+            if (level.getBlockCollisions(cross, landingBox.expandTowards(0.0D, drop, 0.0D)).iterator().hasNext()) continue;
+            for (int height = 1; height <= 8; height++) {
+                if (level.getBlockCollisions(cross, landingBox.expandTowards(0.0D, height, 0.0D)).iterator().hasNext()) break;
+                drop = height;
+            }
+            cross.setOwner(this);
+            cross.setPos(location.x, location.y + drop, location.z);
+            if (level.addFreshEntity(cross)) existing.add(cross);
+            return;
+        }
+    }
+
+    private void clearQuartzCrosses() {
+        if (this.level() instanceof ServerLevel level) {
+            for (QuartzCrossEntity cross : level.getEntitiesOfClass(QuartzCrossEntity.class,
+                    new AABB(level.getWorldBorder().getMinX(), level.getMinBuildHeight(), level.getWorldBorder().getMinZ(),
+                            level.getWorldBorder().getMaxX(), level.getMaxBuildHeight(), level.getWorldBorder().getMaxZ()),
+                    entity -> entity.belongsTo(this))) cross.discard();
+        }
+        if (this.destroyingCross != null) this.destroyingCross.setDestructionWarning(false);
+        this.destroyingCross = null;
+        this.crossWarningTicks = 0;
+        this.crossReplenishTicks = 0;
+        this.crossDestroyCooldown = 0;
+        this.entityData.set(DATA_CROSS_IMMUNITY, false);
     }
 
     private void suspendPassive() {
@@ -742,7 +886,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void selectDisciplineMask() {
-        if (this.random.nextFloat() < 0.01F) {
+        if (this.random.nextFloat() < 0.25F) {
             this.nextDisciplineMask = ALL_DISCIPLINES_MASK;
             this.nextCycleDuration = 120;
             return;
@@ -1263,8 +1407,10 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
         if (damaged && attempt.effective && this.state == STATE_FIGHTING && this.isAlive()) {
             this.observeEffectiveHit(source);
-            this.cancelCharge();
-            this.rangedCooldown = Math.max(this.rangedCooldown, 20);
+            if (!this.isRangedStance() || !this.isCharging()) {
+                this.cancelCharge();
+                this.rangedCooldown = Math.max(this.rangedCooldown, 20);
+            }
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         }
         return damaged;
@@ -1352,24 +1498,18 @@ public class Anahita extends PathfinderMob implements Enemy {
     public void die(DamageSource source) {
         if (this.dead) return;
         if (source.is(DamageTypes.GENERIC_KILL)
-                || this.level().isClientSide || this.state != STATE_FIGHTING) {
+                || !(this.level() instanceof ServerLevel level) || this.state != STATE_FIGHTING) {
             if (!this.level().isClientSide) this.clearPassive();
             super.die(source);
             return;
         }
-        this.setHealth(1.0F);
-        this.setTarget(null);
-        this.setLastHurtByMob(null);
-        this.setLastHurtByPlayer(null);
-        this.stopCombat();
-        this.clearPassive();
-        this.setState(this.challengerId == null ? STATE_IDLE : STATE_REWARD);
-        this.setHealth(this.getMaxHealth());
-        if (this.challengerId != null && this.level() instanceof ServerLevel level) {
-            ServerPlayer challenger = level.getServer().getPlayerList().getPlayer(this.challengerId);
-            if (challenger != null) {
-                challenger.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.victory"));
-            }
+        Player attacker = this.findPlayerAttacker(source.getEntity());
+        boolean won = this.abandonedTicks == 0 && attacker instanceof ServerPlayer challenger
+                && this.isEligibleChallenger(challenger)
+                && ChallengeData.get(level).recordVictory(challenger.getUUID());
+        this.resetChallenge();
+        if (won) {
+            attacker.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.victory"));
         }
     }
 
@@ -1377,6 +1517,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     public void onRemovedFromLevel() {
         // 区块卸载直接调用 setRemoved，不经过 remove。
         if (this.level() instanceof ServerLevel level) {
+            this.clearQuartzCrosses();
             this.clearPassive();
             for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
                 this.clearPlayerControls(player);
@@ -1391,6 +1532,57 @@ public class Anahita extends PathfinderMob implements Enemy {
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false;
+    }
+
+    /** 主世界内按玩家记录胜利；无条目即仍可挑战。 */
+    private static final class ChallengeData extends SavedData {
+        private enum Status { PENDING, CLAIMED }
+
+        private static final SavedData.Factory<ChallengeData> FACTORY =
+                new SavedData.Factory<>(ChallengeData::new, ChallengeData::load, null);
+        private final Map<UUID, Status> players = new HashMap<>();
+        private final Set<UUID> claiming = new HashSet<>();
+
+        private static ChallengeData get(ServerLevel level) {
+            return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,
+                    "endbound_ember_anahita_challenge");
+        }
+
+        private boolean recordVictory(UUID playerId) {
+            if (this.players.putIfAbsent(playerId, Status.PENDING) != null) return false;
+            this.setDirty();
+            return true;
+        }
+
+        private void markClaimed(UUID playerId) {
+            this.players.put(playerId, Status.CLAIMED);
+            this.setDirty();
+        }
+
+        private static ChallengeData load(CompoundTag tag, HolderLookup.Provider provider) {
+            ChallengeData data = new ChallengeData();
+            ListTag list = tag.getList("Players", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag entry = list.getCompound(i);
+                if (entry.hasUUID("Id")) {
+                    data.players.put(entry.getUUID("Id"), entry.getBoolean("Claimed") ? Status.CLAIMED : Status.PENDING);
+                }
+            }
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
+            ListTag list = new ListTag();
+            this.players.forEach((id, status) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putUUID("Id", id);
+                entry.putBoolean("Claimed", status == Status.CLAIMED);
+                list.add(entry);
+            });
+            tag.put("Players", list);
+            return tag;
+        }
     }
 
     /** 统一控制追击与两种攻击，确保同一时刻只执行一种战斗行为。 */

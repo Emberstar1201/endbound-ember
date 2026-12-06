@@ -53,5 +53,13 @@
         "stream": true
       }
     ]
+  },
+  "anahita_boss_music": {
+    "sounds": [
+      {
+        "name": "endbound_ember:music/anahita_boss_music",
+        "stream": true
+      }
+    ]
   }
 }
