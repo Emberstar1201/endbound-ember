@@ -75,7 +75,6 @@ public final class TrinketEffects {
     private static final int VOID_RIPPLE_INTERVAL = 40;
     private static final double VOID_RIPPLE_RADIUS = 18.0D;
     private static final float VOID_RIPPLE_DAMAGE = 1.0F;
-    private static final float ANAHITA_DAMAGE_MULTIPLIER = 0.4F;
     private static final double ANAHITA_UNDEAD_MULTIPLIER = 5.0D;
     private static final double ANAHITA_BOSS_MULTIPLIER = 6.0D;
     private static final double DAWN_UNDEAD_BONUS = 3.0D;
@@ -262,9 +261,7 @@ public final class TrinketEffects {
             double reduction = 0.25D + 0.749D * progress;
             return (float) (amount * (1.0D - reduction));
         }
-        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) {
-            return amount * ANAHITA_DAMAGE_MULTIPLIER;
-        }
+        // Anahita's shared Pre handler applies its 60% once, after discipline XI and before XIII.
         return amount;
     }
 

@@ -17,7 +17,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -133,15 +133,18 @@ public class AnahitaFirstlightLiddellItem extends Item {
         }
 
         /**
-         * 60% 伤害减免：在原版护甲、抗性与保护附魔之前结算。
+         * 60% 伤害减免：Pre NORMAL，在戒律 VIII/XI 后、XIII 前统一结算。
          * <p>与星尘光环同戴时取最高减免（99%），与时光光环同戴时以 60% 为准。</p>
          */
         @SubscribeEvent
-        public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-            if (!(event.getEntity() instanceof ServerPlayer player)) return;
-            if (!isEquipped(player)) return;
-            if (StardustWitchHaloEvents.wearingStardustHalo(player)) return;
-            event.setAmount(event.getAmount() * (1.0F - DAMAGE_REDUCTION));
+        public static void onDamagePre(LivingDamageEvent.Pre event) {
+            var wearer = event.getEntity();
+            if (wearer.level().isClientSide) return;
+            boolean equipped = wearer instanceof ServerPlayer player ? isEquipped(player)
+                    : com.emberstar.endbounember.compat.TrinketEffects.isSupportedWearer(wearer)
+                    && com.emberstar.endbounember.compat.TrinketEffects.wears(wearer, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
+            if (!equipped || StardustWitchHaloEvents.wearingStardustHalo(wearer)) return;
+            event.setNewDamage(event.getNewDamage() * (1.0F - DAMAGE_REDUCTION));
         }
     }
 }

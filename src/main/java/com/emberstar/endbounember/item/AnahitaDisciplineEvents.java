@@ -1,6 +1,6 @@
 package com.emberstar.endbounember.item;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -9,783 +9,598 @@ import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.FriendlyMobs;
 import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.entity.Anahita;
-import com.emberstar.endbounember.entity.ZombieGirl;
+import com.emberstar.endbounember.entity.DawnArrowEntity;
+import com.emberstar.endbounember.entity.DawnJudgementThunder;
+import com.emberstar.endbounember.entity.ModEntities;
 
-import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+/** Shared server-side discipline rounds. Equipment sessions never own the round ledger. */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class AnahitaDisciplineEvents {
-    private static final String TIMERS = "EndboundEmberAnahitaDisciplineTimers";
-    private static final String EXTRA_ARROW = "EndboundEmberAnahitaDisciplineArrow";
-    private static final String ABSORPTION = "Absorption";
-    private static final float ABSORPTION_CAPACITY = 4.0F;
-    private static final int ABSORPTION_RECOVERY = 200;
-    private static final int COMBAT_DURATION = 100;
-    private static final double COMBAT_RANGE = 24.0D;
-    private static final double COUNTER_RANGE = 3.5D;
-    private static final double MARK_RADIUS = 2.0D;
-    private static final ResourceLocation MOVE_ID = id("anahita_discipline_move");
-    private static final ResourceLocation ATTACK_SPEED_ID = id("anahita_discipline_attack_speed");
-    private static final String COMPANION_EQUIPMENT = "EndboundEmberAnahitaCompanionEquipment";
+    private static final String LEDGER = "EndboundEmberAnahitaRound";
+    private static final String EQUIPMENT = "EndboundEmberAnahitaCompanionEquipment";
+    private static final int[] MIN = {0,100,80,80,120,60,100,80,80,100,100,100,120,60,100};
+    private static final int[] MAX = {0,100,120,120,120,60,100,80,120,100,100,100,120,120,100};
     private static final Map<LivingEntity, Combat> COMBAT = new WeakHashMap<>();
 
-    private AnahitaDisciplineEvents() {
-    }
+    private AnahitaDisciplineEvents() { }
 
     private static final class Combat {
-        final ServerLevel level;
-        final ItemStack amulet;
-        final int companionMask;
-        final Map<UUID, Repetition> repetitions = new HashMap<>();
+        ServerLevel level;
+        final CompoundTag ledger;
         UUID focus;
         long combatUntil;
-        long saintUntil;
-        long bowRelease = -1;
-        UUID bowTarget;
-        Vec3 arrowOrigin;
-        Vec3 arrowVelocity;
-        Arrow extraArrow;
-        UUID dodgeEnemy;
-        long dodgeUntil;
-        long dodgeSpeedUntil;
-        Vec3 lastPosition;
-        Vec3 markOrigin;
-        DelayedHit counter;
-        DelayedHit mark;
-        LivingEntity slowed;
-        long slowUntil;
+        long suspendedUntil;
+        LivingEntity controlled;
+        UUID observed;
+        ItemStack useStack;
+        InteractionHand useHand;
+        int useTicks = -1, continuousUse, lateralTicks, lateralDirection;
+        Vec3 previous, sidestep, mark;
+        UUID sidestepTarget, markTarget, counterTarget, bowTarget;
+        long sidestepDue, markDue, counterDue, bowDue;
+        int arrowsRemaining;
+        final ArrayList<DawnArrowEntity> arrows = new ArrayList<>();
+        // Exact event identity prevents canceled/pre-only attempts from spending the XIII budget.
+        final Map<DamageSource, Float> absorption = new java.util.IdentityHashMap<>();
 
-        Combat(LivingEntity wearer, ItemStack amulet, int companionMask) {
+        Combat(LivingEntity wearer) {
             level = (ServerLevel) wearer.level();
-            this.amulet = amulet;
-            this.companionMask = companionMask;
-            lastPosition = wearer.position();
+            CompoundTag root = wearer.getPersistentData();
+            if (!root.contains(LEDGER)) root.put(LEDGER, new CompoundTag());
+            ledger = root.getCompound(LEDGER);
         }
     }
 
-    private record DelayedHit(UUID target, long due) {
-    }
-
-    private record Repetition(Holder<DamageType> type, int count, long expires) {
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onAttack(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Combat combat = currentCombat(player);
-        if (combat == null) return;
-        if (event.getTarget() instanceof Anahita) {
-            excludeSaint(player, combat, clock(player));
-        } else if (event.getTarget() instanceof LivingEntity target && isEnemy(player, target)
-                && engaged(player, combat, clock(player))) {
-            applyAttackSpeed(player, mask(player));
-        } else {
-            setModifier(player.getAttribute(Attributes.ATTACK_SPEED), ATTACK_SPEED_ID, 0.0D);
+    private static Combat state(LivingEntity wearer) {
+        Combat c = COMBAT.computeIfAbsent(wearer, Combat::new);
+        if (c.level != wearer.level()) {
+            cleanup(wearer, c);
+            c.level = (ServerLevel) wearer.level();
         }
+        return c;
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
-        DamageSource source = event.getSource();
-        if (source.getDirectEntity() instanceof Arrow arrow && arrow.getPersistentData().hasUUID(EXTRA_ARROW)) {
-            if (extraArrowOwner(level, arrow, event.getEntity()) == null) {
-                event.setCanceled(true);
-                return;
+    private static long clock(LivingEntity wearer) {
+        return ((ServerLevel) wearer.level()).getServer().overworld().getGameTime();
+    }
+
+    private static int mask(LivingEntity wearer) {
+        if (!wearer.isAlive() || wearer.isRemoved()) return 0;
+        if (wearer instanceof ServerPlayer player) {
+            return player.isSpectator() ? 0 : AnahitaFirstlightLiddellItem.activeDisciplineMask(player);
+        }
+        if (!TrinketEffects.isSupportedWearer(wearer)) return 0;
+        ItemStack stack = TrinketEffects.wornStack(wearer, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
+        CompoundTag data = wearer.getPersistentData();
+        if (stack.isEmpty()) {
+            data.remove(EQUIPMENT);
+            return 0;
+        }
+        CompoundTag session = data.getCompound(EQUIPMENT);
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (!session.hasUUID("Token") || !tag.hasUUID(EQUIPMENT)
+                || !session.getUUID("Token").equals(tag.getUUID(EQUIPMENT))) {
+            UUID token = UUID.randomUUID();
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.putUUID(EQUIPMENT, token));
+            int selected = 0;
+            if (wearer.getRandom().nextInt(10) == 0) selected = AnahitaFirstlightLiddellItem.ALL_DISCIPLINES;
+            else {
+                int count = 1 + wearer.getRandom().nextInt(3);
+                while (Integer.bitCount(selected) < count) selected |= 1 << wearer.getRandom().nextInt(14);
             }
+            session.putUUID("Token", token);
+            session.putInt("Mask", selected);
+            data.put(EQUIPMENT, session);
         }
-        LivingEntity wearer = event.getEntity();
-        if (event.getAmount() <= 0.0F) return;
-        if (wearer instanceof ServerPlayer && (source.getEntity() instanceof Anahita
-                || source.getDirectEntity() instanceof Anahita
-                || (source.getDirectEntity() instanceof Projectile projectile && projectile.getOwner() instanceof Anahita))) {
-            Combat combat = currentCombat(wearer);
-            if (combat != null) excludeSaint(wearer, combat, clock(wearer));
-            return;
+        return session.getInt("Mask") & AnahitaFirstlightLiddellItem.ALL_DISCIPLINES;
+    }
+
+    private static boolean has(int mask, int number) { return (mask & (1 << (number - 1))) != 0; }
+
+    private static boolean protectedTarget(Entity target) {
+        return target instanceof Player || target instanceof Anahita
+                || target instanceof TamableAnimal animal && animal.isTame()
+                || target instanceof AbstractHorse horse && horse.isTamed();
+    }
+
+    private static boolean enemy(LivingEntity wearer, LivingEntity target) {
+        return target != null && target != wearer && target.isAlive() && !target.isRemoved()
+                && target.level() == wearer.level() && !protectedTarget(target) && !FriendlyMobs.isProtected(target)
+                && !wearer.isAlliedTo(target) && !target.isAlliedTo(wearer)
+                && (target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == wearer
+                    || wearer instanceof Mob mob && mob.getTarget() == target);
+    }
+
+    private static LivingEntity resolve(LivingEntity wearer, UUID id) {
+        if (id == null) return null;
+        Entity entity = ((ServerLevel) wearer.level()).getEntity(id);
+        return entity instanceof LivingEntity living && enemy(wearer, living) ? living : null;
+    }
+
+    private static boolean allowed(LivingEntity wearer, Combat c) {
+        if (!wearer.isAlive() || wearer.isRemoved() || mask(wearer) == 0 || c.level != wearer.level()
+                || c.suspendedUntil > clock(wearer)) return false;
+        if (wearer instanceof ServerPlayer player) {
+            return player.serverLevel().getEntitiesOfClass(Anahita.class, player.getBoundingBox().inflate(64),
+                    saint -> saint.isActiveChallenger(player)).isEmpty();
         }
-        if (protectedSource(source) || !(source.getEntity() instanceof LivingEntity attacker)
-                || !isEnemy(wearer, attacker) || !enabled(mask(wearer), 5)) return;
+        return !(wearer instanceof Mob mob) || !protectedTarget(mob.getTarget());
+    }
+
+    private static void engage(LivingEntity wearer, Combat c, LivingEntity target) {
+        if (!enemy(wearer, target)) return;
+        c.focus = target.getUUID();
+        c.combatUntil = clock(wearer) + 100;
+        ensureRound(wearer, c);
+    }
+
+    private static void ensureRound(LivingEntity wearer, Combat c) {
         long now = clock(wearer);
-        if (!allowsCombat(wearer, now)) return;
-        engage(state(wearer), attacker, now);
-        event.setCanceled(true);
+        if (c.ledger.getLong("End") > now) return;
+        cleanup(wearer, c);
+        CompoundTag n = c.ledger;
+        n.getAllKeys().stream().toList().forEach(n::remove);
+        int duration = 0, selected = mask(wearer);
+        for (int i = 1; i <= 14; i++) {
+            if (has(selected, i)) duration = Math.max(duration, MIN[i] + wearer.getRandom().nextInt(MAX[i] - MIN[i] + 1));
+        }
+        n.putLong("Start", now);
+        n.putLong("End", now + Math.max(1, duration));
+        n.putInt("RoundMask", selected);
+        n.putFloat("Budget", 60.0F);
+        n.putLong("LastMelee", now - 20);
+        n.putLong("CounterReady", now + 60);
+        n.putLong("BowReady", now + 8 + wearer.getRandom().nextInt(9));
+        n.putLong("SidestepReady", now + 15 + wearer.getRandom().nextInt(21));
+        n.putLong("MarkReady", now + 6 + wearer.getRandom().nextInt(13));
     }
 
-    @SubscribeEvent
-    public static void onDamagePre(LivingDamageEvent.Pre event) {
-        LivingEntity player = event.getEntity();
-        if (!(player.level() instanceof ServerLevel) || event.getNewDamage() <= 0.0F
-                || !(event.getSource().getEntity() instanceof LivingEntity attacker)
-                || !allowsDamageFrom(player, event.getSource()) || !isEnemy(player, attacker)) return;
-        int mask = mask(player);
-        if (mask == 0) return;
-        float damage = event.getNewDamage();
-        DamageSource source = event.getSource();
-        long now = clock(player);
-        if (!allowsCombat(player, now)) return;
-        if (enabled(mask, 3) && source.is(DamageTypeTags.IS_PROJECTILE)) damage *= 0.8F;
-        Combat combat = currentCombat(player);
-        if (enabled(mask, 8) && combat != null) {
-            Repetition last = combat.repetitions.get(attacker.getUUID());
-            if (last != null && last.count() >= 2 && last.expires() >= now && last.type().equals(source.typeHolder())) {
-                damage *= 0.8F;
-            }
+    private static boolean early(Combat c, int selected, long now) {
+        // Remember every entry enabled this round, so disabling an entry cannot force an early reset.
+        int roundMask = c.ledger.getInt("RoundMask") | selected;
+        c.ledger.putInt("RoundMask", roundMask);
+        long elapsed = now - c.ledger.getLong("Start");
+        for (int i = 1; i <= 14; i++) {
+            if (!has(roundMask, i)) continue;
+            boolean done = switch (i) {
+                case 2 -> elapsed >= 80 && c.ledger.getInt("MeleeHits") >= 2;
+                case 3 -> elapsed >= 80 && c.ledger.getInt("NonProjectileHits") >= 2;
+                case 8 -> elapsed >= 80 && c.ledger.getInt("AlternateHits") >= 2;
+                case 13 -> elapsed >= 60 && c.ledger.getFloat("Budget") <= 0;
+                default -> false;
+            };
+            if (!done) return false;
         }
-        if (enabled(mask, 11) && damage > 6.0F) damage = 6.0F + (damage - 6.0F) * 0.7F;
-        if (enabled(mask, 13)) {
-            // Keep a separate pool; it never grants or removes vanilla absorption hearts.
-            CompoundTag timers = timers(player);
-            if (timers.getLong("AbsorptionRecoverAt") <= now) timers.putFloat(ABSORPTION, ABSORPTION_CAPACITY);
-            float absorbed = Math.min(damage, timers.getFloat(ABSORPTION));
-            if (absorbed > 0.0F) {
-                damage -= absorbed;
-                timers.putFloat(ABSORPTION, timers.getFloat(ABSORPTION) - absorbed);
-                timers.putLong("AbsorptionRecoverAt", now + ABSORPTION_RECOVERY);
-            }
-        }
-        if (damage != event.getNewDamage()) event.setNewDamage(damage);
-    }
-
-    @SubscribeEvent
-    public static void onDamagePost(LivingDamageEvent.Post event) {
-        if (event.getNewDamage() <= 0.0F && event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0.0F) return;
-        DamageSource source = event.getSource();
-        LivingEntity victim = event.getEntity();
-        if (!(victim.level() instanceof ServerLevel) || !(source.getEntity() instanceof LivingEntity attacker)) return;
-        if (isEnemy(victim, attacker) && allowsDamageFrom(victim, source)) onEffectiveIncoming(victim, attacker, source);
-        if (isEnemy(attacker, victim) && allowsDamageFrom(attacker, source)) onEffectiveOutgoing(attacker, victim, source);
-    }
-
-    private static void onEffectiveIncoming(LivingEntity player, LivingEntity attacker, DamageSource source) {
-        int mask = mask(player);
-        if (mask == 0) return;
-        long now = clock(player);
-        if (!allowsCombat(player, now)) return;
-        Combat combat = state(player);
-        engage(combat, attacker, now);
-        if (enabled(mask, 8)) {
-            UUID id = attacker.getUUID();
-            Repetition last = combat.repetitions.get(id);
-            int count = last != null && last.expires() >= now && last.type().equals(source.typeHolder())
-                    ? Math.min(2, last.count() + 1) : 1;
-            combat.repetitions.put(id, new Repetition(source.typeHolder(), count, now + 60));
-        }
-        if (enabled(mask, 9) && combat.dodgeEnemy == null && ready(player, 9, now)) {
-            combat.dodgeEnemy = attacker.getUUID();
-            combat.dodgeUntil = now + 26;
-        }
-        if (enabled(mask, 10) && directMobAttack(source) && ready(player, 10, now)) {
-            combat.counter = new DelayedHit(attacker.getUUID(), now + 18);
-            startCooldown(player, 10, now, 85);
-            warn(combat.level, player, attacker.position(), 0.85D, ParticleTypes.CRIT);
-        }
-    }
-
-    private static void onEffectiveOutgoing(LivingEntity player, LivingEntity target, DamageSource source) {
-        int mask = mask(player);
-        if (mask == 0 || !target.isAlive()) return;
-        long now = clock(player);
-        if (!allowsCombat(player, now)) return;
-        Combat combat = state(player);
-        engage(combat, target, now);
-        if (source.getDirectEntity() == player
-                && (player instanceof ServerPlayer ? source.is(DamageTypes.PLAYER_ATTACK) : directMobAttack(source))) {
-            if (enabled(mask, 6) && target.isUsingItem() && !target.isBlocking()
-                    && target.getUseItem().getUseAnimation() != net.minecraft.world.item.UseAnim.BLOCK
-                    && ready(player, 6, now)) {
-                target.stopUsingItem();
-                startCooldown(player, 6, now, 100);
-            }
-            if (enabled(mask, 7) && ready(player, 7, now)) {
-                clearSlow(player, combat);
-                AttributeInstance movement = target.getAttribute(Attributes.MOVEMENT_SPEED);
-                if (movement != null) {
-                    setModifier(movement, slowId(player), -0.18D);
-                    combat.slowed = target;
-                    combat.slowUntil = now + 28;
-                    startCooldown(player, 7, now, 65);
-                }
-            }
-        }
-        if (enabled(mask, 12) && (source.getDirectEntity() == player || source.is(DamageTypeTags.IS_PROJECTILE))
-                && ready(player, 12, now)) {
-            combat.mark = new DelayedHit(target.getUUID(), now + 24);
-            combat.markOrigin = target.position();
-            startCooldown(player, 12, now, 90);
-            warn(combat.level, player, combat.markOrigin, MARK_RADIUS, ParticleTypes.END_ROD);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onBowRelease(ArrowLooseEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getBow().getItem() instanceof BowItem)
-                || !enabled(mask(player), 4) || !event.hasAmmo() || BowItem.getPowerForTime(event.getCharge()) < 0.1F
-                || event.getCharge() < 0) return;
-        long now = clock(player);
-        Combat combat = currentCombat(player);
-        if (combat != null && engaged(player, combat, now) && ready(player, 4, now)) combat.bowRelease = now;
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onArrowJoin(EntityJoinLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel) || !(event.getEntity() instanceof AbstractArrow arrow)) return;
-        if (arrow.getPersistentData().hasUUID(EXTRA_ARROW)) {
-            if (event.loadedFromDisk()) event.setCanceled(true);
-            return;
-        }
-        if (event.loadedFromDisk() || !(arrow.getOwner() instanceof LivingEntity player)
-                || arrow.getWeaponItem() == null || !(arrow.getWeaponItem().getItem() instanceof BowItem)) return;
-        long now = clock(player);
-        Combat combat;
-        if (player instanceof ServerPlayer) {
-            combat = currentCombat(player);
-            if (combat == null || combat.bowRelease != now) return;
-            combat.bowRelease = -1;
-            if (!enabled(mask(player), 4) || !engaged(player, combat, now)) return;
-        } else {
-            if (!(player instanceof Mob mob)) return;
-            LivingEntity target = mob.getTarget();
-            if (!isEnemy(mob, target)) return;
-            combat = companionCombat(mob);
-            if (combat == null || !enabled(combat.companionMask, 4) || !allowsCombat(mob, now)
-                    || !ready(mob, 4, now)) return;
-            engage(combat, target, now);
-            combat.bowTarget = target.getUUID();
-        }
-        combat.arrowOrigin = arrow.position();
-        combat.arrowVelocity = arrow.getDeltaMovement();
+        return roundMask != 0;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onExtraArrowImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof Arrow arrow) || !(arrow.level() instanceof ServerLevel level)
-                || !arrow.getPersistentData().hasUUID(EXTRA_ARROW)) return;
-        if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity living)
-                || extraArrowOwner(level, arrow, living) == null) {
+    public static void onAttack(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Combat c = state(player);
+        if (event.getTarget() instanceof Anahita) {
+            c.suspendedUntil = clock(player) + 100;
+            cleanup(player, c);
+        } else if (mask(player) != 0 && event.getTarget() instanceof LivingEntity target && allowed(player, c)) {
+            engage(player, c, target);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        LivingEntity wearer = event.getEntity();
+        if (!(wearer.level() instanceof ServerLevel)) return;
+        DamageSource source = event.getSource();
+        if (source.getDirectEntity() instanceof DawnArrowEntity arrow && arrow.isDisciplineShot()
+                && !canDisciplineArrowHit(arrow, wearer)) {
             event.setCanceled(true);
-            arrow.discard();
+            return;
+        }
+        Combat c = state(wearer);
+        Entity attacker = source.getEntity();
+        if (attacker instanceof Anahita || source.getDirectEntity() instanceof Anahita
+                || source.getDirectEntity() instanceof Projectile p && p.getOwner() instanceof Anahita) {
+            c.suspendedUntil = clock(wearer) + 100;
+            cleanup(wearer, c);
+            return;
+        }
+        if (event.getAmount() <= 0 || !(attacker instanceof LivingEntity living)
+                || !enemy(wearer, living) || !allowed(wearer, c)) return;
+        engage(wearer, c, living);
+        int selected = mask(wearer);
+        if (has(selected, 5)) { event.setCanceled(true); return; }
+        if (has(selected, 3) && source.is(DamageTypeTags.IS_PROJECTILE)) event.setAmount(event.getAmount() * 0.7F);
+    }
+
+    /** XI and VIII run after vanilla mitigation, before the existing amulet defense. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDamagePre(LivingDamageEvent.Pre event) {
+        LivingEntity wearer = event.getEntity();
+        if (!(wearer.level() instanceof ServerLevel) || !(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
+        Combat c = state(wearer);
+        if (!enemy(wearer, attacker) || !allowed(wearer, c)) return;
+        engage(wearer, c, attacker);
+        int selected = mask(wearer);
+        float damage = event.getNewDamage();
+        String type = event.getSource().typeHolder().unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (has(selected, 8) && !type.isEmpty() && type.equals(c.ledger.getString("AdaptedType"))) damage *= 0.65F;
+        if (has(selected, 11) && damage > 35) damage = 35 + (damage - 35) * 0.5F;
+        event.setNewDamage(damage);
+    }
+
+    /** Runs after the ordinary amulet defense. Only Post commits the reservation. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onAbsorptionPre(LivingDamageEvent.Pre event) {
+        LivingEntity wearer = event.getEntity();
+        if (!(wearer.level() instanceof ServerLevel) || !(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
+        Combat c = state(wearer);
+        if (!has(mask(wearer), 13) || !enemy(wearer, attacker) || !allowed(wearer, c)) return;
+        float reserved = (float) c.absorption.values().stream().mapToDouble(Float::doubleValue).sum();
+        float absorbed = Math.min(Math.max(0, event.getNewDamage()) * 0.25F,
+                Math.max(0, c.ledger.getFloat("Budget") - reserved));
+        c.absorption.put(event.getSource(), absorbed);
+        event.setNewDamage(event.getNewDamage() - absorbed);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamagePost(LivingDamageEvent.Post event) {
+        LivingEntity wearer = event.getEntity();
+        if (!(wearer.level() instanceof ServerLevel)) return;
+        Combat c = COMBAT.get(wearer);
+        Float absorbed = c == null ? null : c.absorption.remove(event.getSource());
+        if (absorbed != null) c.ledger.putFloat("Budget", Math.max(0, c.ledger.getFloat("Budget") - absorbed));
+        if (event.getNewDamage() > 0 && event.getSource().getEntity() instanceof LivingEntity outgoing
+                && mask(outgoing) != 0 && enemy(outgoing, wearer)) {
+            Combat attacking = state(outgoing);
+            if (allowed(outgoing, attacking)) engage(outgoing, attacking, wearer);
+        }
+        if (event.getNewDamage() <= 0 || !(event.getSource().getEntity() instanceof LivingEntity attacker)
+                || c == null || !enemy(wearer, attacker) || !allowed(wearer, c)) return;
+        engage(wearer, c, attacker);
+        int selected = mask(wearer);
+        long now = clock(wearer);
+        CompoundTag n = c.ledger;
+        DamageSource source = event.getSource();
+        boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
+        boolean melee = !projectile && source.getDirectEntity() == attacker
+                && (source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+        if (has(selected, 2) && melee && now - n.getLong("LastMelee") >= 20) {
+            n.putInt("MeleeHits", n.getInt("MeleeHits") + 1);
+            n.putLong("LastMelee", now);
+        }
+        if (has(selected, 3) && !projectile) n.putInt("NonProjectileHits", n.getInt("NonProjectileHits") + 1);
+        if (has(selected, 8)) {
+            String type = source.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse("");
+            int repeated = type.equals(n.getString("LastType")) ? n.getInt("Repeated") + 1 : 1;
+            n.putString("LastType", type);
+            n.putInt("Repeated", repeated);
+            if (n.getString("AdaptedType").isEmpty() && repeated >= 3) n.putString("AdaptedType", type);
+            else if (!n.getString("AdaptedType").isEmpty() && !type.equals(n.getString("AdaptedType")))
+                n.putInt("AlternateHits", n.getInt("AlternateHits") + 1);
+        }
+        if (has(selected, 9)) { c.previous = null; c.lateralTicks = 0; c.lateralDirection = 0; }
+        if (has(selected, 10) && melee && c.counterTarget == null && now >= n.getLong("CounterReady")) {
+            c.counterTarget = attacker.getUUID(); c.counterDue = now + 30;
+            n.putLong("CounterReady", now + 60);
+            ring(c.level, attacker.position(), 1);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) tickCombat(player, currentCombat(player));
-    }
-
-    @SubscribeEvent
-    public static void onCompanionPreTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel)) return;
-        Combat combat = companionCombat(mob);
-        if (combat == null) return;
-        long now = clock(mob);
-        if (protectedTarget(mob.getTarget())) {
-            excludeSaint(mob, combat, now);
-        } else {
-            applyCombatModifiers(mob, combat, combat.companionMask, now);
-        }
+        if (event.getEntity() instanceof ServerPlayer player) tick(player);
     }
 
     @SubscribeEvent
     public static void onCompanionTick(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel) {
-            tickCombat(mob, companionCombat(mob));
-        }
+        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Player)
+                && living.level() instanceof ServerLevel && TrinketEffects.isSupportedWearer(living)) tick(living);
     }
 
-    @SubscribeEvent
-    public static void onCompanionLeave(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof Mob mob && event.getLevel() instanceof ServerLevel) {
-            Combat combat = COMBAT.get(mob);
-            if (combat != null) clear(mob, combat);
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onProtectedCombat(LivingIncomingDamageEvent event) {
-        LivingEntity victim = event.getEntity();
-        if (!(victim.level() instanceof ServerLevel)) return;
-        DamageSource source = event.getSource();
-        if (protectedTarget(victim) && source.getEntity() instanceof Mob mob) {
-            suspendCompanionCombat(mob);
-        } else if (victim instanceof Mob mob && protectedSource(source)) {
-            suspendCompanionCombat(mob);
-        }
-    }
-
-    private static void tickCombat(LivingEntity player, Combat combat) {
-        if (combat == null) return;
-        int mask = mask(player);
-        if (mask == 0 || player.level() != combat.level) {
-            clear(player, combat);
+    private static void tick(LivingEntity wearer) {
+        Combat c = state(wearer);
+        int selected = mask(wearer);
+        if (!allowed(wearer, c)) { cleanup(wearer, c); return; }
+        LivingEntity target = wearer instanceof Mob mob && mob.getTarget() != null
+                ? (enemy(wearer, mob.getTarget()) ? mob.getTarget() : null)
+                : clock(wearer) <= c.combatUntil ? resolve(wearer, c.focus) : null;
+        if (target == null || wearer.distanceToSqr(target) > 576) {
+            cleanup(wearer, c);
+            modifier(wearer.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 14), 0);
             return;
         }
-        prune(player, combat, mask);
-        long now = clock(player);
-        combat.repetitions.values().removeIf(last -> last.expires() < now);
-        if (player instanceof ServerPlayer serverPlayer ? isSaintChallenge(serverPlayer) : protectedTarget(((Mob) player).getTarget())) {
-            excludeSaint(player, combat, now);
-            combat.lastPosition = player.position();
+        ensureRound(wearer, c);
+        long now = clock(wearer);
+        if (early(c, selected, now)) { c.ledger.putLong("End", now); ensureRound(wearer, c); }
+        prune(wearer, c, selected);
+        controls(wearer, c, target, selected);
+        if (!target.getUUID().equals(c.observed)) {
+            c.observed = target.getUUID(); c.previous = null; c.lateralTicks = 0; resetUse(c);
+        }
+        c.arrows.removeIf(Entity::isRemoved);
+        if (has(selected, 6)) interruptUse(c, target);
+        if (has(selected, 9)) sidestep(wearer, c, target, now);
+        if (has(selected, 10) && c.counterTarget != null && now >= c.counterDue) {
+            LivingEntity counter = resolve(wearer, c.counterTarget);
+            c.counterTarget = null;
+            if (counter != null && wearer.distanceToSqr(counter) <= 16 && wearer.hasLineOfSight(counter)) hurt(wearer, counter);
+        }
+        if (has(selected, 4)) bow(wearer, c, target, now);
+        if (has(selected, 12)) mark(wearer, c, target, now);
+        // A Pre event which never reaches Post must not consume this or a future round.
+        c.absorption.clear();
+    }
+
+    private static void bow(LivingEntity wearer, Combat c, LivingEntity target, long now) {
+        if (c.bowTarget != null) {
+            LivingEntity aimed = resolve(wearer, c.bowTarget);
+            if (aimed == null || wearer.distanceToSqr(aimed) > 576 || wearer.distanceToSqr(aimed) <= 100
+                    || !wearer.hasLineOfSight(aimed)) { c.bowTarget = null; c.arrowsRemaining = 0; return; }
+            if (now >= c.bowDue) {
+                DawnArrowEntity arrow = DawnBreakBowItem.shootFromDiscipline(c.level, wearer, aimed.getBoundingBox().getCenter(), 10);
+                c.arrows.add(arrow);
+                if (--c.arrowsRemaining == 0) {
+                    c.bowTarget = null;
+                    c.ledger.putLong("RangedReady", now + 50);
+                } else c.bowDue = now + 8;
+            }
             return;
         }
-        updateDodge(player, combat, mask, now);
-        boolean engaged = applyCombatModifiers(player, combat, mask, now);
-        resolveDelayedHits(player, combat, now);
-        if (combat.arrowOrigin != null) {
-            if (engaged && ready(player, 4, now)) fireExtraArrow(player, combat, now);
-            combat.bowTarget = null;
-            combat.arrowOrigin = null;
-            combat.arrowVelocity = null;
-        }
+        if (c.ledger.getLong("End") - now <= 66 || now < c.ledger.getLong("BowReady")
+                || now < c.ledger.getLong("RangedReady") || wearer.distanceToSqr(target) <= 100
+                || wearer.distanceToSqr(target) > 576 || !wearer.hasLineOfSight(target)) return;
+        c.bowTarget = target.getUUID(); c.bowDue = now + 30; c.arrowsRemaining = 3;
+        c.ledger.putLong("BowReady", now + 60 + wearer.getRandom().nextInt(21));
+        ring(c.level, target.position(), 1);
     }
 
-    private static boolean applyCombatModifiers(LivingEntity wearer, Combat combat, int mask, long now) {
-        boolean engaged = engaged(wearer, combat, now);
-        double speed = engaged && enabled(mask, 1) ? 0.08D : 0.0D;
-        if (engaged && enabled(mask, 14) && wearer.getHealth() <= wearer.getMaxHealth() * 0.35F) speed = 0.16D;
-        if (engaged && now < combat.dodgeSpeedUntil) speed = Math.max(speed, 0.20D);
-        setModifier(wearer.getAttribute(Attributes.MOVEMENT_SPEED), MOVE_ID, speed);
-        applyAttackSpeed(wearer, engaged ? mask : 0);
-        return engaged;
+    private static void interruptUse(Combat c, LivingEntity target) {
+        ItemStack stack = target.getUseItem();
+        if (!target.isUsingItem() || target.isBlocking() || stack.getItem() instanceof ShieldItem
+                || stack.getUseAnimation() == UseAnim.BLOCK) { resetUse(c); return; }
+        int used = target.getTicksUsingItem();
+        if (c.useTicks >= 0 && used == c.useTicks + 1 && c.useStack == stack && c.useHand == target.getUsedItemHand())
+            c.continuousUse++;
+        else c.continuousUse = 0;
+        c.useTicks = used; c.useStack = stack; c.useHand = target.getUsedItemHand();
+        if (c.continuousUse >= 10) { target.stopUsingItem(); resetUse(c); }
     }
 
-    /** Called after an equipped mask changes if the caller needs cleanup before the next player tick. */
-    public static void refresh(ServerPlayer player) {
-        Combat combat = currentCombat(player);
-        if (combat == null) return;
-        int mask = mask(player);
-        if (mask == 0) clear(player, combat);
-        else prune(player, combat, mask);
+    private static void resetUse(Combat c) {
+        c.useTicks = -1; c.continuousUse = 0; c.useStack = null; c.useHand = null;
     }
 
-    @SubscribeEvent
-    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            Combat combat = currentCombat(player);
-            if (combat != null) clear(player, combat);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            Combat combat = currentCombat(player);
-            if (combat != null) clear(player, combat);
-        }
-    }
-
-    private static void updateDodge(LivingEntity player, Combat combat, int mask, long now) {
-        Vec3 motion = player.position().subtract(combat.lastPosition);
-        combat.lastPosition = player.position();
-        if (combat.dodgeEnemy == null) return;
-        LivingEntity enemy = resolveEnemy(player, combat.dodgeEnemy);
-        if (now > combat.dodgeUntil || enemy == null) {
-            combat.dodgeEnemy = null;
+    private static void sidestep(LivingEntity wearer, Combat c, LivingEntity target, long now) {
+        if (c.sidestep != null) {
+            LivingEntity markedTarget = resolve(wearer, c.sidestepTarget);
+            if (markedTarget == null) { c.sidestep = null; return; }
+            if (now < c.sidestepDue) { if (now % 2 == 0) ring(c.level, c.sidestep, 2); return; }
+            Vec3 marked = c.sidestep; c.sidestep = null;
+            if (!wearer.hasLineOfSight(markedTarget)) return;
+            Vec3 forward = marked.subtract(wearer.position()).multiply(1, 0, 1).normalize();
+            if (forward.lengthSqr() == 0) return;
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            for (int sign : new int[] {1, -1}) for (int distance = 2; distance <= 5; distance++) {
+                Vec3 pos = marked.add(side.scale(sign * distance));
+                BlockPos block = BlockPos.containing(pos);
+                if (!c.level.hasChunkAt(block) || !c.level.getWorldBorder().isWithinBounds(block)
+                        || !walkable(wearer, c.level, block)
+                        || !c.level.noCollision(wearer, wearer.getBoundingBox().move(pos.subtract(wearer.position())))) continue;
+                if (wearer instanceof Mob mob) mob.getNavigation().stop();
+                if (wearer instanceof ServerPlayer player) player.connection.teleport(pos.x, pos.y, pos.z, player.getYRot(), player.getXRot());
+                else wearer.teleportTo(pos.x, pos.y, pos.z);
+                return;
+            }
             return;
         }
-        if (!allowsCombat(player, now) || !enabled(mask, 9) || player.hurtTime > 0 || !player.onGround() || player.isPassenger()
-                || motion.horizontalDistanceSqr() > 1.0D) return;
-        double yaw = Math.toRadians(player.getYRot());
-        double lateral = Math.abs(motion.x * Math.cos(yaw) + motion.z * Math.sin(yaw));
-        double forward = Math.abs(-motion.x * Math.sin(yaw) + motion.z * Math.cos(yaw));
-        if (lateral >= 0.10D && lateral >= forward * 1.5D) {
-            combat.dodgeEnemy = null;
-            combat.dodgeSpeedUntil = now + 22;
-            startCooldown(player, 9, now, 90);
+        if (c.ledger.getBoolean("SidestepUsed") || now < c.ledger.getLong("SidestepReady")
+                || c.ledger.getLong("End") - now < 30 || !wearer.hasLineOfSight(target)) {
+            c.previous = null; c.lateralTicks = 0; c.lateralDirection = 0; return;
+        }
+        Vec3 previous = c.previous; c.previous = target.position();
+        if (previous == null) return;
+        Vec3 horizontal = target.position().subtract(previous).multiply(1, 0, 1);
+        Vec3 forward = target.position().subtract(wearer.position()).multiply(1, 0, 1).normalize();
+        double side = forward.x * horizontal.z - forward.z * horizontal.x;
+        int direction = horizontal.lengthSqr() < 0.0004 || Math.abs(side) < horizontal.length() * 0.55 ? 0 : side > 0 ? 1 : -1;
+        if (direction != 0 && direction == c.lateralDirection) c.lateralTicks++;
+        else { c.lateralDirection = direction; c.lateralTicks = direction == 0 ? 0 : 1; }
+        if (c.lateralTicks >= 20) {
+            c.sidestep = target.position(); c.sidestepTarget = target.getUUID(); c.sidestepDue = now + 30;
+            c.ledger.putBoolean("SidestepUsed", true); c.previous = null; c.lateralTicks = 0;
+            ring(c.level, c.sidestep, 1);
         }
     }
 
-    private static void resolveDelayedHits(LivingEntity player, Combat combat, long now) {
-        if (!allowsCombat(player, now)) return;
-        if (combat.counter != null) {
-            LivingEntity target = resolveEnemy(player, combat.counter.target());
-            if (target == null) {
-                combat.counter = null;
-            } else if (now >= combat.counter.due()) {
-                combat.counter = null;
-                if (player.distanceToSqr(target) <= COUNTER_RANGE * COUNTER_RANGE && player.hasLineOfSight(target)) {
-                    target.hurt(combat.level.damageSources().magic(), 3.0F);
-                }
-            }
-        }
-        if (combat.mark != null && allowsCombat(player, now)) {
-            LivingEntity target = resolveEnemy(player, combat.mark.target());
-            if (target == null) {
-                combat.mark = null;
-            } else if (now >= combat.mark.due()) {
-                combat.mark = null;
-                if (target.position().distanceToSqr(combat.markOrigin) <= MARK_RADIUS * MARK_RADIUS) {
-                    target.hurt(combat.level.damageSources().magic(), 3.0F);
-                }
-            } else if (now % 6 == 0) {
-                ring(combat.level, combat.markOrigin, MARK_RADIUS, ParticleTypes.END_ROD);
-            }
-        }
+    private static boolean walkable(LivingEntity wearer, ServerLevel level, BlockPos pos) {
+        if (wearer instanceof Mob mob) return WalkNodeEvaluator.getPathTypeStatic(mob, pos) == PathType.WALKABLE;
+        // Players have no PathfindingContext in 1.21.1; require dry, unobstructed feet/head and a solid floor.
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                && level.getFluidState(pos).isEmpty() && level.getFluidState(pos.above()).isEmpty()
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
     }
 
-    private static void fireExtraArrow(LivingEntity player, Combat combat, long now) {
-        LivingEntity bowTarget = combat.bowTarget == null ? null : resolveEnemy(player, combat.bowTarget);
-        if (player instanceof Mob mob && (bowTarget == null || mob.getTarget() != bowTarget)) return;
-        Vec3 direction = (bowTarget == null ? combat.arrowVelocity
-                : bowTarget.getBoundingBox().getCenter().subtract(combat.arrowOrigin)).normalize();
-        if (direction.lengthSqr() < 0.5D) return;
-        Vec3 origin = combat.arrowOrigin;
-        Vec3 end = combat.level.clip(new ClipContext(origin, origin.add(direction.scale(COMBAT_RANGE)),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
-        LivingEntity target = aimedEnemy(player, combat.level, origin, end);
-        if (target == null || (bowTarget != null && target != bowTarget)) return;
-        // No owner or weapon on the vanilla arrow: existing bow enchantments cannot copy or boost it.
-        discardExtraArrow(combat);
-        Arrow arrow = new Arrow(combat.level, origin.x, origin.y, origin.z, new ItemStack(Items.ARROW), null);
-        arrow.getPersistentData().putUUID(EXTRA_ARROW, player.getUUID());
-        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
-        arrow.setBaseDamage(0.75D);
-        arrow.shoot(direction.x, direction.y, direction.z, 2.0F, 0.0F);
-        if (combat.level.addFreshEntity(arrow)) {
-            combat.extraArrow = arrow;
-            startCooldown(player, 4, now, 50);
+    private static void mark(LivingEntity wearer, Combat c, LivingEntity target, long now) {
+        if (c.mark != null) {
+            LivingEntity markedTarget = resolve(wearer, c.markTarget);
+            if (markedTarget == null) { c.mark = null; return; }
+            if (now < c.markDue) { if (now % 5 == 0) ring(c.level, c.mark, 2); return; }
+            Vec3 mark = c.mark; c.mark = null;
+            c.ledger.putLong("MarkReady", now + 8 + wearer.getRandom().nextInt(9));
+            DawnJudgementThunder thunder = ModEntities.DAWN_JUDGEMENT_THUNDER.get().create(c.level);
+            if (thunder != null) { thunder.setPos(mark); c.level.addFreshEntity(thunder); }
+            var box = markedTarget.getBoundingBox();
+            double dx = Math.max(0, Math.max(box.minX - mark.x, mark.x - box.maxX));
+            double dz = Math.max(0, Math.max(box.minZ - mark.z, mark.z - box.maxZ));
+            double dy = Math.max(0, Math.max(box.minY - mark.y, mark.y - box.maxY));
+            if (dx * dx + dz * dz <= 4 && dy <= 2) hurt(wearer, markedTarget);
+            return;
+        }
+        if (c.ledger.getInt("Marks") >= 2 || now < c.ledger.getLong("MarkReady")
+                || c.ledger.getLong("End") - now < 30 || wearer.distanceToSqr(target) > 144) return;
+        Vec3 feet = target.position().add(0, 0.05, 0);
+        var ground = c.level.clip(new ClipContext(feet, new Vec3(feet.x, c.level.getMinBuildHeight(), feet.z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target));
+        if (ground.getType() != HitResult.Type.BLOCK) { c.ledger.putLong("MarkReady", now + 10); return; }
+        c.mark = ground.getLocation(); c.markTarget = target.getUUID(); c.markDue = now + 30;
+        c.ledger.putInt("Marks", c.ledger.getInt("Marks") + 1);
+        ring(c.level, c.mark, 2);
+    }
+
+    private static void hurt(LivingEntity wearer, LivingEntity target) {
+        Combat c = state(wearer);
+        if (allowed(wearer, c) && enemy(wearer, target)) {
+            DamageSource source = wearer instanceof Player player ? wearer.damageSources().playerAttack(player)
+                    : wearer.damageSources().mobAttack(wearer);
+            target.hurt(source, 12);
         }
     }
 
-    private static LivingEntity aimedEnemy(LivingEntity player, ServerLevel level, Vec3 origin, Vec3 end) {
-        Entity closest = null;
-        double best = origin.distanceToSqr(end);
-        for (Entity candidate : level.getEntities(player, new AABB(origin, end).inflate(1.0D), Entity::isPickable)) {
-            Vec3 hit = candidate.getBoundingBox().inflate(0.15D).clip(origin, end).orElse(null);
-            if (hit == null) continue;
-            double distance = origin.distanceToSqr(hit);
-            if (distance < best) {
-                best = distance;
-                closest = candidate;
-            }
-        }
-        return closest instanceof LivingEntity living && isEnemy(player, living) ? living : null;
+    public static boolean canDisciplineArrowHit(DawnArrowEntity arrow, LivingEntity target) {
+        return arrow.getOwner() instanceof LivingEntity wearer && enemy(wearer, target) && validDisciplineArrow(arrow);
     }
 
-    private static LivingEntity extraArrowOwner(ServerLevel level, Arrow arrow, LivingEntity target) {
-        if (protectedTarget(target)) return null;
-        Entity owner = level.getEntity(arrow.getPersistentData().getUUID(EXTRA_ARROW));
-        if (!(owner instanceof LivingEntity player) || !isEnemy(player, target)) return null;
-        Combat combat = currentCombat(player);
-        return combat != null && combat.extraArrow == arrow && player.level() == level && enabled(mask(player), 4)
-                && (player instanceof ServerPlayer serverPlayer
-                        ? combat.saintUntil <= clock(player) && !isSaintChallenge(serverPlayer)
-                        : allowsCombat(player, clock(player))) ? player : null;
+    public static boolean validDisciplineArrow(DawnArrowEntity arrow) {
+        if (!(arrow.getOwner() instanceof LivingEntity wearer) || !(wearer.level() instanceof ServerLevel)) return false;
+        Combat c = COMBAT.get(wearer);
+        return c != null && c.level == arrow.level() && c.arrows.contains(arrow) && allowed(wearer, c)
+                && has(mask(wearer), 4) && c.ledger.getLong("End") > clock(wearer);
     }
 
-    private static boolean isEnemy(LivingEntity player, LivingEntity target) {
-        return target != null && target != player && target.isAlive() && !target.isRemoved() && target.level() == player.level() && !protectedTarget(target)
-                && !FriendlyMobs.isProtected(target) && !player.isAlliedTo(target) && !target.isAlliedTo(player)
-                && !(target instanceof AbstractHorse horse && horse.isTamed())
-                && (target instanceof Enemy || (target instanceof Mob mob && mob.getTarget() == player)
-                        || (player instanceof Mob mob && mob.getTarget() == target));
+    private static ResourceLocation id(LivingEntity wearer, int number) {
+        return EndboundEmber.id("anahita_amulet_control/" + wearer.getUUID() + "/" + number);
     }
 
-    private static boolean protectedTarget(Entity target) {
-        return target instanceof Player || target instanceof Anahita;
-    }
-
-    private static boolean protectedSource(DamageSource source) {
-        Entity direct = source.getDirectEntity();
-        return protectedTarget(source.getEntity()) || protectedTarget(direct)
-                || (direct instanceof Projectile projectile && protectedTarget(projectile.getOwner()));
-    }
-
-    private static boolean allowsDamageFrom(LivingEntity wearer, DamageSource source) {
-        return wearer instanceof ServerPlayer || !protectedSource(source);
-    }
-
-    private static boolean allowsCombat(LivingEntity wearer, long now) {
-        if (wearer instanceof ServerPlayer) return true;
-        Combat combat = COMBAT.get(wearer);
-        return wearer instanceof Mob mob && !protectedTarget(mob.getTarget()) && combat != null && combat.saintUntil <= now;
-    }
-
-    private static boolean directMobAttack(DamageSource source) {
-        return source.getDirectEntity() == source.getEntity()
-                && (source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
-    }
-
-    private static boolean isSaintChallenge(ServerPlayer player) {
-        return !player.serverLevel().getEntitiesOfClass(Anahita.class, player.getBoundingBox().inflate(64.0D),
-                saint -> saint.isActiveChallenger(player)).isEmpty();
-    }
-
-    private static LivingEntity resolveEnemy(LivingEntity player, UUID id) {
-        if (id == null) return null;
-        Entity entity = ((ServerLevel) player.level()).getEntity(id);
-        return entity instanceof LivingEntity living && isEnemy(player, living) ? living : null;
-    }
-
-    private static void engage(Combat combat, LivingEntity enemy, long now) {
-        combat.focus = enemy.getUUID();
-        combat.combatUntil = now + COMBAT_DURATION;
-    }
-
-    private static boolean engaged(LivingEntity player, Combat combat, long now) {
-        if (combat.level != player.level() || combat.saintUntil > now) return false;
-        LivingEntity target;
-        if (player instanceof Mob mob && mob.getTarget() != null) {
-            target = mob.getTarget();
-            if (!isEnemy(mob, target)) return false;
-        } else {
-            if (combat.combatUntil < now) return false;
-            target = resolveEnemy(player, combat.focus);
-        }
-        return target != null && player.distanceToSqr(target) <= COMBAT_RANGE * COMBAT_RANGE
-                && (!(player instanceof ServerPlayer serverPlayer) || !isSaintChallenge(serverPlayer));
-    }
-
-    private static void suspendCompanionCombat(Mob mob) {
-        Combat combat = companionCombat(mob);
-        if (combat != null) excludeSaint(mob, combat, clock(mob));
-    }
-
-    private static void excludeSaint(LivingEntity player, Combat combat, long now) {
-        combat.saintUntil = now + 2;
-        combat.focus = null;
-        combat.dodgeEnemy = null;
-        combat.dodgeSpeedUntil = 0;
-        combat.bowRelease = -1;
-        combat.bowTarget = null;
-        combat.arrowOrigin = null;
-        combat.arrowVelocity = null;
-        combat.counter = null;
-        combat.mark = null;
-        clearSlow(player, combat);
-        discardExtraArrow(combat);
-        applyAttackSpeed(player, 0);
-        setModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MOVE_ID, 0.0D);
-    }
-
-    private static void prune(LivingEntity player, Combat combat, int mask) {
-        if (!enabled(mask, 4)) {
-            combat.bowRelease = -1;
-            combat.bowTarget = null;
-            combat.arrowOrigin = null;
-            combat.arrowVelocity = null;
-            discardExtraArrow(combat);
-        }
-        if (!enabled(mask, 7) || (combat.slowed != null && (clock(player) >= combat.slowUntil
-                || !isEnemy(player, combat.slowed)))) clearSlow(player, combat);
-        if (!enabled(mask, 8)) combat.repetitions.clear();
-        if (!enabled(mask, 9)) {
-            combat.dodgeEnemy = null;
-            combat.dodgeSpeedUntil = 0;
-        }
-        if (!enabled(mask, 10)) combat.counter = null;
-        if (!enabled(mask, 12)) combat.mark = null;
-        if (!enabled(mask, 2)) applyAttackSpeed(player, 0);
-        if (!enabled(mask, 1) && !enabled(mask, 9) && !enabled(mask, 14)) {
-            setModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MOVE_ID, 0.0D);
-        }
-    }
-
-    private static void discardExtraArrow(Combat combat) {
-        if (combat.extraArrow != null) {
-            if (!combat.extraArrow.isRemoved()) combat.extraArrow.discard();
-            combat.extraArrow = null;
-        }
-    }
-
-    private static void clearSlow(LivingEntity player, Combat combat) {
-        if (combat.slowed != null) {
-            setModifier(combat.slowed.getAttribute(Attributes.MOVEMENT_SPEED), slowId(player), 0.0D);
-            combat.slowed = null;
-        }
-    }
-
-    private static void clear(LivingEntity player, Combat combat) {
-        prune(player, combat, 0);
-        COMBAT.remove(player);
-    }
-
-    private static Combat currentCombat(LivingEntity wearer) {
-        if (!(wearer instanceof ServerPlayer player)) return companionCombat(wearer);
-        Combat combat = COMBAT.get(player);
-        if (combat != null && (combat.level != player.serverLevel()
-                || combat.amulet != AnahitaFirstlightLiddellItem.disciplineAmulet(player))) {
-            clear(player, combat);
-            return null;
-        }
-        return combat;
-    }
-
-    private static Combat state(LivingEntity wearer) {
-        Combat combat = currentCombat(wearer);
-        if (combat == null && wearer instanceof ServerPlayer player) {
-            combat = new Combat(player, AnahitaFirstlightLiddellItem.disciplineAmulet(player), 0);
-            COMBAT.put(player, combat);
-        }
-        return combat;
-    }
-
-    private static Combat companionCombat(LivingEntity wearer) {
-        if (!(wearer instanceof Mob) || !(wearer.level() instanceof ServerLevel)
-                || !TrinketEffects.isSupportedWearer(wearer)) return null;
-        Combat combat = COMBAT.get(wearer);
-        CompoundTag data = wearer.getPersistentData();
-        ItemStack amulet = wearer.isAlive()
-                ? TrinketEffects.wornStack(wearer, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) : ItemStack.EMPTY;
-        if (amulet.isEmpty()) {
-            if (combat != null) clear(wearer, combat);
-            data.remove(COMPANION_EQUIPMENT);
-            return null;
-        }
-        if (combat != null && combat.level == wearer.level() && combat.amulet == amulet) return combat;
-
-        CompoundTag equipped = data.getCompound(COMPANION_EQUIPMENT);
-        CustomData customData = amulet.get(DataComponents.CUSTOM_DATA);
-        CompoundTag stackTag = customData == null ? new CompoundTag() : customData.copyTag();
-        int mask = equipped.getInt("Mask") & AnahitaFirstlightLiddellItem.ALL_DISCIPLINES;
-        // The token survives unloading; replacing the live stack starts a new equip session.
-        boolean restored = (combat == null || combat.amulet == amulet) && mask != 0
-                && equipped.hasUUID("Token") && stackTag.hasUUID(COMPANION_EQUIPMENT)
-                && equipped.getUUID("Token").equals(stackTag.getUUID(COMPANION_EQUIPMENT));
-        if (combat != null) clear(wearer, combat);
-        if (!restored) {
-            UUID token = UUID.randomUUID();
-            CustomData.update(DataComponents.CUSTOM_DATA, amulet, tag -> tag.putUUID(COMPANION_EQUIPMENT, token));
-            mask = rollCompanionDisciplines(wearer);
-            equipped.putUUID("Token", token);
-            equipped.putInt("Mask", mask);
-            data.put(COMPANION_EQUIPMENT, equipped);
-        }
-        combat = new Combat(wearer, amulet, mask);
-        COMBAT.put(wearer, combat);
-        return combat;
-    }
-
-    private static int rollCompanionDisciplines(LivingEntity wearer) {
-        var random = wearer.getRandom();
-        if (random.nextInt(10) == 0) return AnahitaFirstlightLiddellItem.ALL_DISCIPLINES;
-        int count = 1 + random.nextInt(3);
-        int mask = 0;
-        while (Integer.bitCount(mask) < count) mask |= 1 << random.nextInt(14);
-        return mask;
-    }
-
-    public static int companionMeleeInterval(ZombieGirl girl, int baseInterval) {
-        if (girl.level() instanceof ServerLevel && enabled(mask(girl), 2)) {
-            Combat combat = currentCombat(girl);
-            if (combat != null && engaged(girl, combat, clock(girl))) {
-                return Math.max(1, (int) Math.round(baseInterval / 1.12D));
-            }
-        }
-        return baseInterval;
-    }
-
-    private static void applyAttackSpeed(LivingEntity player, int mask) {
-        setModifier(player.getAttribute(Attributes.ATTACK_SPEED), ATTACK_SPEED_ID, enabled(mask, 2) ? 0.12D : 0.0D);
-    }
-
-    private static void setModifier(AttributeInstance attribute, ResourceLocation id, double amount) {
+    private static void modifier(AttributeInstance attribute, ResourceLocation id, double amount) {
         if (attribute == null) return;
-        AttributeModifier existing = attribute.getModifier(id);
-        if (existing != null && existing.amount() == amount) return;
-        if (existing != null) attribute.removeModifier(id);
-        if (amount != 0.0D) attribute.addTransientModifier(new AttributeModifier(id, amount,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        var current = attribute.getModifier(id);
+        if (current != null && current.amount() == amount) return;
+        if (current != null) attribute.removeModifier(id);
+        if (amount != 0) attribute.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, path);
+    private static void clearControls(LivingEntity wearer, Combat c) {
+        modifier(wearer.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 14), 0);
+        if (c.controlled == null) return;
+        modifier(c.controlled.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 1), 0);
+        modifier(c.controlled.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 7), 0);
+        modifier(c.controlled.getAttribute(Attributes.ATTACK_SPEED), id(wearer, 2), 0);
+        modifier(c.controlled.getAttribute(Attributes.JUMP_STRENGTH), id(wearer, 7), 0);
+        c.controlled = null;
     }
 
-    private static ResourceLocation slowId(LivingEntity player) {
-        return id("anahita_discipline_slow/" + player.getUUID());
+    private static void controls(LivingEntity wearer, Combat c, LivingEntity target, int selected) {
+        if (c.controlled != target) clearControls(wearer, c);
+        c.controlled = target;
+        modifier(target.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 1), has(selected, 1) ? -0.20 : 0);
+        modifier(target.getAttribute(Attributes.ATTACK_SPEED), id(wearer, 2), has(selected, 2) ? -0.35 : 0);
+        modifier(target.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 7), has(selected, 7) ? -0.25 : 0);
+        modifier(target.getAttribute(Attributes.JUMP_STRENGTH), id(wearer, 7), has(selected, 7) ? -1 : 0);
+        modifier(wearer.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 14),
+                has(selected, 14) ? wearer.getHealth() <= wearer.getMaxHealth() * 0.25F ? 0.35 : 0.20 : 0);
     }
 
-    private static void warn(ServerLevel level, LivingEntity player, Vec3 center, double radius, ParticleOptions particle) {
-        level.playSound(null, player, SoundEvents.AMETHYST_BLOCK_CHIME, player.getSoundSource(), 0.7F, 1.4F);
-        ring(level, center, radius, particle);
+    private static void prune(LivingEntity wearer, Combat c, int selected) {
+        clearControls(wearer, c);
+        if (!has(selected, 14)) modifier(wearer.getAttribute(Attributes.MOVEMENT_SPEED), id(wearer, 14), 0);
+        if (!has(selected, 4)) {
+            c.bowTarget = null; c.arrowsRemaining = 0;
+            c.arrows.forEach(Entity::discard); c.arrows.clear();
+        }
+        if (!has(selected, 6)) resetUse(c);
+        if (!has(selected, 9)) { c.sidestep = null; c.previous = null; c.lateralTicks = 0; c.lateralDirection = 0; }
+        if (!has(selected, 10)) c.counterTarget = null;
+        if (!has(selected, 12)) c.mark = null;
     }
 
-    private static void ring(ServerLevel level, Vec3 center, double radius, ParticleOptions particle) {
-        for (int i = 0; i < 16; i++) {
-            double angle = Math.PI * 2.0D * i / 16;
-            level.sendParticles(particle, center.x + Math.cos(angle) * radius, center.y + 0.12D,
-                    center.z + Math.sin(angle) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+    /** Cleanup deliberately leaves End, Budget, counts and schedules in the ledger. */
+    private static void cleanup(LivingEntity wearer, Combat c) {
+        prune(wearer, c, 0);
+        c.observed = null;
+        c.absorption.clear();
+    }
+
+    public static void refresh(ServerPlayer player) {
+        Combat c = state(player);
+        if (!allowed(player, c)) cleanup(player, c);
+        else {
+            int selected = mask(player);
+            c.ledger.putInt("RoundMask", c.ledger.getInt("RoundMask") | selected);
+            prune(player, c, selected);
         }
     }
 
-    private static int mask(LivingEntity player) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            return serverPlayer.isAlive() && !serverPlayer.isSpectator()
-                    ? AnahitaFirstlightLiddellItem.activeDisciplineMask(serverPlayer) : 0;
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel && event.getEntity() instanceof LivingEntity living) {
+            Combat c = COMBAT.remove(living);
+            if (c != null) cleanup(living, c);
+            for (var entry : new ArrayList<>(COMBAT.entrySet())) {
+                if (entry.getValue().controlled == living) clearControls(entry.getKey(), entry.getValue());
+            }
         }
-        Combat combat = companionCombat(player);
-        return combat == null ? 0 : combat.companionMask;
     }
 
-    private static boolean enabled(int mask, int discipline) {
-        return (mask & (1 << (discipline - 1))) != 0;
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        Combat c = COMBAT.remove(event.getEntity());
+        if (c != null) cleanup(event.getEntity(), c);
     }
 
-    private static long clock(LivingEntity player) {
-        return ((ServerLevel) player.level()).getServer().overworld().getGameTime();
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Combat c = COMBAT.remove(event.getEntity());
+        if (c != null) cleanup(event.getEntity(), c);
     }
 
-    private static CompoundTag timers(LivingEntity player) {
-        CompoundTag data = player.getPersistentData();
-        if (player instanceof ServerPlayer) {
-            if (!data.contains(ServerPlayer.PERSISTED_NBT_TAG)) data.put(ServerPlayer.PERSISTED_NBT_TAG, new CompoundTag());
-            data = data.getCompound(ServerPlayer.PERSISTED_NBT_TAG);
+    private static void ring(ServerLevel level, Vec3 center, double radius) {
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2 * i / 24;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x + Math.cos(angle) * radius,
+                    center.y + 0.08, center.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
         }
-        if (!data.contains(TIMERS)) data.put(TIMERS, new CompoundTag());
-        return data.getCompound(TIMERS);
-    }
-
-    private static boolean ready(LivingEntity player, int discipline, long now) {
-        return timers(player).getLong("Cooldown" + discipline) <= now;
-    }
-
-    private static void startCooldown(LivingEntity player, int discipline, long now, int ticks) {
-        timers(player).putLong("Cooldown" + discipline, now + ticks);
     }
 }

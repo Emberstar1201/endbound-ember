@@ -55,6 +55,15 @@ public final class DawnArrowEntity extends AbstractArrow {
     private boolean confirmedDamage;
     /** Boss 箭与玩家箭分开调伤，且禁止拾取；存档后仍保留此限制。 */
     private boolean bossShot;
+    private boolean disciplineShot;
+
+    public void setDisciplineShot() { this.disciplineShot = true; }
+    public boolean isDisciplineShot() { return this.disciplineShot; }
+
+    private boolean disciplineCanHit(Entity target) {
+        return !this.disciplineShot || target instanceof LivingEntity living
+                && com.emberstar.endbounember.item.AnahitaDisciplineEvents.canDisciplineArrowHit(this, living);
+    }
     private int bossShotAge;
     // Retain the exact stack for growth while this arrow is loaded. Damage uses the vanilla snapshot.
     @Nullable
@@ -89,6 +98,11 @@ public final class DawnArrowEntity extends AbstractArrow {
 
     @Override
     public void tick() {
+        if (this.disciplineShot && !this.level().isClientSide
+                && !com.emberstar.endbounember.item.AnahitaDisciplineEvents.validDisciplineArrow(this)) {
+            this.discard();
+            return;
+        }
         if (this.bossShot && !this.level().isClientSide) {
             Entity owner = this.getOwner();
             // Boss 倒下、离开世界或箭存活超过八秒后清理，落地箭也不会长期堆积。
@@ -115,6 +129,7 @@ public final class DawnArrowEntity extends AbstractArrow {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("EndboundEmberDisciplineShot", this.disciplineShot);
         tag.putBoolean("EndboundEmberBossShot", this.bossShot);
         tag.putInt("EndboundEmberBossShotAge", this.bossShotAge);
     }
@@ -122,6 +137,7 @@ public final class DawnArrowEntity extends AbstractArrow {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.disciplineShot = tag.getBoolean("EndboundEmberDisciplineShot");
         this.bossShot = tag.getBoolean("EndboundEmberBossShot");
         this.bossShotAge = tag.getInt("EndboundEmberBossShotAge");
         if (this.bossShot) this.pickup = Pickup.DISALLOWED;
@@ -131,7 +147,7 @@ public final class DawnArrowEntity extends AbstractArrow {
     protected boolean canHitEntity(Entity target) {
         if (this.bossShot && this.getOwner() instanceof LivingEntity owner
                 && target instanceof LivingEntity living && !owner.canAttack(living)) return false;
-        return super.canHitEntity(target);
+        return disciplineCanHit(target) && super.canHitEntity(target);
     }
 
     @Override
@@ -140,11 +156,12 @@ public final class DawnArrowEntity extends AbstractArrow {
             super.onHitEntity(hit);
             return;
         }
+        if (!disciplineCanHit(hit.getEntity())) { this.discard(); return; }
         resolvingHit = true;
         confirmedDamage = false;
         try {
             super.onHitEntity(hit);
-            if (!confirmedDamage || random.nextFloat() >= 0.2F) return;
+            if (!confirmedDamage || random.nextFloat() >= 0.2F || !disciplineCanHit(hit.getEntity())) return;
             Entity owner = getOwner();
             var spark = damageSources().source(FreeWillEnchantments.VOID_SPARK, this, owner != null ? owner : this);
             Entity target = hit.getEntity();

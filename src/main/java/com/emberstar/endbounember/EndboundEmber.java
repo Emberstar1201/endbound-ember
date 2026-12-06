@@ -1623,6 +1623,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
         modEventBus.addListener(com.emberstar.endbounember.network.GirlInteractionPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaDisciplinePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);

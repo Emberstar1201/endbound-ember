@@ -4,7 +4,8 @@ import java.util.Optional;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.TrinketEffects;
-import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
+import com.emberstar.endbounember.entity.ZombieGirl;
+import com.emberstar.endbounember.network.EternalSparkMarkPayload;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
@@ -16,26 +17,36 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -48,7 +59,7 @@ public final class FreeWillEnchantments {
     public static final ResourceKey<Enchantment> DAWN_BLOOM = key("dawn_bloom");
     /** 希望之花：低血量增伤、提升抗性、免疫一次即死。 */
     public static final ResourceKey<Enchantment> HOPE_BLOOM = key("hope_bloom");
-    /** 星火不灭：每次攻击追加目标最大生命值的虚空伤害。 */
+    /** 星火不灭：首击施加持久标记，所有者后续命中追加最大生命值比例的虚空伤害。 */
     public static final ResourceKey<Enchantment> ETERNAL_SPARK = key("eternal_spark");
 
     /** 停滞穿透：命中时直接削弱任意生物的受击无敌帧，任意武器可附 */
@@ -88,8 +99,11 @@ public final class FreeWillEnchantments {
 
     /** 星火不灭 1~3 级对应的最大生命值比例，索引 0 不使用。 */
     public static final double[] ETERNAL_SPARK_RATIOS = {0.0D, 0.02D, 0.05D, 0.10D};
-    /** 星火不灭扩散特效的半径（格）。 */
-    private static final double SPARK_SPREAD_RADIUS = 5.0D;
+    /** 星火不灭的扩散范围与旧动画外环共用半径，垂直方向上下各 7 格。 */
+    private static final double SPARK_SPREAD_RADIUS = 7.0D;
+    /** 目标持久数据中的标记所有者 UUID 与首次施加时的附魔等级。 */
+    private static final String SPARK_OWNER_TAG = "EndboundEmberEternalSparkOwner";
+    private static final String SPARK_LEVEL_TAG = "EndboundEmberEternalSparkLevel";
 
     private static final String INSTANT_KILL_COOLDOWN_TAG = "EndboundEmberHopeBloomCooldown";
     private static final int HOPE_RESISTANCE_DURATION = 100;
@@ -217,29 +231,45 @@ public final class FreeWillEnchantments {
     }
 
     /**
-     * 星火不灭：每次近战命中追加一段虚空伤害，数值为目标最大生命值的 5%/10%/15%。
+     * 星火不灭：武器命中先给目标施加头顶标记；此后标记所有者换用任意武器命中，
+     * 都会按标记记录的等级追加最大生命值 2%/5%/10% 的虚空伤害。
      * 追加伤害单独结算，因此不会被护甲、保护附魔或抗性削减。
      */
     @SubscribeEvent
     public static void onLivingDamaged(LivingDamageEvent.Post event) {
         if (event.getEntity().level().isClientSide) return;
+        if (event.getNewDamage() <= 0.0F) return;
         var source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer attacker)) return;
-        if (source.getDirectEntity() != attacker) return;
+        // 允许近战直接命中与投掷三叉戟；其余投射物不参与
+        Entity direct = source.getDirectEntity();
+        if (direct != attacker && !(direct instanceof ThrownTrident)) return;
         // 剑气与虚空追加伤害本身不再触发星火不灭
         if (source.is(VOID_SPARK) || source.is(BLUE_FLAME) || source.is(FREE_WILL_LIGHT)
                 || source.is(DawnEnchantment.DAMAGE_TYPE)) return;
 
+        // 直接命中与副手伤害都从伤害源取实际武器，避免只认主手
+        ItemStack weapon = source.getWeaponItem();
+        if (weapon == null || weapon.isEmpty()) return;
+
         LivingEntity target = event.getEntity();
+        CompoundTag data = target.getPersistentData();
+        if (!data.contains(SPARK_OWNER_TAG)) {
+            // 首击：只有实际附着星火不灭的武器才能上标，本击只加标、不追加伤害
+            if (isSparkProtectedTarget(target, attacker)) return;
+            int enchantLevel = levelIn(weapon, DataComponents.ENCHANTMENTS, ETERNAL_SPARK);
+            if (enchantLevel <= 0) return;
+            data.putUUID(SPARK_OWNER_TAG, attacker.getUUID());
+            data.putInt(SPARK_LEVEL_TAG, enchantLevel);
+            EternalSparkMarkPayload.sync(target);
+            return;
+        }
+
         if (!target.isAlive()) return;
+        // 只认标记所有者；换成未附魔武器也能触发，但不会叠层或改写等级
+        if (!data.getUUID(SPARK_OWNER_TAG).equals(attacker.getUUID())) return;
 
-        ItemStack weapon = attacker.getMainHandItem();
-        if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem)) return;
-
-        int level = levelOf(weapon, ETERNAL_SPARK);
-        if (level <= 0) return;
-
-        int index = Math.min(level, ETERNAL_SPARK_RATIOS.length - 1);
+        int index = Math.min(Math.max(1, data.getInt(SPARK_LEVEL_TAG)), ETERNAL_SPARK_RATIOS.length - 1);
         float extra = (float) (target.getMaxHealth() * ETERNAL_SPARK_RATIOS[index]);
         if (extra <= 0.0F) return;
 
@@ -253,29 +283,74 @@ public final class FreeWillEnchantments {
         }
     }
 
-    /** 薪火粒子：两枚贴图同时出现，用于替换原灵魂火特效。 */
-    public static void spawnEmberFlame(ServerLevel level, double x, double y, double z,
-            int count, double dx, double dy, double dz, double speed) {
-        level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_0.get(), x, y, z, count, dx, dy, dz, speed);
-        level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_1.get(), x, y, z, count, dx, dy, dz, speed);
+    /** 服务端查询目标是否带有星火不灭标记；客户端外观由网络包单独同步。 */
+    public static boolean hasEternalSparkMark(LivingEntity entity) {
+        return entity.getPersistentData().contains(SPARK_OWNER_TAG);
     }
 
     /**
-     * 星火不灭的旧版特效：被星火燃尽的目标死亡时，薪火以双重扩散环向外炸开。
+     * 星火标记不施加给攻击者本人、已驯服的生物与任何车万女仆（野生和被驯服都排除）。
+     * 其他玩家仍可被标记。
      */
-    @SubscribeEvent
+    private static boolean isSparkProtectedTarget(LivingEntity entity, LivingEntity attacker) {
+        if (entity == attacker) return true;
+        if (entity instanceof Player) return false;
+        if (entity instanceof ZombieGirl girl && girl.isTamed()) return true;
+        if (entity instanceof TamableAnimal tamable && tamable.isTame()) return true;
+        if (entity instanceof AbstractHorse horse && horse.isTamed()) return true;
+        if (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) return true;
+        // 车万女仆：按注册 ID 判定，未安装车万女仆时恒为 false
+        return ZombieGirl.isProtectedMaid(entity.getType());
+    }
+
+    /**
+     * 星火不灭：被标记目标由标记所有者击杀时，旧版扩散动画照常播放，
+     * 并把标记传染给圆内未标记的存活生物；不要求击杀时手持附魔武器。
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) return;
         if (dead == attacker) return;
 
-        ItemStack weapon = attacker.getMainHandItem();
-        if (!(weapon.getItem() instanceof SwordOfTheFreeWillItem)) return;
-        if (levelOf(weapon, ETERNAL_SPARK) <= 0) return;
+        CompoundTag data = dead.getPersistentData();
+        if (!data.contains(SPARK_OWNER_TAG)) return;
+        if (!data.getUUID(SPARK_OWNER_TAG).equals(attacker.getUUID())) return;
         if (!(dead.level() instanceof ServerLevel level)) return;
 
         spawnSparkSpread(level, dead.position(), SPARK_SPREAD_RADIUS);
+        seedSparkAround(level, dead, attacker, Math.max(1, data.getInt(SPARK_LEVEL_TAG)));
+    }
+
+    /** 以死者为圆心传染标记：水平 dx²+dz² ≤ 49（直径 14 格），垂直上下各 7 格。 */
+    private static void seedSparkAround(ServerLevel level, LivingEntity center, ServerPlayer owner,
+            int sparkLevel) {
+        double radiusSq = SPARK_SPREAD_RADIUS * SPARK_SPREAD_RADIUS;
+        AABB bounds = center.getBoundingBox().inflate(SPARK_SPREAD_RADIUS);
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, bounds)) {
+            if (!entity.isAlive() || hasEternalSparkMark(entity) || isSparkProtectedTarget(entity, owner)) {
+                continue;
+            }
+            // 先按包围盒粗筛，再按水平圆形精筛，避免把方形角落也算进范围
+            double dx = entity.getX() - center.getX();
+            double dz = entity.getZ() - center.getZ();
+            if (dx * dx + dz * dz > radiusSq) continue;
+            if (Math.abs(entity.getY() - center.getY()) > SPARK_SPREAD_RADIUS) continue;
+
+            // 复制原等级与归属，不立即造成伤害；之后由标记所有者命中触发
+            CompoundTag data = entity.getPersistentData();
+            data.putUUID(SPARK_OWNER_TAG, owner.getUUID());
+            data.putInt(SPARK_LEVEL_TAG, sparkLevel);
+            EternalSparkMarkPayload.sync(entity);
+        }
+    }
+
+    /** 薪火粒子：两枚贴图同时出现，用于替换原灵魂火特效。 */
+    public static void spawnEmberFlame(ServerLevel level, double x, double y, double z,
+            int count, double dx, double dy, double dz, double speed) {
+        level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_0.get(), x, y, z, count, dx, dy, dz, speed);
+        level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_1.get(), x, y, z, count, dx, dy, dz, speed);
     }
 
     /** 旧版星火扩散动画：0.6 / 1.0 两道末地烛光环，外环叠加薪火，中心爆燃。 */

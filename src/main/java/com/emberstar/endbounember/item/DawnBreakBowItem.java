@@ -109,10 +109,21 @@ public final class DawnBreakBowItem extends BowItem {
 
     /** Boss 复用黎明箭及判罚之雷，不创建玩家武器，也不套用玩家附魔和耐久流程。 */
     public static DawnArrowEntity shootFromBoss(ServerLevel level, LivingEntity shooter, Vec3 aimedPosition, double damage) {
+        return shootScripted(level, shooter, aimedPosition, damage, false);
+    }
+
+    /** The source flag is installed before the entity joins the level. */
+    public static DawnArrowEntity shootFromDiscipline(ServerLevel level, LivingEntity shooter, Vec3 aimedPosition, double damage) {
+        return shootScripted(level, shooter, aimedPosition, damage, true);
+    }
+
+    private static DawnArrowEntity shootScripted(ServerLevel level, LivingEntity shooter, Vec3 aimedPosition, double damage,
+            boolean discipline) {
         float velocity = 1.6F;
         DawnArrowEntity arrow = new DawnArrowEntity(level, shooter,
                 new ItemStack(EndboundEmber.DAWN_ARROW.get()), null);
         arrow.setBossShot();
+        if (discipline) arrow.setDisciplineShot();
         arrow.setBaseDamage(damage / velocity);
         Vec3 direction = aimedPosition.subtract(arrow.position());
         double flightTicks = direction.horizontalDistance() / velocity;
