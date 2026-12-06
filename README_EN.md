@@ -15,7 +15,7 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.2.2** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.3.0** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## ⚠️ Special Notice
 
@@ -28,6 +28,89 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 <span style="color:orange">**😴 Why is it like this?** Because I'm too lazy to install a pile of extra mods, so I bundled every mechanic I wanted into this one. 🧩</span>
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
+
+### 1.3.0 Changelog
+
+#### Saintess Anahita and the Church
+
+- A 52×45×52 church now generates in the Overworld at least 1600 blocks from world spawn; Saintess Anahita resides inside, with no spawn egg or ritual required.
+- After obtaining or holding the Dawn Amulet, you receive the coordinates of the church's south entrance; if the church is still generating, the message is delivered once generation completes.
+- Right-click Anahita to begin a duel after a 50-tick preparation. Creative and Spectator players cannot challenge her, and only one challenger is accepted at a time.
+- Anahita has 2750 health, 50 armor, a 40-block follow range, 60% damage reduction and a 150 single-hit damage cap. She restores 100 health every 20 ticks; the amount is halved while the challenger wears the Dawn Amulet or Anahita Firstlight Liddell.
+- Combat: melee within 4 blocks (about every 24 ticks), bow shots within 24 blocks (30-tick charge, 50-tick cooldown, 10 damage per arrow), a 15-tick charged Sword Qi (18 damage, 30-block range, 140-tick cooldown), and a shockwave triggered within 6 blocks (30-tick warning, 10-block radius, 160-tick cooldown). Below 50% health she becomes empowered.
+- Sword Qi only targets the challenger and does not hit other players; the shockwave also hits the challenger's tamed creatures inside its radius.
+- After the first victory, right-click Anahita again to claim the Sword of the Free Will and 300,000 experience, unlocking the "Passing the Torch" advancement.
+
+#### The Fourteen Disciplines
+
+- Each round selects 2 or 3 disciplines at random without duplicates, with a 25% chance to enable all 14 at once. All active disciplines take effect together and end together. An all-14 round lasts 120 ticks; a normal round uses the longest duration among its disciplines.
+- Wearing the Stardust Halo or standing inside the 4-block field of a landed Quartz Cross grants immunity to all disciplines; Anahita's normal attacks still apply.
+- Up to 3 Quartz Crosses exist at once. They fall from the sky, project a protective field, and replenish every 300 ticks. Anahita warns for 30 ticks before destroying one (100-tick cooldown).
+- Rotations normally change when the full round ends. Only II, III, VIII and XIII can participate in an early rotation, and every active discipline must meet its condition.
+- The fourteen disciplines:
+  - I The Silent Prelude: current enemy movement speed -20%.
+  - II Rhyme Out of Balance: current enemy attack speed -35%.
+  - III The Belated Echo: incoming projectile damage -30%.
+  - IV The Unclaimed Verse: after a 30-tick charge, fires 3 dawn arrows every 8 ticks (damage input 10).
+  - V Peace Be with You: eligible enemies cannot harm the discipline holder; when Anahita uses it, players cannot effectively attack her.
+  - VI Line Break: using a non-blocking item continuously for about 10 ticks is forcibly interrupted.
+  - VII The Weighty Pause: current enemy movement speed -25% (stacks with I) and jump strength -100%.
+  - VIII Refrain: after 3 consecutive hits of the same damage type from one enemy, further damage of that type is reduced by 35%.
+  - IX The Blank Page: an enemy strafing to the same side for 20 ticks leaves a mark; after 30 ticks Anahita teleports 2–5 blocks beside it (once per round).
+  - X A Gift in Rhyme: counters a normal melee hit after a 30-tick warning, dealing 12 base damage within 4 blocks; 60-tick cooldown.
+  - XI Reading in Reverse: the portion of a single hit above 35 damage is halved before other defenses apply.
+  - XII Silent Punctuation: lightning marks appear under enemies within 12 blocks; after 30 ticks they deal 12 base damage in a 2-block radius (±2 vertically), at most twice per round.
+  - XIII The Unfulfilled Wish: a 60-point pool each round absorbs 25% of each resolved hit.
+  - XIV The Finale Never Falls: own movement speed +20%, increased to +35% at or below 25% health.
+
+#### Anahita Amulet: Discipline Wheel
+
+- The amulet gains the fourteen-discipline wheel: press U by default (rebindable), or sneak and right-click while holding the amulet.
+- Players use a fixed selection. NPCs (girls and maids) have a 10% chance per equipment session to enable all 14 disciplines, otherwise 1–3 random disciplines.
+- Disciplines persist across rounds; at the end of a full round the pool, counters and adaptations reset together. Changing the selection or briefly unequipping does not refresh the current round's ledger.
+- Other players, Anahita, allies and tamed animals are unaffected; disciplines pause while a player challenges Anahita.
+
+#### Life Halo
+
+- Adds the head accessory "Life Halo", also equippable in the halo Curios slot; girls and Touhou Little Maid maids can wear it too.
+- Obtained through a display-pedestal ritual: a Life Star at the center, any flowers at the corners, enchanted golden apples at the edge midpoints, and the Life Star's 7×7 natural-block base rules. The item appears at tick 520 of the 600-tick ritual.
+- Passives:
+  - Breath of Life: +180 maximum health (200 for a standard player), restoring 1 health every 8 ticks. Maximum health and base regeneration do not stack with the Life Star.
+  - Living Truce: creatures no longer target the wearer unprovoked, but still retaliate when attacked.
+  - Unending Vitality: hunger and saturation are not consumed.
+  - Wings of Freedom: creative-style flight, with no underwater or airborne mining penalties and no slowdowns.
+  - Life's Sanctuary: immune to harmful status effects and Judgement Thunder; Ragnarok cannot seal equipment, and Myriad Lord cannot steal this halo.
+- Active skills (default keypad 4 / 5, independently rebindable):
+  - Morning Dew Revival: heals creatures within 16 blocks for 10 seconds, storing excess healing as dew. At 250+ dew, recast to deal damage, up to 500. Cooldown: 60 seconds.
+  - Forbidden Nectar of Life: records your tamed creatures' deaths while worn, keeping the latest 100 echoes. Select an echo, channel for 5 seconds and spend 80 health to revive it. Cooldown: 120 seconds; dropped items are not restored.
+- Adds the Life Halo HUD and echo list: dew storage, cooldowns, channel progress and paginated echo selection.
+
+#### Enchanting Refresh and Preview
+
+- The three enchanting rows gain "↻ refresh" and "> direction" buttons.
+- Refresh rerolls that row's candidates: up to 3 times per row in the same enchanting cycle (reset after a successful enchant). Each refresh costs an extra 1 experience level and 1 lapis lazuli, adjustable or disableable in the server config.
+- The direction button switches candidate direction for free; Creative mode has unlimited refreshes.
+- The feature is shown only while "better enchanting table mechanics" (`betterLuckEnchantment`) is enabled.
+
+#### Eternal Spark Rework
+
+- Eternal Spark enchanted books can now be applied through an anvil to swords, axes, tridents and maces, no longer limited to the Sword of the Free Will.
+- The first hit only puts an overhead mark on the target and deals no extra damage. After that, any weapon used by the mark's owner (including unenchanted weapons) triggers the original effect: 2% / 5% / 10% of maximum health as void damage based on the mark's level.
+- When the mark's owner kills a marked target, the ember ring spreads the mark within a 7-block horizontal radius (a 14-block-diameter circle, ±7 blocks vertically). The attacker, tamed creatures, and wild or tamed Touhou Little Maid maids are excluded.
+- Adds an overhead mark icon; it is re-sent when the entity re-enters view, on login or on respawn.
+
+#### Other Mechanics and Fixes
+
+- Adds the "Classic Bar" HUD (`classicBarEnabled`, on by default): replaces health, absorption, armor, hunger, air and mount health with bars. `classicBarShowValues` shows numeric values, and `classicBarYOffset` moves the bars up by 0–200 GUI pixels.
+- Adds an elytra steering bank effect (`elytraRollEnabled`, on by default), tilting the camera and player model together.
+- Offhand attacks now use the actual offhand weapon for the damage source, so enchantments and damage types no longer incorrectly follow the main hand. Dual wielding remains controlled by `dualWieldEnabled`, triggered by V by default or by right-clicking while both hands hold the same weapon.
+- Adds Carry On compatibility: an empty-handed carry request takes priority over opening a girl's backpack.
+- Iris compatibility: black-hole rendering is skipped during the shadow pass to reduce artifacts under shaders.
+- Girl improvements: they can open doors; ranged weapon checks are unified at 16 blocks (18 for tridents), and they can use the Dawn Break bow with dawn arrows, automatically receiving its default enchantments and repairs while holding it; babies spawned from spawn eggs receive one of 19 random skins; fleeing now requires being hit within the last 100 ticks, within 10 blocks and in line of sight.
+- Experience Gift now applies correctly when a girl kills with the Dawn Break bow, without requiring the nearest-player hit check.
+- Boss music expansion: adds an Anahita-exclusive track. Both boss fights support importing custom OGG files under `config/endbound_ember/boss_music` and `anahita_boss_music` and selecting a track. Starting boss music pauses the player's own playlist track and resumes it from the same position after combat; a track paused manually by the player is not resumed automatically.
+- Removes flour, wet fried flour, dry fried flour and all related recipes.
+- Removes the Mother Wither Skull and Wither Empowerment implementations.
 
 ### 1.2.2 Release Changelog
 
@@ -126,7 +209,10 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 - **Chain mining**: Vein, Tunnel, Stair Up/Down and Farming modes; toggle with the grave/tilde key, cycle with Shift+scroll, up to 64 extra blocks.
 - **Starlight Star**: grants Night Vision and 20% movement speed at maximum local brightness ≤14; both remain for 8 minutes after conditions end, and mob-kill XP is doubled.
-- **Enchanting table improvements**: improved enchantment candidates with previews, plus a configurable maximum number of enchantments per item.
+- **Anahita boss**: an auto-generated church; right-click the Saintess to duel; 2–3 or all 14 disciplines per round, Quartz Cross shelter, and a Sword of the Free Will plus 300,000 XP on victory.
+- **Life Halo**: active in the head or halo slot; +180 maximum health, unending vitality, creative flight, living truce and life's sanctuary; Morning Dew healing/burst and Nectar revival.
+- **Enchanting table improvements**: improved enchantment candidates with previews; each row can refresh candidates for experience and lapis and switch direction for free; configurable maximum enchantments and refresh count.
+- **Classic Bar**: bar-style health, absorption, armor, hunger, air and mount health, with optional values and adjustable height.
 - **Enchantment compatibility**: adjusted compatibility between selected weapons and enchantments.
 - **Villager trading**: permanent discounts, rare Fool villagers, automatic and faster restocking, and profession reset changes.
 - **Anvil improvements**: free renaming, no too-expensive limit, and reduced anvil damage.
