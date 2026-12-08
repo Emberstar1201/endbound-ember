@@ -1,0 +1,49 @@
+{
+  "name": "Saintess Anahita",
+  "category": "endbound_ember:creatures",
+  "icon": "endbound_ember:textures/lmprint/anahita.png",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:entity",
+      "entity": "endbound_ember:anahita",
+      "title": "Saintess Anahita",
+      "text": "§lBase Attributes§r$(br)Health: 2750$(br)Armor: 50; toughness: 4$(br)Attack damage: 20$(br)Movement speed: 0.30$(br)Knockback resistance: 0.6"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Innate Passives",
+      "text": "Takes 60% less damage, with a cap of 150 per hit. Recovers 100 health per second.$(br2)If the challenger equips a Dawn Amulet or Anahita's Amulet, recovery falls to 50 per second and their attacks bypass the cap.$(br2)Effective hits with Dawn delay recovery by up to 10 seconds. Reaching half health locks her empowered state, even after recovery."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sonnet and Disciplines",
+      "text": "Before combat, the player may select up to four positive effects from the Sonnet to aid them.$(br2)The Fourteen Disciplines are Anahita's rotating combat passives; several may be active together. They are not the Sonnet's benefits.$(br2)The next three pages list all fourteen disciplines. Each effect applies while its discipline is active."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Disciplines I–V",
+      "text": "I The Silent Prelude: challenger movement speed -20%.$(br2)II Rhyme Out of Balance: challenger attack speed -35%.$(br2)III The Belated Echo: Anahita takes 30% less projectile damage.$(br2)IV The Unclaimed Verse: charges and fires dawn arrows.$(br2)V Peace Be with You: immune to the challenger's attack damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Disciplines VI–X",
+      "text": "VI Line Break: interrupts item use, except blocking.$(br2)VII The Weighty Pause: challenger movement -25% more; prevents jumping.$(br2)VIII Refrain: adapts to repeated damage types, reducing further matching damage by 35%.$(br2)IX The Blank Page: marks sustained strafing, then teleports sideways after a warning.$(br2)X A Gift in Rhyme: warns and counters normal melee hits."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Disciplines XI–XIV",
+      "text": "XI Reading in Reverse: halves the portion of a hit above 35 damage.$(br2)XII Silent Punctuation: marks the challenger, then strikes with lightning.$(br2)XIII The Unfulfilled Wish: absorbs 25% of each resolved hit from a pool of 60 per round.$(br2)XIV The Finale Never Falls: Anahita's movement speed +20%, or +35% at 25% health or below."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Combat Skills",
+      "text": "§lCross Dash§r: repeated straight dashes along cross-shaped warnings.$(br2)§lEcho Pursuit§r: detonates circular warnings at recorded positions in sequence.$(br2)§lPrayer Circle§r: attacks a large circle; the bright small circle is safe.$(br2)§lShrinking Cage§r: a circular cage closes inward, leaving an opening to the east."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sword Qi and Shockwave",
+      "text": "§lSword Qi§r: charges before releasing sword qi; watch the warning and reposition.$(br2)§lKnockback Shockwave§r: close-range pressure may trigger an expanding ring. It knocks targets back but deals no damage."
+    }
+  ]
+}

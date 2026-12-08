@@ -25,6 +25,7 @@ import com.emberstar.endbounember.mixin.RangedAttributeAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -53,6 +54,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -108,6 +111,8 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     private static final int RECOVERY_INTERVAL = 20;
     private static final float RECOVERY_AMOUNT = 100.0F;
+    private static final int NPC_HEROBRINE_RECOVERY_DELAY = 80;
+    private static final float NPC_HEROBRINE_DAMAGE_MULTIPLIER = 10.0F;
     private static final String RECOVERY_TAG = "AnahitaRecoveryTicks";
     private static final String EMPOWERED_TAG = "AnahitaEmpowered";
     private static final int SHOCKWAVE_WARNING_TICKS = 30;
@@ -117,6 +122,10 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final double SHOCKWAVE_RADIUS = 10.0D;
     private static final double SHOCKWAVE_HORIZONTAL_IMPULSE = 1.4D;
     private static final double SHOCKWAVE_VERTICAL_IMPULSE = 0.45D;
+    private static final int SKILL_CROSS = 1, SKILL_ECHO = 2, SKILL_PRAYER = 3, SKILL_CAGE = 4;
+    private static final int SKILL_WARNING = 1, SKILL_EXECUTE = 2, SKILL_RECOVER = 3;
+    private static final int[] SKILL_COOLDOWNS = {0, 240, 220, 260, 280};
+    private static final double SKILL_HEIGHT = 2.0D;
 
     private static final String STATE_TAG = "AnahitaState";
     private static final String CHALLENGER_TAG = "AnahitaChallenger";
@@ -146,6 +155,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final int ITEM_USE_INTERRUPT_TICKS = 10;
     private static final double COUNTER_RADIUS = 4.0D;
     private static final ResourceLocation FINAL_SPEED_ID = EndboundEmber.id("anahita_final_speed");
+    private static final ResourceLocation SONNET_MAX_HEALTH_ID = EndboundEmber.id("anahita_sonnet_max_health");
     private static final String PASSIVE_KEY = "entity.endbound_ember.anahita.passive.";
 
     private static final EntityDataAccessor<Boolean> DATA_RANGED_STANCE = SynchedEntityData
@@ -170,7 +180,90 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final String CONTROL_MODIFIER_PREFIX = "anahita_control/";
 
     @Nullable
-    private ServerPlayer controlledPlayer;
+    private LivingEntity controlledPlayer;
+
+    private static final int NPC_TRUCE_TICKS = 200;
+    private static final String NPC_TRUCE_TAG = "AnahitaNpcTruceTicks";
+    private static final EntityDataAccessor<Boolean> DATA_NPC_COMBAT = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
+    @Nullable private LivingEntity npcTarget;
+    @Nullable private UUID npcRetaliationTarget;
+    private int npcTruceTicks;
+
+    public boolean isNpcCombat() {
+        return this.entityData.get(DATA_NPC_COMBAT);
+    }
+
+    /** 仅本体 HIM 与空闲 NPC 阿娜希塔互为对手时启用互殴补偿。 */
+    public boolean isFightingNpcHerobrine(Herobrine boss) {
+        return this.isAlive() && boss.isAlive() && !boss.isPhantom()
+                && this.state == STATE_IDLE && this.npcTruceTicks == 0
+                && this.isNpcCombat() && this.npcTarget == boss && this.getTarget() == boss
+                && this.level() == boss.level();
+    }
+
+    /** NPC 模式绝不借用挑战身份；有主实体一律保守保护，包括离线主人的宠物。 */
+    private boolean isNpcTargetAllowed(LivingEntity target) {
+        if (target == this || target instanceof Player || target instanceof Anahita
+                || target instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null
+                || target instanceof AbstractHorse horse && horse.isTamed()
+                || target instanceof ZombieGirl girl && girl.getOwnerUUID() != null
+                || target instanceof DrownedGirl girl && girl.getOwnerUUID() != null) return false;
+        if (!target.isAlive() || target.isRemoved() || target.level() != this.level()
+                || target.isSpectator() || this.distanceToSqr(target) > FOLLOW_RANGE * FOLLOW_RANGE) return false;
+        boolean vanilla = "minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .getKey(target.getType()).getNamespace());
+        if (target instanceof Herobrine) return true;
+        if (!vanilla) return false;
+        if (target.getUUID().equals(this.npcRetaliationTarget)) return true;
+        return !(target instanceof net.minecraft.world.entity.NeutralMob)
+                && !(target instanceof net.minecraft.world.entity.monster.piglin.Piglin)
+                && (target instanceof Enemy
+                        || target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon);
+    }
+
+    private boolean isCombatTarget(LivingEntity target) {
+        return this.isActiveChallenger(target) || this.state == STATE_IDLE && this.npcTruceTicks == 0
+                && this.isNpcCombat() && target == this.npcTarget && this.isNpcTargetAllowed(target)
+                && super.canAttack(target);
+    }
+
+    private void clearNpcCombat() {
+        this.clearPassive();
+        this.stopCombat();
+        this.npcTarget = null;
+        this.npcRetaliationTarget = null;
+        this.entityData.set(DATA_NPC_COMBAT, false);
+        this.setTarget(null);
+    }
+
+    private void tickNpcCombat() {
+        if (this.npcTruceTicks > 0) {
+            if (--this.npcTruceTicks == 0) this.setHealth(this.getMaxHealth());
+            return;
+        }
+        if (this.npcTarget != null && !this.isNpcTargetAllowed(this.npcTarget)) this.clearNpcCombat();
+        if (this.npcTarget == null && this.tickCount % 10 == 0) {
+            LivingEntity target = this.level().getEntitiesOfClass(LivingEntity.class,
+                    this.getBoundingBox().inflate(FOLLOW_RANGE), this::isNpcTargetAllowed).stream()
+                    .filter(candidate -> super.canAttack(candidate) && this.getSensing().hasLineOfSight(candidate))
+                    .min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+            if (target != null) {
+                this.npcTarget = target;
+                this.entityData.set(DATA_NPC_COMBAT, true);
+                this.setTarget(target);
+                this.advancePassive(target);
+            }
+        }
+        if (this.npcTarget == null) {
+            this.setTarget(null);
+            return;
+        }
+        this.setTarget(this.npcTarget);
+        this.tickPassive(this.npcTarget);
+        this.tickSkills(this.npcTarget);
+        this.tickShockwave(this.npcTarget);
+    }
 
     private final List<Entity> launchedAttacks = new ArrayList<>();
     private final List<Entity> disciplineArrows = new ArrayList<>();
@@ -179,6 +272,12 @@ public class Anahita extends PathfinderMob implements Enemy {
     private Vec3 shockwaveOrigin;
     private int shockwaveTicks;
     private int shockwaveCooldown;
+    private int skill, skillPhase, skillTicks, skillStep, skillInterval = 60, nextSkill = SKILL_CROSS;
+    private final int[] skillCooldowns = new int[5];
+    private final List<Vec3> positionHistory = new ArrayList<>();
+    private final List<Vec3> echoPositions = new ArrayList<>();
+    @Nullable private Vec3 skillOrigin, skillDirection;
+    private boolean skillHit;
     @Nullable
     private DamageSource playerShockwaveSource;
     private int recoveryTicks;
@@ -247,6 +346,8 @@ public class Anahita extends PathfinderMob implements Enemy {
             Component.translatable("entity.endbound_ember.anahita"),
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
     private int state = STATE_IDLE;
+    private final AnahitaSonnetState sonnet = new AnahitaSonnetState();
+    private boolean sonnetSparkHit;
     @Nullable
     private UUID challengerId;
     private int meleeCooldown;
@@ -289,6 +390,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         builder.define(DATA_CHARGING, false);
         builder.define(DATA_SWORD_QI_CHARGING, false);
         builder.define(DATA_IN_BATTLE, false);
+        builder.define(DATA_NPC_COMBAT, false);
         builder.define(DATA_EMPOWERED, false);
         builder.define(DATA_ACTIVE_DISCIPLINES, 0);
         builder.define(DATA_ATTACK_LOCK, false);
@@ -298,6 +400,10 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     public boolean isInBattle() {
         return this.entityData.get(DATA_IN_BATTLE);
+    }
+
+    public AnahitaSonnetState sonnet() {
+        return this.sonnet;
     }
 
     public int getActiveDisciplineMask() {
@@ -350,6 +456,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         tag.putInt(STATE_TAG, this.state);
         tag.putBoolean(EMPOWERED_TAG, this.isEmpowered());
         tag.putInt(RECOVERY_TAG, this.recoveryTicks);
+        tag.putInt(NPC_TRUCE_TAG, this.npcTruceTicks);
         if (this.challengerId != null) tag.putUUID(CHALLENGER_TAG, this.challengerId);
     }
 
@@ -363,7 +470,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         int savedState = tag.getInt(STATE_TAG);
         if (savedState == LEGACY_STATE_REWARD && tag.hasUUID(CHALLENGER_TAG)
                 && this.level() instanceof ServerLevel level) {
-            ChallengeData.get(level).recordVictory(tag.getUUID(CHALLENGER_TAG));
+            ChallengeData.get(level).importLegacyVictory(tag.getUUID(CHALLENGER_TAG));
         }
         // 旧已领奖状态没有玩家 UUID，不能恢复个人进度。
         if ((savedState == STATE_FIGHTING || savedState == STATE_PREPARING
@@ -378,6 +485,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             this.setTarget(null);
             this.stopCombat();
         }
+        this.npcTruceTicks = Mth.clamp(tag.getInt(NPC_TRUCE_TAG), 0, NPC_TRUCE_TICKS);
         this.bossEvent.setName(this.getDisplayName());
     }
 
@@ -390,13 +498,8 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
         ChallengeData data = ChallengeData.get(level);
         UUID playerId = serverPlayer.getUUID();
-        ChallengeData.Status status = data.players.get(playerId);
-        if (status == ChallengeData.Status.PENDING) {
+        if (data.hasPendingReward(playerId)) {
             this.claimReward(level, serverPlayer, data);
-            return InteractionResult.CONSUME;
-        }
-        if (status == ChallengeData.Status.CLAIMED) {
-            serverPlayer.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.thanks"));
             return InteractionResult.CONSUME;
         }
         if (this.state == STATE_PREPARING && playerId.equals(this.challengerId)) {
@@ -404,21 +507,38 @@ public class Anahita extends PathfinderMob implements Enemy {
             return InteractionResult.CONSUME;
         }
         if (serverPlayer.isCreative() || serverPlayer.isSpectator()) return InteractionResult.PASS;
-        if (this.state == STATE_IDLE) {
-            if (data.players.containsKey(playerId)) return InteractionResult.CONSUME;
-            this.setHealth(this.getMaxHealth());
-            this.challengerId = playerId;
-            this.entityData.set(DATA_CHALLENGER, Optional.of(this.challengerId));
-            this.preparingTicks = PREPARATION_TICKS;
-            this.swordQiCooldown = 0;
-            this.clearPassive();
-            this.abandonedTicks = 0;
-            this.setState(STATE_PREPARING);
-            this.bossEvent.addPlayer(serverPlayer);
-            serverPlayer.sendSystemMessage(getPreparingDialogue());
+        if (this.state == STATE_IDLE && this.npcTruceTicks == 0) {
+            // 开战前先让挑战者从十四行诗中选择最多 4 条正面效果。
+            com.emberstar.endbounember.network.AnahitaSonnetPayload.open(serverPlayer, this);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    /** 由十四行诗选择界面确认后进入准备阶段。 */
+    public void startChallengeFromSonnet(ServerPlayer player, int mask) {
+        if (this.level().isClientSide || !this.isAlive() || this.state != STATE_IDLE || this.npcTruceTicks > 0) return;
+        if (!(this.level() instanceof ServerLevel level)) return;
+        if (player.isCreative() || player.isSpectator() || !player.isAlive()) return;
+        if (player.level() != this.level() || this.distanceToSqr(player) > 64.0D) return;
+        ChallengeData data = ChallengeData.get(level);
+        if (data.hasPendingReward(player.getUUID()) || data.claiming.contains(player.getUUID())) return;
+        this.clearNpcCombat();
+        this.npcRetaliationTarget = null;
+        this.npcTruceTicks = 0;
+        this.setLastHurtByMob(null);
+        this.clearSonnetMaxHealth();
+        this.setHealth(this.getMaxHealth());
+        this.challengerId = player.getUUID();
+        this.entityData.set(DATA_CHALLENGER, Optional.of(this.challengerId));
+        this.preparingTicks = PREPARATION_TICKS;
+        this.swordQiCooldown = 0;
+        this.clearPassive();
+        this.abandonedTicks = 0;
+        this.sonnet.setMask(mask);
+        this.setState(STATE_PREPARING);
+        this.bossEvent.addPlayer(player);
+        player.sendSystemMessage(getPreparingDialogue());
     }
 
     private void claimReward(ServerLevel level, ServerPlayer player, ChallengeData data) {
@@ -426,26 +546,65 @@ public class Anahita extends PathfinderMob implements Enemy {
         // 物品生成与经验发放会触发事件，防止回调在本次领奖完成前重入。
         if (!data.claiming.add(playerId)) return;
         try {
-            ItemStack sword = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
-            boolean addedToInventory = player.getInventory().add(sword);
+            if (!data.hasPendingReward(playerId)) return;
+            int victories = data.players.get(playerId).victories();
+            ItemStack reward;
+            if (victories == 1) {
+                reward = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
+            } else if (victories == 2) {
+                reward = new ItemStack(EndboundEmber.DAWN_STAR.get());
+            } else {
+                reward = switch (player.getRandom().nextInt(4)) {
+                    case 0 -> EndboundEmber.createEnchantedBook(player.registryAccess(),
+                            com.emberstar.endbounember.enchantment.FreeWillEnchantments.HOPE_BLOOM, 1);
+                    case 1 -> EndboundEmber.createEnchantedBook(player.registryAccess(),
+                            com.emberstar.endbounember.enchantment.FreeWillEnchantments.DAWN_BLOOM, 1);
+                    case 2 -> EndboundEmber.createEnchantedBook(player.registryAccess(),
+                            com.emberstar.endbounember.enchantment.FreeWillEnchantments.ETERNAL_SPARK,
+                            player.getRandom().nextInt(3) + 1);
+                    default -> DawnEnchantment.createEnchantedBook(player, 1);
+                };
+            }
+            boolean addedToInventory = player.getInventory().add(reward);
             if (!addedToInventory) {
                 ItemEntity item = new ItemEntity(level, player.getX(), player.getY() + 0.5D,
-                        player.getZ(), sword);
+                        player.getZ(), reward);
                 item.setTarget(playerId);
                 item.setPickUpDelay(10);
                 item.setInvulnerable(true);
                 item.setGlowingTag(true);
                 item.setRemainingFireTicks(0);
                 if (!level.addFreshEntity(item)) return;
-            } else {
+            } else if (victories == 1) {
                 com.emberstar.endbounember.item.SwordOfTheFreeWillItem.Events.awardFreeWillAdvancement(player);
             }
-            player.giveExperiencePoints(300000);
+            if (victories == 2) this.upgradeDawnAmulets(player);
+            player.giveExperiencePoints(victories == 2 ? 600000 : 300000);
             data.markClaimed(playerId);
-            player.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.reward"));
+            String messageKey = victories == 1 ? "dialogue.endbound_ember.anahita.reward"
+                    : victories == 2 ? "entity.endbound_ember.anahita.reward_second"
+                            : "entity.endbound_ember.anahita.reward_repeat";
+            player.sendSystemMessage(Component.translatable(messageKey));
         } finally {
             data.claiming.remove(playerId);
         }
+    }
+
+    /** 只替换玩家直接持有的护符，不进入潜影盒等物品容器。 */
+    private void upgradeDawnAmulets(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.is(EndboundEmber.DAWN_AMULET.get())) {
+                inventory.setItem(slot, new ItemStack(EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get(), stack.getCount()));
+            }
+        }
+        inventory.setChanged();
+        if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+            com.emberstar.endbounember.compat.CuriosCompat.replaceMatching(player,
+                    EndboundEmber.DAWN_AMULET.get(), EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
+        }
+        player.containerMenu.broadcastChanges();
     }
 
 
@@ -467,6 +626,12 @@ public class Anahita extends PathfinderMob implements Enemy {
                 && target instanceof Player player && this.isEligibleChallenger(player);
     }
 
+    public boolean isChallengerCompanion(ZombieGirl girl) {
+        return this.isInBattle() && this.abandonedTicks == 0 && this.challengerId != null
+                && this.challengerId.equals(girl.getOwnerUUID()) && girl.isAlive()
+                && girl.level() == this.level();
+    }
+
     private boolean isEligibleChallenger(Player player) {
         return !this.isRemoved() && player.isAlive() && !player.isRemoved()
                 && player.level() == this.level() && !player.isCreative() && !player.isSpectator()
@@ -476,7 +641,12 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return this.isActiveChallenger(target) && super.canAttack(target);
+        return this.isCombatTarget(target) && super.canAttack(target);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        return target instanceof LivingEntity living && this.canAttack(living) && super.doHurtTarget(target);
     }
 
     private boolean hasCombatTarget() {
@@ -514,6 +684,11 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void resetChallenge() {
+        ServerPlayer challenger = this.getChallenger();
+        this.sonnet.reset(challenger);
+        this.clearSonnetMaxHealth();
+        AnahitaSonnet.unbind(this);
+        com.emberstar.endbounember.enchantment.FreeWillEnchantments.clearSonnetMark(this);
         this.abandonedTicks = 0;
         this.clearPassive();
         this.challengerId = null;
@@ -547,6 +722,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             }
             // 在目标 AI 前同步戒律，避免失效或切换的同一 tick 放出旧招式。
             if (this.state == STATE_PREPARING || this.state == STATE_FIGHTING) this.tickChallenge();
+            else if (this.state == STATE_IDLE) this.tickNpcCombat();
         }
         super.tick();
     }
@@ -564,6 +740,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private boolean disciplinesAffectChallenger() {
+        if (this.npcTarget != null && this.isCombatTarget(this.npcTarget)) return true;
         ServerPlayer challenger = this.getChallenger();
         return challenger != null && this.isActiveChallenger(challenger) && !isDisciplineImmune(challenger);
     }
@@ -571,7 +748,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     private void tickChallenge() {
         ServerPlayer challenger = this.getChallenger();
         if (challenger != null && (!challenger.isAlive()
-                || ChallengeData.get(challenger.serverLevel()).players.containsKey(challenger.getUUID()))) {
+                || ChallengeData.get(challenger.serverLevel()).hasPendingReward(challenger.getUUID()))) {
             this.resetChallenge();
             return;
         }
@@ -581,6 +758,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                 this.entityData.set(DATA_IN_BATTLE, false);
                 this.clearQuartzCrosses();
                 this.clearShockwave();
+                this.clearSkills();
                 this.discardLaunchedAttacks();
                 this.setTarget(null);
                 this.stopCombat();
@@ -590,6 +768,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
         boolean resumed = this.abandonedTicks > 0;
         this.abandonedTicks = 0;
+        AnahitaSonnet.bind(this, challenger);
         if (resumed && this.state == STATE_FIGHTING) this.entityData.set(DATA_IN_BATTLE, true);
         this.tickQuartzCrosses(challenger);
         this.bossEvent.addPlayer(challenger);
@@ -600,24 +779,314 @@ public class Anahita extends PathfinderMob implements Enemy {
             this.advancePassive(challenger);
             this.setLastHurtByPlayer(challenger);
             challenger.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.challenge"));
+            if (StardustWitchHaloEvents.wearingStardustHalo(challenger)) {
+                challenger.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.stardust_halo"));
+            }
+            for (int slot = 0; slot < challenger.getInventory().getContainerSize(); slot++) {
+                if (challenger.getInventory().getItem(slot).is(EndboundEmber.DAWN_BREAK.get())) {
+                    challenger.sendSystemMessage(Component.translatable("dialogue.endbound_ember.anahita.dawn_break"));
+                    break;
+                }
+            }
         } else {
             if (resumed) this.showPassive(challenger);
             this.tickPassive(challenger);
         }
+        if (this.state == STATE_FIGHTING) this.sonnet.tick(challenger, this.passiveMark != null);
         if (this.getTarget() != challenger && this.canAttack(challenger)) this.setTarget(challenger);
+        this.tickSkills(challenger);
         this.tickShockwave(challenger);
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
-    private void tickShockwave(ServerPlayer challenger) {
-        if (!this.isActiveChallenger(challenger)) {
+    /** 四招只在有效单挑期间推进；粒子和判伤共用锁定的几何位置。 */
+    private void tickSkills(LivingEntity player) {
+        if (!this.isCombatTarget(player)) {
+            this.clearSkills();
+            return;
+        }
+        if (this.tickCount % 4 == 0) {
+            this.positionHistory.add(player.position());
+            if (this.positionHistory.size() > 30) this.positionHistory.remove(0);
+        }
+        for (int i = 1; i <= 4; i++) if (this.skillCooldowns[i] > 0) this.skillCooldowns[i]--;
+        if (this.skillInterval > 0) this.skillInterval--;
+        if (this.skill == 0) {
+            if (this.skillInterval > 0 || this.shockwaveOrigin != null || this.isCharging()
+                    || this.swordQiDirection != null || !this.getSensing().hasLineOfSight(player)
+                    || this.distanceToSqr(player) > 20.0D * 20.0D) return;
+            for (int attempt = 0; attempt < 4; attempt++) {
+                int candidate = this.nextSkill;
+                this.nextSkill = candidate % 4 + 1;
+                if (this.skillCooldowns[candidate] == 0 && this.startSkill(candidate, player)) break;
+            }
+            return;
+        }
+        this.getNavigation().stop();
+        this.skillTicks++;
+        switch (this.skill) {
+            case SKILL_CROSS -> this.tickCross(player);
+            case SKILL_ECHO -> this.tickEcho(player);
+            case SKILL_PRAYER -> this.tickPrayer(player);
+            case SKILL_CAGE -> this.tickCage(player);
+            default -> this.finishSkill();
+        }
+    }
+
+    private boolean startSkill(int candidate, LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
+        Vec3 origin = player.position();
+        if (candidate == SKILL_CROSS) {
+            if (!this.prepareCross(player)) return false;
+        } else if (candidate == SKILL_ECHO) {
+            if (this.positionHistory.size() < 24) return false;
+            this.echoPositions.clear();
+            for (int index : new int[]{0, 10, 20}) {
+                Vec3 point = this.positionHistory.get(index);
+                if (!this.safeFloor(level, point)) return false;
+                this.echoPositions.add(point);
+            }
+            this.skillOrigin = this.echoPositions.get(0);
+        } else if (candidate == SKILL_PRAYER) {
+            // 空心安全阵在玩家起点旁；必须能沿平坦地面走到，才允许开招。
+            Vec3 safe = origin.add(2.5D, 0.0D, 0.0D);
+            if (!this.safePath(level, origin, safe) || !this.safeFloor(level, safe)) return false;
+            this.skillOrigin = origin;
+            this.skillDirection = safe;
+        } else {
+            Vec3 gap = origin.add(5.8D, 0.0D, 0.0D);
+            if (!this.safePath(level, origin, gap)) return false;
+            this.skillOrigin = origin;
+        }
+        this.skill = candidate;
+        this.skillPhase = SKILL_WARNING;
+        this.skillTicks = 0;
+        this.skillStep = 0;
+        this.skillHit = false;
+        this.skillCooldowns[candidate] = SKILL_COOLDOWNS[candidate];
+        this.skillInterval = 80;
+        this.cancelCharge();
+        level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                this.getSoundSource(), 1.0F, 1.2F);
+        return true;
+    }
+
+    private boolean safeFloor(ServerLevel level, Vec3 point) {
+        BlockPos feet = BlockPos.containing(point);
+        return level.hasChunkAt(feet) && level.hasChunkAt(feet.below())
+                && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)
+                && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+    }
+
+    private boolean safePath(ServerLevel level, Vec3 from, Vec3 to) {
+        if (Math.abs(from.y - to.y) > 0.5D) return false;
+        int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 2.0D));
+        for (int i = 0; i <= steps; i++) {
+            Vec3 point = from.lerp(to, (double) i / steps);
+            if (!this.safeFloor(level, point)) return false;
+        }
+        return true;
+    }
+
+    private boolean prepareCross(LivingEntity player) {
+        Vec3 from = this.position();
+        Vec3 toward = player.position().subtract(from).multiply(1.0D, 0.0D, 1.0D);
+        if (toward.lengthSqr() < 1.0D) return false;
+        Vec3 direction = toward.normalize();
+        Vec3 end = from.add(direction.scale(Math.min(7.0D, toward.length())));
+        if (!this.safePath(((ServerLevel) player.level()), from, end)) return false;
+        // 只沿已经预警的直线移动，不穿过碰撞箱或未加载区块。
+        int steps = Math.max(1, (int) Math.ceil(from.distanceTo(end) * 2));
+        for (int i = 0; i <= steps; i++) {
+            Vec3 at = from.lerp(end, (double) i / steps);
+            if (((ServerLevel) player.level()).getBlockCollisions(this, this.getBoundingBox().move(at.subtract(from)))
+                    .iterator().hasNext()) return false;
+        }
+        this.skillOrigin = from;
+        this.skillDirection = end.subtract(from);
+        return true;
+    }
+
+    private void tickCross(LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
+        Vec3 from = this.skillOrigin;
+        Vec3 end = from.add(this.skillDirection);
+        if (this.skillPhase == SKILL_WARNING) {
+            if (this.skillTicks % 4 == 0) {
+                showSkillLine(level, from, end, ParticleTypes.END_ROD);
+                Vec3 middle = from.add(this.skillDirection.scale(0.5D));
+                Vec3 side = new Vec3(-this.skillDirection.z, 0, this.skillDirection.x).normalize().scale(0.9D);
+                showSkillLine(level, middle.subtract(side), middle.add(side), ParticleTypes.END_ROD);
+            }
+            if (this.skillTicks >= 24) {
+                this.skillPhase = SKILL_EXECUTE;
+                this.skillTicks = 0;
+            }
+        } else if (this.skillPhase == SKILL_EXECUTE) {
+            Vec3 at = from.lerp(end, this.skillTicks / 8.0D);
+            if (!this.safeFloor(level, at) || level.getBlockCollisions(this, this.getBoundingBox().move(at.subtract(this.position())))
+                    .iterator().hasNext()) {
+                this.finishSkill();
+                return;
+            }
+            this.setPos(at.x, at.y, at.z);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.5D, at.z, 6, 0.2D, 0.3D, 0.2D, 0);
+            if (!this.skillHit && this.skillHitAt(player, at, 0.9D, 12.0F)) this.skillHit = true;
+            if (this.skillTicks >= 8) {
+                this.skillStep++;
+                this.skillHit = false;
+                if (this.skillStep >= 3 || !this.prepareCross(player)) this.recoverSkill();
+                else {
+                    this.skillPhase = SKILL_WARNING;
+                    this.skillTicks = 0;
+                }
+            }
+        } else if (this.skillTicks >= 16) this.finishSkill();
+    }
+
+    private void tickEcho(LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
+        if (this.skillPhase == SKILL_WARNING) {
+            Vec3 point = this.echoPositions.get(this.skillStep);
+            if (this.skillTicks % 4 == 0) showShockwaveRing(level, point, 2.0D, ParticleTypes.END_ROD);
+            if (this.skillTicks >= 20) {
+                this.skillPhase = SKILL_EXECUTE;
+                this.skillTicks = 0;
+            }
+        } else if (this.skillPhase == SKILL_EXECUTE) {
+            Vec3 point = this.echoPositions.get(this.skillStep);
+            showShockwaveRing(level, point, 2.0D, ParticleTypes.ELECTRIC_SPARK);
+            if (this.skillTicks == 1) this.skillHitAt(player, point, 2.0D, 10.0F);
+            if (this.skillTicks >= 4) {
+                this.skillStep++;
+                if (this.skillStep >= this.echoPositions.size()) this.recoverSkill();
+                else {
+                    this.skillPhase = SKILL_WARNING;
+                    this.skillTicks = 0;
+                }
+            }
+        } else if (this.skillTicks >= 14) this.finishSkill();
+    }
+
+    private void tickPrayer(LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
+        Vec3 origin = this.skillOrigin;
+        if (this.skillPhase == SKILL_WARNING) {
+            if (this.skillTicks % 5 == 0) {
+                showShockwaveRing(level, origin, 5.0D, ParticleTypes.ELECTRIC_SPARK);
+                showShockwaveRing(level, origin.add(-2.5D, 0.0D, 0.0D), 1.2D, ParticleTypes.ELECTRIC_SPARK);
+                showShockwaveRing(level, origin.add(0.0D, 0.0D, 2.5D), 1.2D, ParticleTypes.ELECTRIC_SPARK);
+                showShockwaveRing(level, this.skillDirection, 1.2D, ParticleTypes.END_ROD);
+            }
+            if (this.skillTicks >= 45) {
+                this.skillPhase = SKILL_EXECUTE;
+                this.skillTicks = 0;
+            }
+        } else if (this.skillPhase == SKILL_EXECUTE) {
+            showShockwaveRing(level, origin, 5.0D, ParticleTypes.ELECTRIC_SPARK);
+            showShockwaveRing(level, this.skillDirection, 1.2D, ParticleTypes.END_ROD);
+            if (this.skillTicks == 1 && this.withinSkillCircle(player, origin, 5.0D)
+                    && !this.withinSkillCircle(player, this.skillDirection, 1.2D)) {
+                player.hurt(this.damageSources().mobAttack(this), 16.0F);
+            }
+            this.recoverSkill();
+        } else if (this.skillTicks >= 16) this.finishSkill();
+    }
+
+    private void tickCage(LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
+        if (this.skillPhase == SKILL_WARNING) {
+            if (this.skillTicks % 4 == 0) showCage(level, this.skillOrigin, 5.0D);
+            if (this.skillTicks >= 28) {
+                this.skillPhase = SKILL_EXECUTE;
+                this.skillTicks = 0;
+            }
+        } else if (this.skillPhase == SKILL_EXECUTE) {
+            double radius = 5.0D - 3.5D * this.skillTicks / 24.0D;
+            showCage(level, this.skillOrigin, radius);
+            if (!this.skillHit && this.withinSkillHeight(player, this.skillOrigin)) {
+                double dx = player.getX() - this.skillOrigin.x, dz = player.getZ() - this.skillOrigin.z;
+                double distance = Math.sqrt(dx * dx + dz * dz);
+                // 东侧固定开口；判定使用与粒子柱一致的角度及墙面厚度。
+                if (!(dx > 0 && Math.abs(Math.atan2(dz, dx)) < 0.32D)
+                        && Math.abs(distance - radius) <= 0.55D
+                        && player.hurt(this.damageSources().mobAttack(this), 12.0F)) this.skillHit = true;
+            }
+            if (this.skillTicks >= 24) this.recoverSkill();
+        } else if (this.skillTicks >= 16) this.finishSkill();
+    }
+
+    private static void showCage(ServerLevel level, Vec3 origin, double radius) {
+        for (int i = 0; i < 48; i++) {
+            double angle = 2.0D * Math.PI * i / 48;
+            if (Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) < 0.32D) continue;
+            for (int h = 0; h < 3; h++) level.sendParticles(ParticleTypes.END_ROD,
+                    origin.x + Math.cos(angle) * radius, origin.y + h * 0.85D,
+                    origin.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
+        }
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x + radius, origin.y + 0.2D,
+                origin.z, 5, 0.1D, 0.2D, 0.1D, 0);
+    }
+
+    private static void showSkillLine(ServerLevel level, Vec3 from, Vec3 to,
+            net.minecraft.core.particles.ParticleOptions particle) {
+        int count = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 3));
+        for (int i = 0; i <= count; i++) {
+            Vec3 pos = from.lerp(to, (double) i / count);
+            level.sendParticles(particle, pos.x, pos.y + 0.2D, pos.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    private boolean withinSkillHeight(LivingEntity player, Vec3 origin) {
+        return Math.abs(player.getY() - origin.y) <= SKILL_HEIGHT;
+    }
+
+    private boolean withinSkillCircle(LivingEntity player, Vec3 origin, double radius) {
+        return this.withinSkillHeight(player, origin)
+                && Math.pow(player.getX() - origin.x, 2) + Math.pow(player.getZ() - origin.z, 2) <= radius * radius;
+    }
+
+    private boolean skillHitAt(LivingEntity player, Vec3 at, double radius, float damage) {
+        return this.isCombatTarget(player) && this.withinSkillCircle(player, at, radius)
+                && player.hurt(this.damageSources().mobAttack(this), damage);
+    }
+
+    private void recoverSkill() {
+        this.skillPhase = SKILL_RECOVER;
+        this.skillTicks = 0;
+    }
+
+    private void finishSkill() {
+        if (this.skill != 0) this.skillInterval = 80;
+        this.skill = 0;
+        this.skillPhase = 0;
+        this.skillTicks = 0;
+        this.skillStep = 0;
+        this.skillOrigin = null;
+        this.skillDirection = null;
+        this.skillHit = false;
+        this.echoPositions.clear();
+    }
+
+    private void clearSkills() {
+        this.finishSkill();
+        this.positionHistory.clear();
+        java.util.Arrays.fill(this.skillCooldowns, 0);
+        this.skillInterval = 60;
+        this.nextSkill = SKILL_CROSS;
+    }
+
+    private void tickShockwave(LivingEntity challenger) {
+        if (!this.isCombatTarget(challenger)) {
             this.clearShockwave();
             return;
         }
         if (this.shockwaveCooldown > 0) this.shockwaveCooldown--;
-        ServerLevel level = challenger.serverLevel();
+        ServerLevel level = (ServerLevel) challenger.level();
         if (this.shockwaveOrigin == null) {
-            if (this.shockwaveCooldown > 0 || this.distanceToSqr(challenger) > SHOCKWAVE_TRIGGER_RANGE * SHOCKWAVE_TRIGGER_RANGE
+            if (this.skill != 0 || this.skillInterval > 0 || this.isCharging() || this.swordQiDirection != null
+                    || this.shockwaveCooldown > 0 || this.distanceToSqr(challenger) > SHOCKWAVE_TRIGGER_RANGE * SHOCKWAVE_TRIGGER_RANGE
                     || !this.getSensing().hasLineOfSight(challenger)) return;
             this.shockwaveOrigin = this.position();
             this.shockwaveCooldown = SHOCKWAVE_COOLDOWN;
@@ -637,7 +1106,8 @@ public class Anahita extends PathfinderMob implements Enemy {
         showShockwaveRing(level, origin, radius, ParticleTypes.ELECTRIC_SPARK);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(origin, origin).inflate(radius), entity -> entity.isAlive() && !entity.isSpectator()
-                        && (entity == challenger || isChallengerPet(entity, challenger.getUUID())))) {
+                        && (this.isNpcCombat() ? this.canAttack(entity)
+                                : entity == challenger || isChallengerPet(entity, challenger.getUUID())))) {
             if (target.getBoundingBox().distanceToSqr(origin) > radius * radius
                     || !this.shockwaveHits.add(target.getUUID())) continue;
             Vec3 away = target.position().subtract(origin).multiply(1.0D, 0.0D, 1.0D).normalize();
@@ -796,6 +1266,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     private void clearPassive() {
         this.suspendPassive();
         this.clearShockwave();
+        this.clearSkills();
         this.discardLaunchedAttacks();
         this.nextDisciplineMask = 0;
         this.disciplineMask = 0;
@@ -842,7 +1313,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.controlledPlayer = null;
     }
 
-    private void clearPlayerControls(ServerPlayer player) {
+    private void clearPlayerControls(LivingEntity player) {
         var movement = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (movement != null) {
             movement.removeModifier(this.controlModifierId(1));
@@ -854,8 +1325,8 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (jump != null) jump.removeModifier(this.controlModifierId(7));
     }
 
-    private void updatePlayerControls(ServerPlayer player) {
-        if (!this.isActiveChallenger(player) || isDisciplineImmune(player)) {
+    private void updatePlayerControls(LivingEntity player) {
+        if (!this.isCombatTarget(player) || player instanceof Player human && isDisciplineImmune(human)) {
             this.clearPlayerControls();
             return;
         }
@@ -867,8 +1338,10 @@ public class Anahita extends PathfinderMob implements Enemy {
                     -0.20D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         if (this.hasDiscipline(2)) {
+            // II 合拍的韵脚：把戒律 II 的攻速降低从 35% 压到最多 15%。
             applyControl(player.getAttribute(Attributes.ATTACK_SPEED), this.controlModifierId(2),
-                    -0.35D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                    this.sonnet.has(2) ? -0.15D : -0.35D,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         if (this.hasDiscipline(7)) {
             applyControl(player.getAttribute(Attributes.MOVEMENT_SPEED), this.controlModifierId(7),
@@ -912,7 +1385,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.nextCycleDuration = duration;
     }
 
-    private void advancePassive(ServerPlayer player) {
+    private void advancePassive(LivingEntity player) {
         if (this.nextDisciplineMask == 0) this.selectDisciplineMask();
         this.clearDisciplineEffects();
         this.disciplineMask = this.nextDisciplineMask;
@@ -929,7 +1402,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.showPassive(player);
     }
 
-    private void showPassive(ServerPlayer player) {
+    private void showPassive(LivingEntity player) {
         this.entityData.set(DATA_ACTIVE_DISCIPLINES, this.disciplineMask);
         this.entityData.set(DATA_ATTACK_LOCK, this.hasDiscipline(5));
         this.updateBossName();
@@ -952,8 +1425,8 @@ public class Anahita extends PathfinderMob implements Enemy {
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
-    private void tickPassive(ServerPlayer player) {
-        if (!this.isActiveChallenger(player) || this.disciplineMask == 0) return;
+    private void tickPassive(LivingEntity player) {
+        if (!this.isCombatTarget(player) || this.disciplineMask == 0) return;
         this.disciplineElapsed++;
         if (this.disciplinesAffectChallenger()) {
             this.updatePlayerControls(player);
@@ -1003,9 +1476,9 @@ public class Anahita extends PathfinderMob implements Enemy {
         return true;
     }
 
-    private void tickDisciplineBow(ServerPlayer player) {
+    private void tickDisciplineBow(LivingEntity player) {
         int remaining = this.disciplineDuration - this.disciplineElapsed;
-        if (this.isCharging()) return;
+        if (this.isCharging() || this.skill != 0) return;
         double distanceSqr = this.distanceToSqr(player);
         if (!this.disciplinesAffectChallenger()
                 || remaining <= CHARGE_TICKS + 2 * ARROW_RELEASE_INTERVAL + LOCK_WARNING_TICKS
@@ -1013,15 +1486,15 @@ public class Anahita extends PathfinderMob implements Enemy {
                 || this.swordQiDirection != null
                 || distanceSqr <= 100.0D || distanceSqr > RANGED_RANGE * RANGED_RANGE
                 || !this.getSensing().hasLineOfSight(player) || !this.isRangedStance()) return;
-        this.startBowCharge(player.serverLevel(), player);
+        this.startBowCharge(((ServerLevel) player.level()), player);
         this.disciplineBowCharge = true;
         this.chargeTicks = -1;
         this.nextBowTick = this.disciplineElapsed + 60 + this.random.nextInt(21);
     }
 
-    private void placePassiveMark(ServerPlayer player) {
+    private void placePassiveMark(LivingEntity player) {
         Vec3 feet = player.position().add(0.0D, 0.05D, 0.0D);
-        var ground = player.serverLevel().clip(new ClipContext(feet,
+        var ground = ((ServerLevel) player.level()).clip(new ClipContext(feet,
                 new Vec3(feet.x, player.level().getMinBuildHeight(), feet.z),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (ground.getType() != HitResult.Type.BLOCK) {
@@ -1031,20 +1504,20 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.passiveMark = ground.getLocation();
         this.markTicks = 0;
         this.marksStarted++;
-        showMarkWarning(player.serverLevel(), this.passiveMark);
+        showMarkWarning(((ServerLevel) player.level()), this.passiveMark);
     }
 
-    private void warnAttackLock(ServerPlayer player) {
+    private void warnAttackLock(LivingEntity player) {
         for (int i = 0; i < 16; i++) {
             double angle = Math.PI * 2.0D * i / 16.0D;
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+            ((ServerLevel) player.level()).sendParticles(ParticleTypes.END_ROD,
                     player.getX() + Math.cos(angle) * 0.8D, player.getY() + 0.1D,
                     player.getZ() + Math.sin(angle) * 0.8D, 1, 0, 0, 0, 0);
         }
     }
 
-    private void tickPassiveMark(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+    private void tickPassiveMark(LivingEntity player) {
+        ServerLevel level = ((ServerLevel) player.level());
         if (++this.markTicks < MARK_WARNING_TICKS) {
             if (this.markTicks % 5 == 0) showMarkWarning(level, this.passiveMark);
             return;
@@ -1063,11 +1536,13 @@ public class Anahita extends PathfinderMob implements Enemy {
         double dz = Math.max(0.0D, Math.max(box.minZ - mark.z, mark.z - box.maxZ));
         double dy = Math.max(0.0D, Math.max(box.minY - mark.y, mark.y - box.maxY));
         if (dx * dx + dz * dz <= MARK_RADIUS * MARK_RADIUS && dy <= MARK_VERTICAL_TOLERANCE) {
-            player.hurt(this.damageSources().mobAttack(this), 12.0F);
+            // XII 有声的句点：落雷标记伤害降低 30%。
+            float damage = this.sonnet.has(12) ? 12.0F * 0.7F : 12.0F;
+            player.hurt(this.damageSources().mobAttack(this), damage);
         }
     }
 
-    private void tickItemUse(ServerPlayer player) {
+    private void tickItemUse(LivingEntity player) {
         ItemStack stack = player.getUseItem();
         if (!player.isUsingItem() || player.isBlocking() || stack.getItem() instanceof ShieldItem
                 || stack.getUseAnimation() == UseAnim.BLOCK) {
@@ -1085,8 +1560,13 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.lastUseTicks = used;
         this.lastUseHand = player.getUsedItemHand();
         if (this.continuousUseTicks >= ITEM_USE_INTERRUPT_TICKS) {
+            // VI 不中断的句子：每 20 秒豁免一次戒律 VI 的强制打断。
+            if (this.sonnet.tryPreventInterrupt()) {
+                this.resetItemUse();
+                return;
+            }
             player.stopUsingItem();
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+            ((ServerLevel) player.level()).playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                     this.getSoundSource(), 1.0F, 0.8F);
 
             this.resetItemUse();
@@ -1100,7 +1580,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.lastUseStack = null;
     }
 
-    private void trackLateralMovement(ServerPlayer player) {
+    private void trackLateralMovement(LivingEntity player) {
         if (this.disciplineElapsed < this.nextSidestepTick
                 || this.disciplineElapsed > this.disciplineDuration - SPECIAL_WARNING_TICKS || this.sidestepUsed
                 || !this.getSensing().hasLineOfSight(player)) {
@@ -1125,16 +1605,16 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.resetLateralMovement();
         for (int i = 0; i < 12; i++) {
             double angle = Math.PI * 2.0D * i / 12.0D;
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+            ((ServerLevel) player.level()).sendParticles(ParticleTypes.END_ROD,
                     this.sidestepPosition.x + Math.cos(angle) * 1.0D, this.sidestepPosition.y + 0.1D,
                     this.sidestepPosition.z + Math.sin(angle) * 1.0D, 1, 0, 0, 0, 0);
         }
     }
 
-    private void tickSidestep(ServerPlayer player) {
+    private void tickSidestep(LivingEntity player) {
         if (this.sidestepTicks <= 0 || this.sidestepPosition == null) return;
         if (--this.sidestepTicks > 0) {
-            if (this.sidestepTicks % 2 == 0) showMarkWarning(player.serverLevel(), this.sidestepPosition);
+            if (this.sidestepTicks % 2 == 0) showMarkWarning(((ServerLevel) player.level()), this.sidestepPosition);
             return;
         }
         Vec3 marked = this.sidestepPosition;
@@ -1154,6 +1634,8 @@ public class Anahita extends PathfinderMob implements Enemy {
                 if (!this.level().noCollision(this, box)) continue;
                 this.getNavigation().stop();
                 this.teleportTo(x, marked.y, z);
+                // IX 写满的行间：圣女借戒律 IX 突袭后，挑战者获得 4 秒反应时间。
+                this.sonnet.triggerAmbush();
                 return;
             }
         }
@@ -1216,7 +1698,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     boolean canSwordQiHit(LivingEntity target, boolean empoweredMelee) {
-        return this.isActiveChallenger(target)
+        return this.isCombatTarget(target)
                 && (empoweredMelee ? this.isEmpowered() : this.launchedSwordQiAllowed());
     }
 
@@ -1224,7 +1706,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         Vec3 direction = this.swordQiDirection;
         if (direction == null || !this.swordQiAllowed()
                 || !target.getUUID().equals(this.swordQiChallenger)
-                || !this.isActiveChallenger(target)) {
+                || !this.isCombatTarget(target)) {
             this.cancelCharge();
             return;
         }
@@ -1259,7 +1741,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             this.tickBowCharge(level);
             return;
         }
-        if (this.rangedCooldown > 0) return;
+        if (this.skill != 0 || this.shockwaveOrigin != null || this.rangedCooldown > 0) return;
         if (this.hasDiscipline(4) && this.disciplinesAffectChallenger()) return; // IV 由戒律调度起手。
         double distanceSqr = this.distanceToSqr(target);
         if (this.swordQiCooldown == 0 && distanceSqr >= 25.0D && distanceSqr <= 144.0D
@@ -1324,6 +1806,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (this.chargeTicks < this.nextArrowTick || this.aimedPosition == null) return;
         this.swing(InteractionHand.MAIN_HAND);
         DawnArrowEntity arrow = DawnBreakBowItem.shootFromBoss(level, this, this.aimedPosition, ARROW_DAMAGE);
+        if (arrow != null) arrow.bindAnahitaTarget(this, target);
         this.trackAttack(arrow);
         if (this.disciplineBowCharge && arrow != null) {
             this.disciplineArrows.removeIf(Entity::isRemoved);
@@ -1347,8 +1830,11 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (this.disciplineMask == 0 || !this.disciplinesAffectChallenger()) return;
         boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
         Player attacker = this.findPlayerAttacker(source.getEntity());
-        boolean challengerHit = attacker != null && attacker.getUUID().equals(this.challengerId);
-        if (this.hasDiscipline(2) && challengerHit && source.is(DamageTypes.PLAYER_ATTACK) && !projectile
+        boolean challengerHit = this.isNpcCombat() ? source.getEntity() == this.npcTarget
+                : attacker != null && attacker.getUUID().equals(this.challengerId);
+        boolean meleeHit = source.is(DamageTypes.PLAYER_ATTACK)
+                || this.isNpcCombat() && (source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+        if (this.hasDiscipline(2) && challengerHit && meleeHit && !projectile
                 && this.disciplineElapsed - this.lastMeleeHit >= 20) {
             this.meleeCounterplayHits++;
             this.lastMeleeHit = this.disciplineElapsed;
@@ -1366,7 +1852,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                 && this.disciplineElapsed <= this.disciplineDuration - MARK_WARNING_TICKS
                 && this.disciplineElapsed >= this.nextMarkTick) this.nextMarkTick = this.disciplineElapsed;
         if (this.hasDiscipline(9)) this.resetLateralMovement();
-        if (this.hasDiscipline(10) && challengerHit && source.is(DamageTypes.PLAYER_ATTACK) && !projectile
+        if (this.hasDiscipline(10) && challengerHit && meleeHit && !projectile
                 && this.counterCooldown == 0 && this.counterTicks == 0) {
             this.counterTicks = SPECIAL_WARNING_TICKS;
             this.counterCooldown = COUNTER_COOLDOWN_TICKS;
@@ -1390,8 +1876,19 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide && this.state != STATE_FIGHTING
+        if (!this.level().isClientSide && (this.state == STATE_PREPARING || this.npcTruceTicks > 0)
                 && !source.is(DamageTypes.GENERIC_KILL)) return false;
+        if (!this.level().isClientSide && this.state == STATE_IDLE && this.npcTruceTicks == 0
+                && source.getEntity() instanceof LivingEntity attacker) {
+            UUID previous = this.npcRetaliationTarget;
+            this.npcRetaliationTarget = attacker.getUUID();
+            if (!this.isNpcTargetAllowed(attacker)) this.npcRetaliationTarget = previous;
+        }
+        if (!this.level().isClientSide && this.state == STATE_IDLE
+                && !source.is(DamageTypes.GENERIC_KILL)
+                && (!(source.getEntity() instanceof LivingEntity attacker) || !this.isNpcTargetAllowed(attacker))) {
+            return false;
+        }
         if (!this.level().isClientSide && this.abandonedTicks > 0
                 && !source.is(DamageTypes.GENERIC_KILL)) return false;
         if (this.disciplinesAffectChallenger() && this.hasDiscipline(3)
@@ -1405,7 +1902,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         } finally {
             this.damageAttempt = null;
         }
-        if (damaged && attempt.effective && this.state == STATE_FIGHTING && this.isAlive()) {
+        if (damaged && attempt.effective && (this.state == STATE_FIGHTING || this.isNpcCombat()) && this.isAlive()) {
             this.observeEffectiveHit(source);
             if (!this.isRangedStance() || !this.isCharging()) {
                 this.cancelCharge();
@@ -1423,15 +1920,65 @@ public class Anahita extends PathfinderMob implements Enemy {
         DamageAttempt attempt = boss.damageAttempt;
         if (attempt == null || attempt.source != event.getSource()) return;
         attempt.effective = event.getNewDamage() > 0.0F;
+        if (attempt.effective && (event.getSource().getEntity() instanceof Herobrine attacker
+                && boss.isFightingNpcHerobrine(attacker)
+                || event.getSource().getEntity() instanceof ZombieGirl girl
+                        && boss.isChallengerCompanion(girl))) {
+            boss.recoveryDelayTicks = Math.max(boss.recoveryDelayTicks, NPC_HEROBRINE_RECOVERY_DELAY);
+        }
         if (attempt.effective && boss.state == STATE_FIGHTING && boss.isAlive()) {
             int level = boss.dawnRecoveryLevel(event.getSource());
             if (level > 0) {
                 int delay = Math.min(200, level * 2);
                 boss.recoveryDelayTicks = Math.max(boss.recoveryDelayTicks, delay);
             }
+            if (event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                    && event.getSource().getEntity() instanceof ServerPlayer player
+                    && player.getUUID().equals(boss.challengerId)) {
+                if (boss.sonnet.has(10)) applySonnetAbsorption(player);
+                if (boss.sonnet.has(13)) {
+                    // XIII 已竟的心愿：近战伤害的 8% 转化为治疗，每秒最多 4 点。
+                    float heal = boss.sonnet.spendLifesteal(event.getNewDamage() * 0.08F);
+                    if (heal > 0.0F) player.heal(heal);
+                }
+            }
         }
         boss.absorptionBudget = Math.max(0.0F, boss.absorptionBudget - attempt.disciplineAbsorption);
         attempt.disciplineAbsorption = 0.0F;
+    }
+
+    /** X 温柔的回礼：近战命中叠一层吸收，最多 12 点，10 秒后消失。 */
+    private static void applySonnetAbsorption(ServerPlayer player) {
+        var current = player.getEffect(MobEffects.ABSORPTION);
+        int amplifier = current == null ? 0 : Math.min(2, current.getAmplifier() + 1);
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, amplifier, false, false, true));
+    }
+
+    /** 第十四行「人类的赞歌」：星火伤害跳过减伤与单次伤害上限。 */
+    public boolean hurtBySonnetSpark(DamageSource source, float amount) {
+        this.sonnetSparkHit = true;
+        try {
+            return this.hurt(source, amount);
+        } finally {
+            this.sonnetSparkHit = false;
+        }
+    }
+
+    /** 第十四行首次触发：按星火伤害直接扣减生命上限，仅一次。 */
+    public void reduceMaxHealthForSonnet(float amount) {
+        AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null || amount <= 0.0F) return;
+        maxHealth.removeModifier(SONNET_MAX_HEALTH_ID);
+        maxHealth.addTransientModifier(new AttributeModifier(SONNET_MAX_HEALTH_ID, -amount,
+                AttributeModifier.Operation.ADD_VALUE));
+        if (this.getHealth() > this.getMaxHealth()) this.setHealth(this.getMaxHealth());
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+    }
+
+    /** 清理生命上限修正，避免影响下一次挑战。 */
+    public void clearSonnetMaxHealth() {
+        AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.removeModifier(SONNET_MAX_HEALTH_ID);
     }
 
     private int dawnRecoveryLevel(DamageSource source) {
@@ -1497,6 +2044,16 @@ public class Anahita extends PathfinderMob implements Enemy {
     @Override
     public void die(DamageSource source) {
         if (this.dead) return;
+        if (!this.level().isClientSide && this.state == STATE_IDLE && !source.is(DamageTypes.GENERIC_KILL)) {
+            this.clearNpcCombat();
+            this.npcRetaliationTarget = null;
+            this.npcTruceTicks = NPC_TRUCE_TICKS;
+            this.setLastHurtByMob(null);
+            this.setLastHurtByPlayer(null);
+            this.setHealth(1.0F);
+            return;
+        }
+        this.clearSkills();
         if (source.is(DamageTypes.GENERIC_KILL)
                 || !(this.level() instanceof ServerLevel level) || this.state != STATE_FIGHTING) {
             if (!this.level().isClientSide) this.clearPassive();
@@ -1517,8 +2074,14 @@ public class Anahita extends PathfinderMob implements Enemy {
     public void onRemovedFromLevel() {
         // 区块卸载直接调用 setRemoved，不经过 remove。
         if (this.level() instanceof ServerLevel level) {
+            ServerPlayer challenger = this.getChallenger();
+            this.sonnet.reset(challenger);
+            this.clearSonnetMaxHealth();
+            AnahitaSonnet.unbind(this);
+            com.emberstar.endbounember.enchantment.FreeWillEnchantments.clearSonnetMark(this);
             this.clearQuartzCrosses();
             this.clearPassive();
+            this.clearSkills();
             for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
                 this.clearPlayerControls(player);
             }
@@ -1534,13 +2097,13 @@ public class Anahita extends PathfinderMob implements Enemy {
         return false;
     }
 
-    /** 主世界内按玩家记录胜利；无条目即仍可挑战。 */
+    /** 主世界内按玩家记录成功胜次；只有待领取奖励时禁止再次挑战。 */
     private static final class ChallengeData extends SavedData {
-        private enum Status { PENDING, CLAIMED }
+        private record Progress(int victories, boolean pending) {}
 
         private static final SavedData.Factory<ChallengeData> FACTORY =
                 new SavedData.Factory<>(ChallengeData::new, ChallengeData::load, null);
-        private final Map<UUID, Status> players = new HashMap<>();
+        private final Map<UUID, Progress> players = new HashMap<>();
         private final Set<UUID> claiming = new HashSet<>();
 
         private static ChallengeData get(ServerLevel level) {
@@ -1548,14 +2111,30 @@ public class Anahita extends PathfinderMob implements Enemy {
                     "endbound_ember_anahita_challenge");
         }
 
+        private boolean hasPendingReward(UUID playerId) {
+            Progress progress = this.players.get(playerId);
+            return progress != null && progress.pending();
+        }
+
         private boolean recordVictory(UUID playerId) {
-            if (this.players.putIfAbsent(playerId, Status.PENDING) != null) return false;
+            if (this.hasPendingReward(playerId) || this.claiming.contains(playerId)) return false;
+            Progress progress = this.players.get(playerId);
+            int victories = progress == null ? 1
+                    : (int) Math.min((long) progress.victories() + 1L, Integer.MAX_VALUE);
+            this.players.put(playerId, new Progress(victories, true));
             this.setDirty();
             return true;
         }
 
+        /** 旧实体可能重复加载，不能按一次新胜利累加，也不能覆盖已有领奖进度。 */
+        private void importLegacyVictory(UUID playerId) {
+            if (this.players.putIfAbsent(playerId, new Progress(1, true)) == null) this.setDirty();
+        }
+
         private void markClaimed(UUID playerId) {
-            this.players.put(playerId, Status.CLAIMED);
+            Progress progress = this.players.get(playerId);
+            if (progress == null || !progress.pending()) return;
+            this.players.put(playerId, new Progress(progress.victories(), false));
             this.setDirty();
         }
 
@@ -1565,7 +2144,11 @@ public class Anahita extends PathfinderMob implements Enemy {
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag entry = list.getCompound(i);
                 if (entry.hasUUID("Id")) {
-                    data.players.put(entry.getUUID("Id"), entry.getBoolean("Claimed") ? Status.CLAIMED : Status.PENDING);
+                    boolean legacy = !entry.contains("Victories", Tag.TAG_INT);
+                    int victories = legacy ? 1 : Math.max(1, entry.getInt("Victories"));
+                    boolean pending = legacy ? !entry.getBoolean("Claimed") : entry.getBoolean("Pending");
+                    data.players.put(entry.getUUID("Id"), new Progress(victories, pending));
+                    if (legacy) data.setDirty();
                 }
             }
             return data;
@@ -1574,10 +2157,11 @@ public class Anahita extends PathfinderMob implements Enemy {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
             ListTag list = new ListTag();
-            this.players.forEach((id, status) -> {
+            this.players.forEach((id, progress) -> {
                 CompoundTag entry = new CompoundTag();
                 entry.putUUID("Id", id);
-                entry.putBoolean("Claimed", status == Status.CLAIMED);
+                entry.putInt("Victories", progress.victories());
+                entry.putBoolean("Pending", progress.pending());
                 list.add(entry);
             });
             tag.put("Players", list);
@@ -1624,6 +2208,11 @@ public class Anahita extends PathfinderMob implements Enemy {
             Anahita boss = Anahita.this;
             LivingEntity target = boss.getTarget();
             if (target == null || !boss.hasCombatTarget()) return;
+            if (boss.skill != 0 || boss.shockwaveOrigin != null) {
+                boss.getNavigation().stop();
+                boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                return;
+            }
             if (boss.meleeCooldown > 0) boss.meleeCooldown--;
             if (boss.rangedCooldown > 0) boss.rangedCooldown--;
             if (boss.swordQiCooldown > 0) boss.swordQiCooldown--;
@@ -1658,7 +2247,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                     boss.meleeCooldown = MELEE_COOLDOWN;
                     boss.swing(InteractionHand.MAIN_HAND);
                     boss.doHurtTarget(target);
-                    if (boss.isEmpowered() && boss.isActiveChallenger(target) && boss.level() instanceof ServerLevel level) {
+                    if (boss.isEmpowered() && boss.isCombatTarget(target) && boss.level() instanceof ServerLevel level) {
                         Vec3 origin = boss.getEyePosition();
                         boss.trackAttack(AnahitaSwordQiEntity.launchMelee(level, boss, target.getUUID(), origin,
                                 target.getBoundingBox().getCenter().subtract(origin).normalize()));
@@ -1707,28 +2296,70 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        // 最后一层服务端保护也覆盖外部调用 doHurtTarget 以及弹体附加伤害。
+        if (event.getSource().getEntity() instanceof Anahita attacker && attacker.state == STATE_IDLE
+                && !attacker.canAttack(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+        // 只在双方锁定的 NPC 对决中放大一次来袭伤害；仍由原有护甲、减伤、戒律与柱子结算。
+        if (!event.getEntity().level().isClientSide() && (
+                event.getEntity() instanceof Herobrine him
+                        && event.getSource().getEntity() instanceof Anahita anahita
+                        && anahita.isFightingNpcHerobrine(him)
+                || event.getEntity() instanceof Anahita defender
+                        && event.getSource().getEntity() instanceof Herobrine attackerHim
+                        && defender.isFightingNpcHerobrine(attackerHim))) {
+            event.setAmount(event.getAmount() * NPC_HEROBRINE_DAMAGE_MULTIPLIER);
+        }
+        if (event.getEntity() instanceof Anahita defender && !defender.level().isClientSide
+                && event.getSource().getEntity() instanceof ZombieGirl girl
+                && defender.isChallengerCompanion(girl)) {
+            event.setAmount(event.getAmount() * 10.0F);
+        }
         if (!(event.getEntity() instanceof Anahita boss) || boss.level().isClientSide
-                || !boss.hasDiscipline(5) || !boss.disciplinesAffectChallenger()) return;
+                || !boss.hasDiscipline(5)) return;
+        if (boss.isNpcCombat()) {
+            if (event.getSource().getEntity() == boss.npcTarget) event.setCanceled(true);
+            return;
+        }
+        if (!boss.disciplinesAffectChallenger()) return;
         Player player = boss.findPlayerAttacker(event.getSource().getEntity());
-        if (player != null && player.getUUID().equals(boss.challengerId)) event.setCanceled(true);
+        if (player == null || !player.getUUID().equals(boss.challengerId)) return;
+        // V 不屈的答辩：仍被戒律 V 免疫时，每 6 秒允许打出 15% 伤害。
+        if (boss.sonnet.tryRetort()) {
+            event.setAmount(event.getAmount() * 0.15F);
+        } else {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Anahita boss) || boss.level().isClientSide) return;
-        if (boss.abandonedTicks > 0 && !event.getSource().is(DamageTypes.GENERIC_KILL)) {
+        if ((boss.abandonedTicks > 0 || boss.npcTruceTicks > 0) && !event.getSource().is(DamageTypes.GENERIC_KILL)) {
             event.getContainer().setNewDamage(0.0F);
             return;
         }
         if (event.getSource().is(DamageTypes.GENERIC_KILL)) return;
+        // 第十四行「人类的赞歌」的星火伤害单独结算，无视减伤与单次上限。
+        if (boss.sonnetSparkHit) return;
         boolean disciplinesApply = boss.disciplinesAffectChallenger();
         float damage = event.getNewDamage();
+        boolean sonnetAttacker = event.getSource().getEntity() instanceof Player player
+                && player.getUUID().equals(boss.challengerId);
+        if (sonnetAttacker && boss.sonnet.has(8) && boss.sonnet.acceptType(event.getSource().typeHolder())) {
+            // VIII 变奏的叠句：6 秒内切换伤害类型后，本次伤害 +10%。
+            damage *= 1.10F;
+        }
         if (disciplinesApply && boss.hasDiscipline(8) && boss.adaptedAttackType != null
                 && Objects.equals(event.getSource().typeHolder(), boss.adaptedAttackType)) damage *= 0.65F;
         if (disciplinesApply && boss.hasDiscipline(11) && damage > 35.0F) {
             damage = 35.0F + (damage - 35.0F) * 0.5F;
         }
-        damage *= 1.0F - DAMAGE_REDUCTION;
+        float reduction = DAMAGE_REDUCTION;
+        if (sonnetAttacker && boss.sonnet.has(11)) reduction -= 0.06F;
+        damage *= 1.0F - reduction;
         DamageAttempt attempt = boss.damageAttempt;
         if (disciplinesApply && boss.hasDiscipline(13) && attempt != null && attempt.source == event.getSource()) {
             attempt.disciplineAbsorption = Math.min(Math.max(0.0F, damage) * 0.25F, boss.absorptionBudget);

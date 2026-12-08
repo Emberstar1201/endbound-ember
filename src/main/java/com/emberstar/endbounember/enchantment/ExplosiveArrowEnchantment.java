@@ -84,7 +84,7 @@ public final class ExplosiveArrowEnchantment {
     @SubscribeEvent
     public static void onArrowJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
-        if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
+        if (!(event.getEntity() instanceof AbstractArrow arrow) || DawnRangedSkill.isChild(arrow)) return;
 
         CompoundTag tag = arrow.getPersistentData();
         if (tag.contains(TAG_LEVEL)) return;
@@ -99,7 +99,7 @@ public final class ExplosiveArrowEnchantment {
     /** 箭矢命中：对命中目标与范围内生物结算爆炸伤害，随后移除箭矢。 */
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof AbstractArrow arrow)) return;
+        if (!(event.getProjectile() instanceof AbstractArrow arrow) || DawnRangedSkill.isChild(arrow)) return;
 
         Level level = arrow.level();
         if (level.isClientSide()) return;

@@ -4,9 +4,10 @@
   "icon": "minecraft:enchanted_book",
   "sortnum": 7,
   "pages": [
-    {"type": "patchouli:text", "title": "Growth", "text": "Dawn grows through hostile mob kills, from level 1 to 100.$(br2)Applies to swords, axes, tridents and maces."},
-    {"type": "patchouli:text", "title": "Attributes", "text": "Level 1: +15% damage, 5% critical chance, +50% bonus critical damage (1.5× multiplier), and +1 block attack range.$(br2)Level 100: +400% damage, 40% critical chance, +120% bonus critical damage (2.2× multiplier), and +3 blocks attack range."},
-    {"type": "patchouli:text", "title": "Piercing the Long Night", "text": "Normal melee hits grant 2 energy; kills grant 10.$(br2)At 100 energy, right-click or press the default key K to cast Dawn That Pierces the Long Night: a piercing sword wave reaching 15 blocks. At maximum level, it deals 4× your attack attribute."},
+    {"type": "patchouli:text", "title": "Ranged Scatter", "text": "Dawn Verdict and Dawn bows/crossbows: at 100 shared energy the next shot spends it to activate 6000 ticks (5 minutes), including that shot. No repeated cost or duration refresh.$(br2)Each original arrow adds 4 free, unpickable fan arrows. Each child triggers one independent 3-block spherical AOE at 50% arrow damage on impact. Protects all players, owned pets, friendly girls and allies. Does not grant sweep to weapons unable to sweep."},
+    {"type": "patchouli:text", "title": "Growth", "text": "Dawn grows through hostile mob kills, from level 1 to 100.$(br2)Applies to swords, axes, tridents, maces, bows and crossbows."},
+    {"type": "patchouli:text", "title": "Attributes", "text": "Level 1: +15% damage, 5% critical chance, +50% bonus critical damage (1.5× multiplier), and 3× melee sweep dimensions (normal reach unchanged).$(br2)Level 100: +400% damage, 40% critical chance, +120% bonus critical damage (2.2× multiplier), and 3× melee sweep dimensions (normal reach unchanged)."},
+    {"type": "patchouli:text", "title": "Piercing the Long Night", "text": "Melee and eligible arrow hits grant 2 shared energy; hostile kills grant 10. Dawn Verdict retains energy and scatter without Dawn, but no enchantment growth bonuses.$(br2)At 100 energy, right-click or press the default key K to cast Dawn That Pierces the Long Night: a piercing sword wave reaching 15 blocks. At maximum level, it deals 4× your attack attribute."},
     {"type": "patchouli:text", "title": "Delaying Her Healing", "text": "Effective melee hits with a Dawn weapon, or effective hits from a Dawn-enchanted Dawn Arrow, delay Anahita's healing by 2 ticks per level, up to 200 ticks.$(br2)Further hits refresh the delay rather than adding to it. Other projectiles, including thrown tridents, do not trigger this effect."}
   ]
 }

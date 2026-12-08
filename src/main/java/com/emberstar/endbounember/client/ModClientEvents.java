@@ -365,9 +365,9 @@ public class ModClientEvents {
         public void prepareMobModel(Anahita entity, float limbSwing, float limbSwingAmount, float partialTick) {
             HumanoidModel.ArmPose pose = entity.isCharging() ? HumanoidModel.ArmPose.BOW_AND_ARROW
                     : HumanoidModel.ArmPose.ITEM;
-            this.rightArmPose = entity.isInBattle() && entity.getMainArm() == HumanoidArm.RIGHT
+            this.rightArmPose = (entity.isInBattle() || entity.isNpcCombat()) && entity.getMainArm() == HumanoidArm.RIGHT
                     ? pose : HumanoidModel.ArmPose.EMPTY;
-            this.leftArmPose = entity.isInBattle() && entity.getMainArm() == HumanoidArm.LEFT
+            this.leftArmPose = (entity.isInBattle() || entity.isNpcCombat()) && entity.getMainArm() == HumanoidArm.LEFT
                     ? pose : HumanoidModel.ArmPose.EMPTY;
             super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
         }
@@ -394,7 +394,7 @@ public class ModClientEvents {
         public void render(Anahita entity, float entityYaw, float partialTick, PoseStack pose,
                 MultiBufferSource buffers, int packedLight) {
             super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
-            if (!entity.isInBattle() || entity.isInvisible() || !entity.isAlive()) return;
+            if (!(entity.isInBattle() || entity.isNpcCombat()) || entity.isInvisible() || !entity.isAlive()) return;
 
             int activeMask = entity.getActiveDisciplineMask();
             boolean sonnet = activeMask == Anahita.ALL_DISCIPLINES_MASK;
@@ -436,7 +436,7 @@ public class ModClientEvents {
         public void render(PoseStack pose, MultiBufferSource buffers, int packedLight,
                 Anahita entity, float limbSwing, float limbSwingAmount, float partialTick,
                 float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!entity.isInBattle()) return;
+            if (!(entity.isInBattle() || entity.isNpcCombat())) return;
             HumanoidArm arm = entity.getMainArm();
             ItemStack weapon = entity.isRangedStance() && !entity.isChargingSwordQi()
                     ? this.bow : entity.isEmpowered() ? this.enhancedSword : this.sword;

@@ -127,9 +127,10 @@ public class ZombieGirlEvents {
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         // 所有少女共用 ZombieGirl 基类，禁止三类少女把彼此设为攻击目标。
-        if (event.getEntity() instanceof ZombieGirl
+        if (event.getEntity() instanceof ZombieGirl girl
                 && (event.getNewAboutToBeSetTarget() instanceof ZombieGirl
-                || event.getNewAboutToBeSetTarget() instanceof Anahita)) {
+                || event.getNewAboutToBeSetTarget() instanceof Anahita boss
+                        && !boss.isChallengerCompanion(girl))) {
             event.setCanceled(true);
             return;
         }
@@ -144,10 +145,12 @@ public class ZombieGirlEvents {
      */
     @SubscribeEvent
     public static void onLivingAttack(LivingIncomingDamageEvent event) {
-        // 防止已有目标或其他模组的目标 AI 绕过过滤，让少女在战斗中误伤阿娜希塔。
-        if (event.getEntity() instanceof Anahita
-                && (event.getSource().getEntity() instanceof ZombieGirl
-                || event.getSource().getDirectEntity() instanceof ZombieGirl)) {
+        // 只允许当前挑战者的少女助战；待机、准备及其他玩家的少女仍不能误伤阿娜希塔。
+        if (event.getEntity() instanceof Anahita boss
+                && (event.getSource().getEntity() instanceof ZombieGirl girl
+                        && !boss.isChallengerCompanion(girl)
+                || event.getSource().getDirectEntity() instanceof ZombieGirl directGirl
+                        && !boss.isChallengerCompanion(directGirl))) {
             event.setCanceled(true);
             return;
         }

@@ -97,7 +97,7 @@ public final class CloudBowEnchantments {
     public static void onArrowJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
-        if (arrow.tickCount > 0) return;
+        if (arrow.tickCount > 0 || DawnRangedSkill.isChild(arrow)) return;
 
         Entity owner = arrow.getOwner();
         if (!(owner instanceof Player player)) return;

@@ -233,8 +233,14 @@ public final class DawnEnchantment {
     }
 
     public static boolean hasFullEnergy(Player player) {
-        return !(player.getMainHandItem().getItem() instanceof DawnBreakBowItem)
+        return !DawnRangedSkill.isRanged(player.getMainHandItem())
                 && levelOf(player) > 0 && energy(player) >= MAX_ENERGY;
+    }
+
+    public static boolean consumeRangedEnergy(ServerPlayer player) {
+        if (energy(player) < MAX_ENERGY) return false;
+        resetEnergy(player);
+        return true;
     }
 
     private static int energy(Player player) {
@@ -267,7 +273,7 @@ public final class DawnEnchantment {
 
     /** 快捷键或自动触发的入口：只有满能量时才会真正释放。 */
     public static void tryCast(ServerPlayer player) {
-        if (player.getMainHandItem().getItem() instanceof DawnBreakBowItem || levelOf(player) <= 0) return;
+        if (DawnRangedSkill.isRanged(player.getMainHandItem()) || levelOf(player) <= 0) return;
         if (energy(player) < MAX_ENERGY) {
             player.displayClientMessage(Component.translatable("endbound_ember.dawn.not_ready",
                     String.valueOf(energy(player)), String.valueOf(MAX_ENERGY)), true);
@@ -281,7 +287,7 @@ public final class DawnEnchantment {
         if (hand != InteractionHand.MAIN_HAND) return false;
         // 人权剑的剑气随普攻挥出，右键不触发拂晓技能
         if (entity.getMainHandItem().getItem() instanceof SwordOfTheFreeWillItem
-                || entity.getMainHandItem().getItem() instanceof DawnBreakBowItem) return false;
+                || DawnRangedSkill.isRanged(entity.getMainHandItem())) return false;
         if (!(entity instanceof ServerPlayer player)) return false;
         if (levelOf(player) <= 0) return false;
         if (energy(player) < MAX_ENERGY) return false;
@@ -382,21 +388,17 @@ public final class DawnEnchantment {
                 }
                 migrateLegacyLevel(player, player.getInventory().offhand.get(0));
             }
-            // 人权剑同样会随击杀成长，但不参与拂晓的攻击距离与技能系统
-            if (player.getMainHandItem().getItem() instanceof SwordOfTheFreeWillItem
-                    || player.getMainHandItem().getItem() instanceof DawnBreakBowItem) {
-                updateRange(player, 0);
-                return;
-            }
             int level = levelOf(player);
-            updateRange(player, level);
+            // Remove legacy reach modifiers; the new bonus is confined to the vanilla sweep branch.
+            updateRange(player, 0);
 
             // 每 5 tick 把能量同步给客户端，用于物品提示中的能量显示
             if (player.tickCount % 5 == 0) {
                 PacketDistributor.sendToPlayer(player, new DawnEnergyPayload(energy(player), level));
             }
 
-            if (level <= 0) return;
+            if (level <= 0 && !DawnRangedSkill.eligible(player.getMainHandItem())) return;
+            if (DawnRangedSkill.isRanged(player.getMainHandItem())) return;
 
             if (energy(player) >= MAX_ENERGY) {
                 if (player.tickCount % 4 == 0) spawnHalo(player);
@@ -427,22 +429,24 @@ public final class DawnEnchantment {
             if (event.getEntity().level().isClientSide) return;
             DamageSource source = event.getSource();
             if (source.is(DAMAGE_TYPE)) return;
+            if (source.is(FreeWillEnchantments.VOID_SPARK)) return;
             if (source.is(FreeWillEnchantments.BLUE_FLAME)) return;
             if (source.is(FreeWillEnchantments.FREE_WILL_LIGHT)) return;
             if (!(source.getEntity() instanceof LivingEntity attacker)) return;
-            boolean ranged = source.is(DamageTypes.ARROW) && source.getDirectEntity() instanceof DawnArrowEntity;
+            boolean ranged = source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow
+                    && (source.is(DamageTypes.ARROW) || source.is(DawnRangedSkill.AOE));
             if (!(attacker instanceof ServerPlayer)
                     && !(ranged && attacker instanceof com.emberstar.endbounember.entity.ZombieGirl)) return;
             int level;
             if (ranged) {
-                ItemStack weapon = source.getWeaponItem();
-                if (weapon == null || !(weapon.getItem() instanceof DawnBreakBowItem)) return;
+                ItemStack weapon = DawnRangedSkill.weapon((net.minecraft.world.entity.projectile.AbstractArrow) source.getDirectEntity());
+                if (!DawnRangedSkill.eligible(weapon)) return;
                 level = levelOf(weapon);
             } else {
                 if (!(attacker instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
                 ItemStack weapon = source instanceof OffhandDamageSource offhand
                         ? offhand.weapon() : player.getMainHandItem();
-                if (weapon.getItem() instanceof DawnBreakBowItem) return;
+                if (DawnRangedSkill.isRanged(weapon)) return;
                 level = levelOf(weapon);
             }
             if (level <= 0) return;
@@ -459,6 +463,16 @@ public final class DawnEnchantment {
                         target.getX(), target.getY(0.5D), target.getZ(), 12, 0.3D, 0.3D, 0.3D, 0.2D);
                 levelObj.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT,
                         SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onRangedDamageApplied(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+            if (event.getNewDamage() <= 0 || !(event.getSource().getEntity() instanceof ServerPlayer player)
+                    || !(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow)
+                    || !(event.getSource().is(DamageTypes.ARROW) || event.getSource().is(DawnRangedSkill.AOE))) return;
+            if (DawnRangedSkill.eligible(DawnRangedSkill.weapon(arrow)) && canHit(player, event.getEntity())) {
+                addEnergy(player, ENERGY_PER_HIT);
             }
         }
 
@@ -479,10 +493,17 @@ public final class DawnEnchantment {
             boolean ranged = false;
             if (source instanceof OffhandDamageSource) {
                 if (weapon.getItem() instanceof DawnBreakBowItem) return;
-            } else if (source.getDirectEntity() instanceof DawnArrowEntity arrow
-                    && snapshot != null && snapshot.getItem() instanceof DawnBreakBowItem) {
+            } else if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+                snapshot = DawnRangedSkill.weapon(arrow);
+                if (!DawnRangedSkill.eligible(snapshot)) return;
                 ranged = true;
-                weapon = arrow.heldOriginatingBow(player);
+                if (player instanceof ServerPlayer serverPlayer && isHostile(dead)
+                        && !com.emberstar.endbounember.compat.FriendlyMobs.isProtected(dead)
+                        && !player.isAlliedTo(dead) && !dead.isAlliedTo(player)) addEnergy(serverPlayer, ENERGY_PER_KILL);
+                weapon = ItemStack.EMPTY;
+                for (ItemStack held : player.getHandSlots()) {
+                    if (ItemStack.isSameItemSameComponents(held, snapshot)) { weapon = held; break; }
+                }
             } else if (weapon.getItem() instanceof DawnBreakBowItem) {
                 return;
             }
@@ -511,8 +532,15 @@ public final class DawnEnchantment {
         public static void onItemTooltip(ItemTooltipEvent event) {
             ItemStack stack = event.getItemStack();
             int level = levelOf(stack);
-            if (level <= 0) return;
             List<Component> tooltip = event.getToolTip();
+            if (DawnRangedSkill.eligible(stack)) {
+                if (level > 0) appendGrowthTooltip(tooltip, level);
+                tooltip.add(stat("endbound_ember.dawn.energy", String.valueOf(DawnEnergyClient.energy()), String.valueOf(MAX_ENERGY)));
+                tooltip.add(Component.translatable("endbound_ember.dawn.ranged_skill").withStyle(s -> s.withColor(SKILL_COLOR)));
+                tooltip.add(Component.translatable("endbound_ember.dawn.ranged_aoe").withStyle(s -> s.withColor(SKILL_COLOR)));
+                return;
+            }
+            if (level <= 0) return;
             // 人权剑和黎明圣裁弓只显示成长数值。
             if (stack.getItem() instanceof SwordOfTheFreeWillItem || stack.getItem() instanceof DawnBreakBowItem) {
                 appendGrowthTooltip(tooltip, level);

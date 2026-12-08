@@ -155,7 +155,9 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
      *                          协助主人战斗为 false（主人攻击的任意生物均可协助攻击）。
      */
     private boolean isValidTarget(@Nullable LivingEntity entity, boolean requireInnateHate) {
-        if (entity == null || entity instanceof Anahita || !entity.isAlive() || isCoolingDown(entity)) return false;
+        if (entity == null || !entity.isAlive() || isCoolingDown(entity)) return false;
+        if (entity instanceof Anahita boss
+                && (!(this.mob instanceof ZombieGirl girl) || !boss.isChallengerCompanion(girl))) return false;
         // 白名单：同类（丧尸娘、溺尸娘）与车万女仆（野生/驯服）永远不攻击
         if (isWhitelisted(entity)) return false;
         EntityType<?> type = entity.getType();

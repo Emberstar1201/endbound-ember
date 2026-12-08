@@ -4,6 +4,8 @@ import java.util.Optional;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.TrinketEffects;
+import com.emberstar.endbounember.entity.Anahita;
+import com.emberstar.endbounember.entity.AnahitaSonnet;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.network.EternalSparkMarkPayload;
 
@@ -253,15 +255,19 @@ public final class FreeWillEnchantments {
         if (weapon == null || weapon.isEmpty()) return;
 
         LivingEntity target = event.getEntity();
+        // 第十四行「人类的赞歌」：只对圣女生效，使用独立的标记与触发规则。
+        if (target instanceof Anahita boss && AnahitaSonnet.bossOf(attacker) == boss
+                && boss.sonnet().has(14)) {
+            handleHymnOfHumanity(boss, attacker, weapon);
+            return;
+        }
         CompoundTag data = target.getPersistentData();
         if (!data.contains(SPARK_OWNER_TAG)) {
             // 首击：只有实际附着星火不灭的武器才能上标，本击只加标、不追加伤害
             if (isSparkProtectedTarget(target, attacker)) return;
             int enchantLevel = levelIn(weapon, DataComponents.ENCHANTMENTS, ETERNAL_SPARK);
             if (enchantLevel <= 0) return;
-            data.putUUID(SPARK_OWNER_TAG, attacker.getUUID());
-            data.putInt(SPARK_LEVEL_TAG, enchantLevel);
-            EternalSparkMarkPayload.sync(target);
+            markTarget(target, attacker, enchantLevel);
             return;
         }
 
@@ -286,6 +292,51 @@ public final class FreeWillEnchantments {
     /** 服务端查询目标是否带有星火不灭标记；客户端外观由网络包单独同步。 */
     public static boolean hasEternalSparkMark(LivingEntity entity) {
         return entity.getPersistentData().contains(SPARK_OWNER_TAG);
+    }
+
+    private static void markTarget(LivingEntity target, ServerPlayer owner, int level) {
+        CompoundTag data = target.getPersistentData();
+        data.putUUID(SPARK_OWNER_TAG, owner.getUUID());
+        data.putInt(SPARK_LEVEL_TAG, level);
+        EternalSparkMarkPayload.sync(target);
+    }
+
+    /** 圣女战斗结束时清理十四行诗留下的头顶标记。 */
+    public static void clearSonnetMark(LivingEntity target) {
+        CompoundTag data = target.getPersistentData();
+        if (!data.contains(SPARK_OWNER_TAG)) return;
+        data.remove(SPARK_OWNER_TAG);
+        data.remove(SPARK_LEVEL_TAG);
+        EternalSparkMarkPayload.sync(target);
+    }
+
+    /**
+     * 第十四行「人类的赞歌」：视为星火不灭 II（5% 最大生命），武器自带更高等级时采用武器等级。
+     * 星火伤害无视圣女减伤；第一次触发改为直接扣减生命上限，之后才是正常的虚空伤害。
+     */
+    private static void handleHymnOfHumanity(Anahita boss, ServerPlayer attacker, ItemStack weapon) {
+        var sonnet = boss.sonnet();
+        int weaponLevel = levelIn(weapon, DataComponents.ENCHANTMENTS, ETERNAL_SPARK);
+        int level = Math.min(3, Math.max(2, weaponLevel));
+        if (!sonnet.isSparkMarked()) {
+            sonnet.markSpark(level);
+            markTarget(boss, attacker, level);
+            return;
+        }
+        float spark = (float) (boss.getMaxHealth() * ETERNAL_SPARK_RATIOS[level]);
+        if (spark <= 0.0F) return;
+        if (!sonnet.isMaxHealthReduced()) {
+            sonnet.markMaxHealthReduced();
+            boss.reduceMaxHealthForSonnet(spark);
+        } else {
+            boss.hurtBySonnetSpark(boss.level().damageSources().source(VOID_SPARK, attacker), spark);
+        }
+        if (boss.level() instanceof ServerLevel levelObj) {
+            spawnEmberFlame(levelObj, boss.getX(), boss.getY(0.6D), boss.getZ(),
+                    20, 0.4D, 0.6D, 0.4D, 0.06F);
+            levelObj.playSound(null, boss.blockPosition(), SoundEvents.BLAZE_SHOOT,
+                    SoundSource.PLAYERS, 1.0F, 0.6F);
+        }
     }
 
     /**

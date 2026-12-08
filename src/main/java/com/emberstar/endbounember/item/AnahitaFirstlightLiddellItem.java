@@ -114,6 +114,7 @@ public class AnahitaFirstlightLiddellItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown() || stack != disciplineAmulet(player)) return super.use(level, player, hand);
         if (player instanceof ServerPlayer serverPlayer) {
+            DawnAmuletItem.Events.queryChurchLocator(serverPlayer);
             com.emberstar.endbounember.network.AnahitaDisciplinePayload.open(serverPlayer);
         }
         return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

@@ -49,6 +49,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "The Church's South Entrance",
+      "text": "The Dawn Amulet reveals the church's south entrance when you first obtain it. If you forget the coordinates, sneak-right-click while holding the amulet to ask again. The upgraded Anahita amulet also shows them when you sneak-right-click to open its disciplines.$(br2)$(command:/endbound_ember church)Click here to look up the entrance in this world$(/c). The coordinates are read from the server's save each time, even after you rejoin."
+    },
+    {
+      "type": "patchouli:text",
       "title": "A Page Left Unfinished",
       "text": "The Dawn Amulet was never the end. Most of the next page had been torn away, leaving only the names of a few things: a Dawn Amulet, four portions of Void Stardust, four pinches of Emberstar, and a whole stretch of stone ground that glowed on its own.$(br2)It left no order behind, and no rite. As if the one who wrote it would not hand a seed of fire to anyone who could only copy.$(br2)Whatever answer remained may have been kept in another fragment: $(l:story_kindling)Passing the Flame$(/l)."
     }

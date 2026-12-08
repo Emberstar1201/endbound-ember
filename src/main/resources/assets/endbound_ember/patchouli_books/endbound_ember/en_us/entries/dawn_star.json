@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:dawn_star",
       "title": "Dawn Star",
-      "text": "§lAcquisition: §r Before the final advancement 'Though We Fall, We Remain' is earned, killing a Wither at night drops a Dawn Star; once the advancement is earned, it no longer drops.$(br2)§lPurpose: §r The Dawn Star is a smithing material and has no passive effect on its own."
+      "text": "§lAcquisition: §r After each player's second successful defeat of Anahita, right-click her to claim 1 Dawn Star and 600,000 experience points. All Dawn Amulets in their vanilla inventory, equipment and Curios slots are replaced in place with Anahita amulets.$(br2)§lPurpose: §r The Dawn Star is a smithing material and has no passive effect on its own."
     },
     {
       "type": "patchouli:text",

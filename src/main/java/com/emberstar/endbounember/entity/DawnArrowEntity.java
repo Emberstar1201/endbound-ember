@@ -56,6 +56,19 @@ public final class DawnArrowEntity extends AbstractArrow {
     /** Boss 箭与玩家箭分开调伤，且禁止拾取；存档后仍保留此限制。 */
     private boolean bossShot;
     private boolean disciplineShot;
+    @Nullable private java.util.UUID anahitaTarget;
+    private boolean anahitaNpcShot;
+
+    public void bindAnahitaTarget(Anahita owner, LivingEntity target) {
+        this.anahitaTarget = target.getUUID();
+        this.anahitaNpcShot = owner.isNpcCombat();
+    }
+
+    private boolean validAnahitaShot(Anahita owner) {
+        return this.anahitaTarget != null && this.level() instanceof ServerLevel level
+                && owner.isNpcCombat() == this.anahitaNpcShot
+                && level.getEntity(this.anahitaTarget) instanceof LivingEntity target && owner.canAttack(target);
+    }
 
     public void setDisciplineShot() { this.disciplineShot = true; }
     public boolean isDisciplineShot() { return this.disciplineShot; }
@@ -106,7 +119,8 @@ public final class DawnArrowEntity extends AbstractArrow {
         if (this.bossShot && !this.level().isClientSide) {
             Entity owner = this.getOwner();
             // Boss 倒下、离开世界或箭存活超过八秒后清理，落地箭也不会长期堆积。
-            if (++this.bossShotAge > 160 || owner == null || !owner.isAlive() || owner.isRemoved()) {
+            if (++this.bossShotAge > 160 || owner == null || !owner.isAlive() || owner.isRemoved()
+                    || owner instanceof Anahita anahita && !this.validAnahitaShot(anahita)) {
                 this.discard();
                 return;
             }
@@ -145,6 +159,8 @@ public final class DawnArrowEntity extends AbstractArrow {
 
     @Override
     protected boolean canHitEntity(Entity target) {
+        if (this.bossShot && this.getOwner() instanceof Anahita owner
+                && (!this.validAnahitaShot(owner) || !target.getUUID().equals(this.anahitaTarget))) return false;
         if (this.bossShot && this.getOwner() instanceof LivingEntity owner
                 && target instanceof LivingEntity living && !owner.canAttack(living)) return false;
         return disciplineCanHit(target) && super.canHitEntity(target);
@@ -181,6 +197,11 @@ public final class DawnArrowEntity extends AbstractArrow {
         if (thunder == null) return;
         thunder.moveTo(target.getX(), target.getY(), target.getZ());
         serverLevel.addFreshEntity(thunder);
+    }
+
+    public static float targetMultiplier(LivingEntity target) {
+        float multiplier = target.getType().is(EntityTypeTags.UNDEAD) ? 2.5F : 1.0F;
+        return hasBossBar(target) ? multiplier * 3.4F : multiplier;
     }
 
     private static boolean hasBossBar(LivingEntity target) {

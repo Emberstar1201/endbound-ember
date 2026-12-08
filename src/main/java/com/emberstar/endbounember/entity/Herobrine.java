@@ -137,6 +137,8 @@ public class Herobrine extends Monster implements RangedAttackMob {
     private static final int SMITE_MAX_LEVEL = 12;
     /** 通用受击抑制：每次被玩家命中拖延回血的 tick 数，与 60 tick 受击无敌配套 */
     private static final int HIT_REGEN_DELAY = 40;
+    /** NPC 阿娜希塔命中时覆盖 60 tick 无敌帧，玩家命中的原有时长不变。 */
+    private static final int NPC_ANAHITA_REGEN_DELAY = 80;
     /** 回血暂停时长的累计上限，防止长时间叠出极端暂停 */
     private static final int REGEN_PAUSE_CAP = 600;
     /** 小怪回血加成的最大计入数量，封顶小怪乘区 */
@@ -675,9 +677,13 @@ public class Herobrine extends Monster implements RangedAttackMob {
         if (damaged) {
             // Boss 自身受击后固定 60 tick 无敌帧；额外削减交由停滞穿透事件统一处理
             this.invulnerableTime = HURT_INVULNERABLE_TICKS;
-            // 通用受击抑制：任何玩家命中都会短暂拖延回血，不再只有亡灵杀手能压住再生
+            // 玩家受击抑制保持不变；NPC 对决命中则至少停过 60 tick 无敌帧。
             if (source.getEntity() instanceof Player) {
                 this.regenPauseTicks = Math.min(REGEN_PAUSE_CAP, this.regenPauseTicks + HIT_REGEN_DELAY);
+            } else if (source.getEntity() instanceof Anahita attacker
+                    && attacker.isFightingNpcHerobrine(this)
+                    || source.getEntity() instanceof ZombieGirl) {
+                this.regenPauseTicks = Math.max(this.regenPauseTicks, NPC_ANAHITA_REGEN_DELAY);
             }
             if (smite) {
                 this.regenPauseTicks = Math.min(REGEN_PAUSE_CAP,
@@ -1287,13 +1293,14 @@ public class Herobrine extends Monster implements RangedAttackMob {
         this.dropExperience(level);
     }
 
-    /** 把 15 万点经验按帧均匀撒下，每颗球携带 {@link #EXPERIENCE_ORB_SIZE} 点 */
+    /** 经验按帧均匀撒下，非下界奖励减半。 */
     private void dropExperience(ServerLevel level) {
         if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
             return;
         }
-        int remaining = TOTAL_EXPERIENCE - this.experienceDropped;
-        int perTick = (TOTAL_EXPERIENCE + DEATH_DISSOLVE_TICKS - 1) / DEATH_DISSOLVE_TICKS;
+        int total = level.dimension().equals(Level.NETHER) ? TOTAL_EXPERIENCE : TOTAL_EXPERIENCE / 2;
+        int remaining = total - this.experienceDropped;
+        int perTick = (total + DEATH_DISSOLVE_TICKS - 1) / DEATH_DISSOLVE_TICKS;
         int amount = Math.min(perTick, remaining);
         // 升空位置可能卡在方块里（例如低矮洞穴），这种情况下把经验落在死亡原地
         double dropY = this.getY() + this.getBbHeight() * 0.5D;
@@ -1477,9 +1484,10 @@ public class Herobrine extends Monster implements RangedAttackMob {
         if (this.dead) {
             return;
         }
-        // 第一阶段血条打空：不死亡，转入第二阶段「亡灵末日」
+        // 仅在下界打空第一阶段血条时，转入第二阶段「亡灵末日」
         // 掉出世界与 /kill 属于强制抹除，直接走正常死亡流程，避免 Boss 卡在虚空里
-        if (this.phase < PHASE_TWO && !bypassesPhaseTwo(damageSource)) {
+        if (this.phase < PHASE_TWO && this.level().dimension().equals(Level.NETHER)
+                && !bypassesPhaseTwo(damageSource)) {
             this.beginPhaseTwo();
             return;
         }
@@ -1777,7 +1785,7 @@ public class Herobrine extends Monster implements RangedAttackMob {
                 origin.getZ() + 0.5D, 40, 0.8D, 1.0D, 0.8D, 0.02D);
     }
 
-    /** 击败掉落：二阶段 Boss 的奖励，包含晨曦之星与大量珍稀材料 */
+    /** 击败掉落：珍稀材料与永恒图腾，非下界奖励减半。 */
     private void dropBossLoot() {
         if (!(this.level() instanceof ServerLevel level)
                 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
@@ -1789,12 +1797,16 @@ public class Herobrine extends Monster implements RangedAttackMob {
         this.dropLootStack(level, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 4 + this.random.nextInt(5)));
         this.dropLootStack(level, new ItemStack(Items.ECHO_SHARD, 8 + this.random.nextInt(9)));
         this.dropLootStack(level, new ItemStack(EndboundEmber.ETERNAL_TOTEM.get()));
-        // 晨曦之星改为由 Herobrine 掉落
-        this.dropLootStack(level, new ItemStack(EndboundEmber.DAWN_STAR.get()));
     }
 
     /** 单份战利品：从死亡点上方竖直落下，清零随机初速，仅加微小水平偏移避免几份叠在一起 */
     private void dropLootStack(ServerLevel level, ItemStack stack) {
+        if (!level.dimension().equals(Level.NETHER)) {
+            int count = stack.getCount();
+            // 奇数余量以一半概率保留，单件奖励也能保持期望数量减半。
+            stack.setCount(count / 2 + (count % 2 != 0 && this.random.nextBoolean() ? 1 : 0));
+            if (stack.isEmpty()) return;
+        }
         double ox = (this.random.nextDouble() - 0.5D) * 0.6D;
         double oz = (this.random.nextDouble() - 0.5D) * 0.6D;
         ItemEntity item = new ItemEntity(level,
@@ -2005,6 +2017,10 @@ public class Herobrine extends Monster implements RangedAttackMob {
         /** 破晓之敌对毕业装玩家增伤；箭雨统帅的箭会让玩家短暂无法疾跑 */
         @SubscribeEvent
         public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+            if (event.getEntity() instanceof Herobrine
+                    && event.getSource().getEntity() instanceof ZombieGirl) {
+                event.setAmount(event.getAmount() * 10.0F);
+            }
             if (event.getSource().getEntity() instanceof Herobrine boss
                     && event.getEntity() instanceof ServerPlayer player) {
                 if (boss.titleStats.baneOfDawn && holdsDawnGear(player)) {

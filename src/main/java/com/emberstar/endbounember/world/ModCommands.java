@@ -2,6 +2,7 @@ package com.emberstar.endbounember.world;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.item.DawnAmuletItem;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -44,6 +45,12 @@ public final class ModCommands {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("endbound_ember")
+                .then(Commands.literal("church")
+                        .requires(source -> source.getEntity() instanceof net.minecraft.server.level.ServerPlayer)
+                        .executes(context -> {
+                            DawnAmuletItem.Events.queryChurchLocator(context.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                 .then(Commands.literal("locate")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("camp")

@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EnderDragonExperienceMixin",
+    "PlayerDawnSweepMixin",
     "EnchantmentCompatibilityMixin",
     "EnchantmentMenuMixin",
     "DisplayInfoAccessor",
@@ -44,6 +45,7 @@
     "SmithingMenuDawnAmuletMixin"
   ],
   "client": [
+    "AnvilScreenMixin",
     "EnchantmentScreenPreviewMixin",
     "AdvancementToastMixin",
     "AdvancementWidgetGarbledTitleMixin",

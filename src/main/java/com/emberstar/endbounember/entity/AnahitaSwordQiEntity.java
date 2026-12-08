@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -70,7 +70,7 @@ public class AnahitaSwordQiEntity extends Entity {
         if (!(this.level() instanceof ServerLevel level)) return;
         if (this.tickCount > MAX_TICKS || this.ownerId == null || this.challengerId == null
                 || !(level.getEntity(this.ownerId) instanceof Anahita owner)
-                || !(level.getEntity(this.challengerId) instanceof ServerPlayer challenger)
+                || !(level.getEntity(this.challengerId) instanceof LivingEntity challenger)
                 || !owner.canSwordQiHit(challenger, this.empoweredMelee)) {
             this.discard();
             return;

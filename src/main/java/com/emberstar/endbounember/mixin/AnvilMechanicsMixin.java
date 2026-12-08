@@ -3,6 +3,7 @@ package com.emberstar.endbounember.mixin;
 import com.emberstar.endbounember.Config;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
@@ -11,10 +12,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -41,9 +42,16 @@ public abstract class AnvilMechanicsMixin {
         }
     }
 
-    @ModifyConstant(method = "createResult", constant = @Constant(intValue = 40, ordinal = 1))
-    private int endboundEmber$removeTooExpensiveLimit(int limit) {
-        return Config.ANVIL_MECHANICS_ENABLED.get() ? Integer.MAX_VALUE : limit;
+    @Redirect(
+            method = "createResult",
+            slice = @Slice(
+                    from = @At(value = "CONSTANT", args = "intValue=40", ordinal = 2),
+                    to = @At(value = "FIELD", target = "Lnet/minecraft/core/component/DataComponents;REPAIR_COST:Lnet/minecraft/core/component/DataComponentType;", ordinal = 2)),
+            at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;instabuild:Z", opcode = Opcodes.GETFIELD),
+            require = 1,
+            allow = 1)
+    private boolean endboundEmber$removeTooExpensiveLimit(Abilities abilities) {
+        return abilities.instabuild || Config.ANVIL_MECHANICS_ENABLED.get();
     }
 
     @Redirect(

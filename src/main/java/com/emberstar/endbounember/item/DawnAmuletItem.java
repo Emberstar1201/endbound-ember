@@ -23,6 +23,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -92,6 +94,14 @@ public class DawnAmuletItem extends Item {
                 && !Events.PENDING_CHURCH_LOCATORS.containsKey(player.getUUID())) {
             Events.notifyWhenChurchIsReady(player);
         }
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isShiftKeyDown()) return super.use(level, player, hand);
+        if (player instanceof ServerPlayer serverPlayer) Events.queryChurchLocator(serverPlayer);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     /** 是否佩戴护符：主手、副手或 Curios 饰品栏。 */
@@ -199,6 +209,24 @@ public class DawnAmuletItem extends Item {
             }
         }
 
+        public static void queryChurchLocator(ServerPlayer player) {
+            var server = player.serverLevel().getServer();
+            var locator = ChurchGeneration.getLocator(server);
+            if (locator.isPresent()) {
+                if (hasReceivedChurchLocator(player)) {
+                    sendChurchLocatorMessage(player, locator.get());
+                } else {
+                    PENDING_CHURCH_LOCATORS.remove(player.getUUID());
+                    sendChurchLocator(player, locator.get());
+                }
+            } else if (!hasReceivedChurchLocator(player)) {
+                notifyWhenChurchIsReady(player);
+            } else {
+                sendChurchLocatorStatus(player, ChurchGeneration.isGenerationFailed(server)
+                        ? ChurchLocatorStatus.FAILED : ChurchLocatorStatus.WAITING);
+            }
+        }
+
         private static void sendChurchLocatorStatus(ServerPlayer player, ChurchLocatorStatus status) {
             player.sendSystemMessage(Component.translatable(status == ChurchLocatorStatus.FAILED
                     ? "message.endbound_ember.church_locator_failed"
@@ -206,16 +234,19 @@ public class DawnAmuletItem extends Item {
         }
 
         private static void sendChurchLocator(ServerPlayer player, ChurchGeneration.Locator locator) {
+            sendChurchLocatorMessage(player, locator);
+            CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+            persisted.putBoolean(CHURCH_LOCATOR_SENT, true);
+            player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
+        }
+
+        private static void sendChurchLocatorMessage(ServerPlayer player, ChurchGeneration.Locator locator) {
             ResourceLocation dimensionId = locator.dimension().location();
             Component dimension = Component.translatableWithFallback(
                     dimensionId.toLanguageKey("dimension.endbound_ember"), dimensionId.toString());
             BlockPos entrance = locator.entrance();
             player.sendSystemMessage(Component.translatable("message.endbound_ember.church_locator",
                     dimension, entrance.getX(), entrance.getY(), entrance.getZ()));
-
-            CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-            persisted.putBoolean(CHURCH_LOCATOR_SENT, true);
-            player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         }
 
         /** 佩戴时清除并持续压制黑暗 / 凋零效果。 */

@@ -4,6 +4,8 @@
     "#minecraft:swords",
     "#minecraft:axes",
     "minecraft:trident",
-    "minecraft:mace"
+    "minecraft:mace",
+    "minecraft:bow",
+    "minecraft:crossbow"
   ]
 }

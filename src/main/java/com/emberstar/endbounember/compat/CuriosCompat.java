@@ -57,6 +57,23 @@ public final class CuriosCompat {
         return false;
     }
 
+    /** 原位替换功能栏和外观栏的全部指定物品，不递归物品内部容器。 */
+    public static void replaceMatching(LivingEntity entity, Item source, Item replacement) {
+        CuriosApi.getCuriosInventory(entity).ifPresent(inventory -> {
+            for (var handler : inventory.getCurios().values()) {
+                for (var stacks : java.util.List.of(handler.getStacks(), handler.getCosmeticStacks())) {
+                    for (int slot = 0; slot < stacks.getSlots(); slot++) {
+                        var stack = stacks.getStackInSlot(slot);
+                        if (stack.is(source)) {
+                            stacks.setStackInSlot(slot,
+                                    new net.minecraft.world.item.ItemStack(replacement, stack.getCount()));
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     /**
      * 取走饰品栏里所有满足条件的物品，返回取下来的副本。
      * 用于万灵之主夺走玩家的饰品。

@@ -15,7 +15,7 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.3.0** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.3.2** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## ⚠️ Special Notice
 
@@ -28,6 +28,37 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 <span style="color:orange">**😴 Why is it like this?** Because I'm too lazy to install a pile of extra mods, so I bundled every mechanic I wanted into this one. 🧩</span>
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
+
+### 1.3.1–1.3.2 Changelog
+
+#### Dawn and Dawn's Judgment Enhancements
+
+- The Dawn enchantment now supports ranged weapons such as bows and crossbows. Dawn's Judgment also gains the ranged scatter skill.
+- With full energy, the next eligible shot consumes the energy and activates scatter for 5 minutes. Each shot during this period fires 4 additional scatter arrows.
+- Each scatter arrow deals independent area damage without also stacking its own direct-hit damage.
+- Dawn's melee sweeping range is increased by 200%.
+
+#### Repeatable Church Coordinate Lookup
+
+- The initial south-entrance notification is retained. Sneak-right-click while holding the Dawn Amulet to look up the coordinates again, even after leaving and rejoining a server.
+- Sneak-right-clicking the upgraded Anahita amulet also privately reports the church coordinates while opening the discipline screen, without replacing its existing controls.
+- The Dawn Amulet chapter of the Endbound Book now includes a clickable lookup link. Each request reads the current server world's saved coordinates, works after rejoining, and is also available to existing players.
+- Added `/endbound_ember church`, a player lookup command requiring no administrator permissions. Appropriate messages are shown if the church is still generating or generation has failed.
+
+#### Encouragement and Combat Fixes
+
+- Expanded Encouragement: Fourteen Lines. Right-clicking Anahita opens a screen where you can choose up to 4 buffs before the duel, or start without any.
+- The fourteen lines correspond to the fourteen disciplines, providing movement speed, attack speed, projectile defense, absorption, lifesteal and damage-reduction piercing.
+- Line XIV, "Hymn of Humanity", provides Eternal Spark II; a higher enchantment level on the weapon takes precedence.
+- Fixed armor and damage reduction excessively suppressing damage when Anahita and HIM attack each other.
+- Fixed girls being unable to deal supporting damage to Anahita during a valid challenge, while retaining protection outside valid challenges.
+
+#### Anvil and Guide Fixes
+
+- Fixed Better Anvil Mechanics failing to remove the "Too Expensive!" restriction. Combining, repairing and enchanting now work at costs of 40 levels or more, provided the player has enough experience.
+- Fixed the client display to show the actual level cost instead of "Too Expensive!". Normal experience checks and costs remain, and free renaming is unchanged.
+- These anvil fixes use the existing `anvilMechanicsEnabled` option, enabled by default. In multiplayer, update both the client and server and keep this setting consistent.
+- Updated the relevant guide content in Simplified Chinese, Traditional Chinese, Hong Kong Traditional Chinese and English.
 
 ### 1.3.0 Changelog
 
@@ -62,6 +93,12 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
   - XII Silent Punctuation: lightning marks appear under enemies within 12 blocks; after 30 ticks they deal 12 base damage in a 2-block radius (±2 vertically), at most twice per round.
   - XIII The Unfulfilled Wish: a 60-point pool each round absorbs 25% of each resolved hit.
   - XIV The Finale Never Falls: own movement speed +20%, increased to +35% at or below 25% health.
+
+#### Encouragement: Fourteen Lines
+
+- Right-clicking Anahita now opens the Fourteen Lines screen; choose up to 4 buffs before the duel begins (you may also start with none).
+- Each line answers one discipline at roughly half its strength, covering movement, attack speed, projectile defense, absorption, lifesteal and damage-reduction piercing.
+- Line XIV "Hymn of Humanity": treated as Eternal Spark II (5% max health) and ignores Anahita's damage reduction; the first trigger reduces her max health by that amount instead, once. A higher weapon enchantment level is used if present.
 
 #### Anahita Amulet: Discipline Wheel
 
@@ -209,7 +246,7 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 - **Chain mining**: Vein, Tunnel, Stair Up/Down and Farming modes; toggle with the grave/tilde key, cycle with Shift+scroll, up to 64 extra blocks.
 - **Starlight Star**: grants Night Vision and 20% movement speed at maximum local brightness ≤14; both remain for 8 minutes after conditions end, and mob-kill XP is doubled.
-- **Anahita boss**: an auto-generated church; right-click the Saintess to duel; 2–3 or all 14 disciplines per round, Quartz Cross shelter, and a Sword of the Free Will plus 300,000 XP on victory.
+- **Anahita boss**: an auto-generated church; right-click the Saintess to duel; choose up to 4 Fourteen Lines buffs before the fight, then face 2–3 or all 14 disciplines per round with Quartz Cross shelter; a Sword of the Free Will plus 300,000 XP on victory.
 - **Life Halo**: active in the head or halo slot; +180 maximum health, unending vitality, creative flight, living truce and life's sanctuary; Morning Dew healing/burst and Nectar revival.
 - **Enchanting table improvements**: improved enchantment candidates with previews; each row can refresh candidates for experience and lapis and switch direction for free; configurable maximum enchantments and refresh count.
 - **Classic Bar**: bar-style health, absorption, armor, hunger, air and mount health, with optional values and adjustable height.

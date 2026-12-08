@@ -98,6 +98,7 @@ public final class AnahitaDisciplineClient {
             Vec3 position = player.getPosition(partialTick).subtract(cameraPos);
             pose.pushPose();
             pose.translate(position.x, position.y + player.getBbHeight() * 0.55, position.z);
+            pose.mulPose(event.getCamera().rotation());
             for (int i = 0; i < NUMERALS.length; i++) {
                 double angle = START + i * STEP + (player.tickCount + partialTick) * 0.008;
                 boolean active = (mask & (1 << i)) != 0;
@@ -105,8 +106,7 @@ public final class AnahitaDisciplineClient {
                 float scale = active ? 0.022F : 0.018F;
                 String numeral = NUMERALS[i];
                 pose.pushPose();
-                pose.translate(Math.cos(angle) * 1.45, 0.0, Math.sin(angle) * 1.45);
-                pose.mulPose(event.getCamera().rotation());
+                pose.translate(Math.cos(angle) * 1.45, Math.sin(angle) * 1.45, 0.0);
                 pose.scale(scale, -scale, scale);
                 font.drawInBatch(numeral, -font.width(numeral) / 2.0F, -font.lineHeight / 2.0F,
                         color, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);

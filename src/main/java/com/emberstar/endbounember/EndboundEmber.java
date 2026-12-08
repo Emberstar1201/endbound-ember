@@ -1625,6 +1625,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaDisciplinePayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.AnahitaSonnetPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FoodStatsPayload::register);

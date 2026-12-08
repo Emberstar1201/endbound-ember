@@ -1,7 +1,9 @@
 package com.emberstar.endbounember.world;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.ModEntities;
+import com.emberstar.endbounember.entity.ZombieGirl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +20,9 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -36,6 +40,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.IOUtilities;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -87,6 +92,28 @@ public final class ChurchGeneration {
         ChurchData data = server.overworld().getDataStorage().get(ChurchData.FACTORY, ChurchData.NAME);
         return data != null && (data.phase == Phase.UNSUPPORTED
                 || (data.phase == Phase.FAILED && (active == null || active.data != data)));
+    }
+
+    @SubscribeEvent
+    public static void onMobSpawnPosition(MobSpawnEvent.PositionCheck event) {
+        MobSpawnType type = event.getSpawnType();
+        if (type != MobSpawnType.NATURAL && type != MobSpawnType.CHUNK_GENERATION) return;
+        Mob mob = event.getEntity();
+        if (mob instanceof ZombieGirl || mob instanceof Anahita) return;
+        if (!(mob instanceof Enemy) && mob.getType().getCategory() != MobCategory.MONSTER) return;
+
+        ServerLevel level = event.getLevel().getLevel();
+        ServerLevel churchLevel = level.getServer().overworld();
+        if (!level.dimension().equals(churchLevel.dimension())) return;
+        ChurchData data = churchLevel.getDataStorage().get(ChurchData.FACTORY, ChurchData.NAME);
+        if (data == null || data.origin == null) return;
+        if (data.phase != Phase.SPAWNING && data.phase != Phase.SAINT_FAILED && data.phase != Phase.DONE) return;
+
+        BlockPos pos = mob.blockPosition();
+        if (pos.getX() >= data.origin.getX() - 32 && pos.getX() < data.origin.getX() + SIZE.getX() + 32
+                && pos.getZ() >= data.origin.getZ() - 32 && pos.getZ() < data.origin.getZ() + SIZE.getZ() + 32) {
+            event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+        }
     }
 
     @SubscribeEvent
