@@ -566,6 +566,7 @@ The placement-assist logic for Bedrock-style bridging is ported and adapted from
 | 。乄夜幽魂。☆ | ¥5 |
 | 丝羽珍 | ¥14.5 |
 |@我是💩，我写的东西全是？ | ¥5 |
+| 拾璃 | ¥9.5 |
 
 **Feedback contributors**: Shasnow, andan_, 鸿銞, Shixiangye
 
