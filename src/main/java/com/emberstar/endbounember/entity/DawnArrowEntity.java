@@ -55,6 +55,7 @@ public final class DawnArrowEntity extends AbstractArrow {
     private boolean confirmedDamage;
     /** Boss 箭与玩家箭分开调伤，且禁止拾取；存档后仍保留此限制。 */
     private boolean bossShot;
+    private boolean dawnBreakShot;
     private boolean disciplineShot;
     @Nullable private java.util.UUID anahitaTarget;
     private boolean anahitaNpcShot;
@@ -91,7 +92,14 @@ public final class DawnArrowEntity extends AbstractArrow {
         super(ModEntities.DAWN_ARROW.get(), shooter, level, ammo, weapon);
         pickup = Pickup.ALLOWED;
         setBaseDamage(BASE_DAMAGE);
-        if (weapon != null && weapon.getItem() instanceof DawnBreakBowItem) originatingBow = weapon;
+        if (weapon != null && weapon.getItem() instanceof DawnBreakBowItem) {
+            originatingBow = weapon;
+            dawnBreakShot = true;
+        }
+    }
+
+    public boolean isDawnBreakShot() {
+        return dawnBreakShot;
     }
 
     public ItemStack heldOriginatingBow(LivingEntity shooter) {
@@ -145,6 +153,7 @@ public final class DawnArrowEntity extends AbstractArrow {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("EndboundEmberDisciplineShot", this.disciplineShot);
         tag.putBoolean("EndboundEmberBossShot", this.bossShot);
+        tag.putBoolean("EndboundEmberDawnBreakShot", this.dawnBreakShot);
         tag.putInt("EndboundEmberBossShotAge", this.bossShotAge);
     }
 
@@ -153,6 +162,7 @@ public final class DawnArrowEntity extends AbstractArrow {
         super.readAdditionalSaveData(tag);
         this.disciplineShot = tag.getBoolean("EndboundEmberDisciplineShot");
         this.bossShot = tag.getBoolean("EndboundEmberBossShot");
+        this.dawnBreakShot = tag.getBoolean("EndboundEmberDawnBreakShot");
         this.bossShotAge = tag.getInt("EndboundEmberBossShotAge");
         if (this.bossShot) this.pickup = Pickup.DISALLOWED;
     }

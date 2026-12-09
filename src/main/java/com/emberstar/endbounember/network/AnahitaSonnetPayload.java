@@ -12,6 +12,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -39,8 +41,9 @@ public final class AnahitaSonnetPayload {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToClient(Open.TYPE, Open.CODEC, (packet, context) -> context.enqueueWork(() ->
-                Minecraft.getInstance().setScreen(new AnahitaSonnetScreen(packet.entityId()))));
+        registrar.playToClient(Open.TYPE, Open.CODEC, (packet, context) -> context.enqueueWork(() -> {
+            if (FMLEnvironment.dist == Dist.CLIENT) Client.open(packet);
+        }));
         registrar.playToServer(Confirm.TYPE, Confirm.CODEC, (packet, context) -> context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             if ((packet.mask() & ~AnahitaSonnetState.ALL_MASK) != 0) return;
@@ -48,6 +51,12 @@ public final class AnahitaSonnetPayload {
             if (!(player.level().getEntity(packet.entityId()) instanceof Anahita boss)) return;
             boss.startChallengeFromSonnet(player, packet.mask());
         }));
+    }
+
+    private static final class Client {
+        private static void open(Open packet) {
+            Minecraft.getInstance().setScreen(new AnahitaSonnetScreen(packet.entityId()));
+        }
     }
 
     /** 由圣女在右键时调用，打开选择界面。 */

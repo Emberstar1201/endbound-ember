@@ -1,0 +1,30 @@
+{
+  "name": "時間光環",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:time_halo",
+  "secret": true,
+  "advancement": "endbound_ember:book_time_halo",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:time_halo",
+      "text": "裝備喺頭部或者光環飾品欄。受到嘅傷害減半，並免疫負面狀態。玩家可以好似創造模式噉飛行，喺水底或者凌空挖掘都唔會變慢。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "維度傳送輪盤",
+      "text": "預設撳 I 開輪盤，用滑鼠指向主世界、地獄、終界或者時間亂流，放開滑鼠掣就可以傳送。$(br2)傳送同技能按鍵都可以喺控制設定度改。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "時間變慢同暫停",
+      "text": "數字鍵盤 1 令附近實體變慢；數字鍵盤 2 暫停附近實體同方塊更新，但玩家、玩家嘅載具、掉落物同經驗球唔受影響。$(br2)再撳同一個掣就可以關閉，兩種效果唔可以同時啟用。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "時間倒流",
+      "text": "第一次撳數字鍵盤 3 設定錨點同記錄附近實體；再撳一次就返到錨點，仲會還原仍然在場嘅已記錄實體嘅位置同生命值。唔會還原方塊或者復活已經死亡嘅生物。"
+    }
+  ]
+}

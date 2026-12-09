@@ -20,5 +20,7 @@ public class StardustWitchHaloItem extends ArmorItem {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.endbound_ember.accessory.ragnarok_protection")
                 .withStyle(style -> style.withColor(0xD7C4FF)));
+        tooltip.add(Component.translatable("item.endbound_ember.accessory.debuff_immunity")
+                .withStyle(style -> style.withColor(0x9BE7C4)));
     }
 }

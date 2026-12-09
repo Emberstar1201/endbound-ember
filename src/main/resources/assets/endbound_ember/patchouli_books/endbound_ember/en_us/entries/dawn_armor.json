@@ -14,7 +14,7 @@
       "type": "patchouli:smithing",
       "recipe": "endbound_ember:dawn_helmet",
       "title": "Dawn Helmet",
-      "text": "Requires: Dawn Template + Netherite Helmet + Dawn Amulet (retained in the addition slot; not consumed). Armor 3."
+      "text": "Requires: Dawn Template + Netherite Helmet + Dawn Amulet (retained in the addition slot; not consumed). Armor 3.$(br2)Dawn need not cover you from head to foot: wearing any one of its four armor pieces prevents the L2Hostility Ragnarok trait from sealing the wearer, but does not grant immunity to every hostile trait. With bare hands or any weapon, personally landing an effective hit on a monster with L2Hostility traits strips one trait unit per hit and drops its existing corresponding trait symbol; keep striking to strip the rest. Wearing any immunity accessory at the same time does not trigger the effect twice."
     },
     {
       "type": "patchouli:smithing",

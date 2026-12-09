@@ -66,6 +66,8 @@ public final class FreeWillEnchantments {
 
     /** 停滞穿透：命中时直接削弱任意生物的受击无敌帧，任意武器可附 */
     public static final ResourceKey<Enchantment> STAGNATION_PIERCE = key("stagnation_pierce");
+    /** 等级剥削：仅安装 L2 Hostility 时注册的五级武器附魔。 */
+    public static final ResourceKey<Enchantment> LEVEL_EXPLOITATION = key("level_exploitation");
 
     /** 停滞穿透：每级把目标无敌帧压低的比率。 */
     private static final float STAGNATION_INVULN_REDUCTION_PER_LEVEL = 0.2F;

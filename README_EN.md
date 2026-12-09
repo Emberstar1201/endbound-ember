@@ -15,7 +15,7 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.3.2** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.3.3** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## ⚠️ Special Notice
 
@@ -28,6 +28,27 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 <span style="color:orange">**😴 Why is it like this?** Because I'm too lazy to install a pile of extra mods, so I bundled every mechanic I wanted into this one. 🧩</span>
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
+
+### 1.3.3 Changelog
+
+#### L2 Hostility Integration
+
+- Added the Illumination Sonnet. Loot-eligible mobs with the Ragnarok trait can drop it when killed; obtaining it unlocks its advancement.
+- Right-click while holding the Sonnet to open the rules screen. Use the slider to cap mob levels, or suppress and restore individual traits. Hover over a trait action to see what it changes. Rules apply to the entire world and only operators can change them in multiplayer. Raising the cap does not raise mob levels by itself.
+- Added Level Exploitation, a weapon enchantment with five levels that lowers the target's current L2 Hostility level on hit. Upgraded Sword of the Free Will hits, certain Dawn Break arrows, and attacks while wearing designated halos, amulets, or Dawn armor can strip traits and drop their symbols.
+- Put trait symbols in a tamed zombie girl's backpack to grant her those traits. Her trait display updates when symbols are added or removed. Duplicate symbols do not stack, and suppressed traits have no effect.
+
+> This integration supports L2 Hostility 3.0.18. L2 Hostility is optional and is not required to play Endbound Ember.
+
+#### Halos, Amulets, and the Endbound Book
+
+- The Stardust Halo, Life Halo, Time Halo, Dawn Amulet, and Anahita's Amulet now grant immunity to harmful status effects from vanilla Minecraft and L2 Hostility.
+- Each halo has its own entry in the book's Items category, hidden until the player has obtained the halo and completed its associated advancement. Obtaining the Life Halo unlocks the new advancement “The Meaning of Life: Finale.” The Time and Stardust halos use their existing associated advancements.
+- Added a guide to obtaining and using the Illumination Sonnet. Story passages now show the crossover through what characters encounter, while the item entries explain the mechanics.
+
+#### Compatibility Fix
+
+- Fixed a dedicated-server error caused by loading the client-side screen for Anahita's pre-duel sonnet.
 
 ### 1.3.1–1.3.2 Changelog
 

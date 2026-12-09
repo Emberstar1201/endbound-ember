@@ -1,0 +1,20 @@
+{
+  "name": "Stardust Halo",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:stardust_witch_halo",
+  "secret": true,
+  "advancement": "endbound_ember:book_stardust_halo",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:stardust_witch_halo",
+      "text": "Wear it in the head or halo accessory slot. Its effects are passive. It lights your surroundings and increases attack speed by 250%. Players gain creative-style flight and ignore underwater and airborne mining penalties."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stardust Protection",
+      "text": "Reduces damage by 99%, prevents lethal damage, and blocks true damage and harmful effects. Falling into the void returns players to a respawn point.$(br2)Most mobs leave you alone unless provoked. With L2Hostility installed, Ragnarok cannot seal your equipment."
+    }
+  ]
+}

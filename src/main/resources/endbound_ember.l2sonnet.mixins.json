@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "compatibilityLevel": "JAVA_21",
+  "package": "com.emberstar.endbounember.compat.l2sonnet.mixin",
+  "plugin": "com.emberstar.endbounember.compat.l2sonnet.mixin.L2SonnetMixinPlugin",
+  "injectors": { "defaultRequire": 1 }
+}

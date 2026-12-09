@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.emberstar.endbounember.item.StardustWitchHaloEvents;
+import com.emberstar.endbounember.item.AccessoryDebuffImmunity;
 
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -20,7 +20,7 @@ public abstract class LifeHaloInstantEffectMixin {
     private void endboundEmber$blockInstantHarm(Entity source, Entity indirectSource, LivingEntity wearer,
             int amplifier, double potency, CallbackInfo ci) {
         if (((MobEffect) (Object) this).getCategory() == MobEffectCategory.HARMFUL
-                && StardustWitchHaloEvents.wearingLifeHalo(wearer)) {
+                && AccessoryDebuffImmunity.wears(wearer)) {
             ci.cancel();
         }
     }
@@ -28,7 +28,7 @@ public abstract class LifeHaloInstantEffectMixin {
     @Inject(method = "applyEffectTick", at = @At("HEAD"), cancellable = true)
     private void endboundEmber$blockTickHarm(LivingEntity wearer, int amplifier, CallbackInfoReturnable<Boolean> cir) {
         if (((MobEffect) (Object) this).getCategory() == MobEffectCategory.HARMFUL
-                && StardustWitchHaloEvents.wearingLifeHalo(wearer)) {
+                && AccessoryDebuffImmunity.wears(wearer)) {
             cir.setReturnValue(true);
         }
     }

@@ -1,0 +1,30 @@
+{
+  "name": "时间光环",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:time_halo",
+  "secret": true,
+  "advancement": "endbound_ember:book_time_halo",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:time_halo",
+      "text": "装备在头部或光环饰品栏。受到的伤害减半，并免疫负面状态。玩家可像创造模式一样飞行，水下或悬空挖掘也不会变慢。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "维度传送轮盘",
+      "text": "默认按 I 打开轮盘，将鼠标指向主世界、下界、末地或时间乱流，松开鼠标按键即可传送。$(br2)传送与技能按键均可在控制设置中修改。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "时间变慢与暂停",
+      "text": "小键盘 1 让附近实体变慢；小键盘 2 暂停附近实体及方块更新，但玩家、玩家的载具、掉落物和经验球不受影响。$(br2)再按同一个键可关闭，两种效果不能同时开启。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "时间倒流",
+      "text": "第一次按小键盘 3 设置锚点并记录附近实体；再次按下返回锚点，并还原仍在场的已记录实体的位置与生命值。不会还原方块或复活已死亡的生物。"
+    }
+  ]
+}

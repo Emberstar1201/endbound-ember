@@ -1,0 +1,29 @@
+{
+  "name": "Illumination Sonnet",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:illumination_sonnet",
+  "flag": "mod:l2hostility",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:illumination_sonnet",
+      "text": "The ink is still wet on the pages that fall from creatures marked by Ragnarok.$(br2)A player kill on a loot-eligible mob with that trait has a 15% base drop chance. Looting adds 5 percentage points per level, up to 30%."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How to Use",
+      "text": "Hold the book and right-click. Set the slider and select Apply to cap L2Hostility mob levels. Unlimited removes the cap. Raising the cap does not raise mob levels by itself.$(br2)Rules apply to the whole save. Only operators can edit them in multiplayer."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trait Rules",
+      "text": "Suppress traits one at a time to stop them from generating or taking effect. Restoring a trait lifts the restriction without granting it to mobs.$(br2)Put a trait symbol in a tamed zombie girl's backpack to grant her that trait. Duplicate symbols do not stack, and suppressed traits have no effect."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trait Symbols",
+      "text": "Wear a Stardust, Life, or Time Halo, either Dawn or Anahita's Amulet, or a piece of Dawn armor. Your hits strip one trait level and drop its symbol; a killing blow strips all remaining traits.$(br2)Upgraded Sword of the Free Will melee hits and Dawn Break arrows also work."
+    }
+  ]
+}

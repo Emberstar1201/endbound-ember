@@ -14,7 +14,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will",
       "title": "Step 1: Add the Base Sword",
-      "text": "Place the Sword of the Free Will in the left anvil slot."
+      "text": "Place the Sword of the Free Will in the left anvil slot.$(br2)Once upgraded, each effective melee hit you land with the sword on a monster bearing L2Hostility traits strips one trait unit and drops its existing corresponding trait symbol. Repeated blows can strip the rest, even without an immunity accessory. Starfire cuts its chains, but cannot swing the blade for you."
     },
     {
       "type": "patchouli:spotlight",

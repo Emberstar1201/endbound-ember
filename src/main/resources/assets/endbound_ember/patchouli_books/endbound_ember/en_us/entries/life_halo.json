@@ -1,0 +1,35 @@
+{
+  "name": "Life Halo",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:life_halo",
+  "secret": true,
+  "advancement": "endbound_ember:life_meaning_final",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:life_halo",
+      "text": "The Life Star guarded one life; the Life Halo makes room for many more breaths. Dew and echoes remind me that living is not only for oneself.$(br2)Wear it in the head or halo accessory slot. Supported companions can also wear it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Life's Sanctuary",
+      "text": "Grants +180 max health, passive healing, and no hunger or saturation drain. Health and base healing do not stack with the Life Star.$(br2)Players gain creative-style flight. The halo blocks harmful effects and mining and movement penalties. Mobs usually leave you alone unless you hurt them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Morning Dew Revival",
+      "text": "Press Numpad 4 to heal creatures within 16 blocks for 10 seconds. Excess healing becomes dew. While the skill is active, press again with at least 250 dew to deal area damage, up to 500. Cooldown: 60 seconds.$(br2)Both skill keys can be rebound in Controls."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Forbidden Nectar",
+      "text": "The halo records your tamed creatures' deaths while worn. Press Numpad 5, select an echo, and stay nearby for the 5-second channel. Revival costs 80 health and does not restore dropped items. Cooldown: 120 seconds."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trait Symbols",
+      "text": "With L2Hostility installed, your effective hits on a mob strip one trait level and drop its symbol. A killing blow strips the remaining traits. Wearing several eligible accessories does not multiply the drops."
+    }
+  ]
+}

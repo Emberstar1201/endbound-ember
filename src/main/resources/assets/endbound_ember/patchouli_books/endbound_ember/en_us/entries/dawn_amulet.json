@@ -50,7 +50,7 @@
     {
       "type": "patchouli:text",
       "title": "The Church's South Entrance",
-      "text": "The Dawn Amulet reveals the church's south entrance when you first obtain it. If you forget the coordinates, sneak-right-click while holding the amulet to ask again. The upgraded Anahita amulet also shows them when you sneak-right-click to open its disciplines.$(br2)$(command:/endbound_ember church)Click here to look up the entrance in this world$(/c). The coordinates are read from the server's save each time, even after you rejoin."
+      "text": "I thought dawn only lit the road until I attacked a monster bearing L2Hostility traits while wearing the amulet: each effective hit strips only one trait unit and drops its existing corresponding trait symbol; repeated hits can strip the rest. Bare hands or any weapon will do. Light does not strike in our stead.$(br2)The Dawn Amulet reveals the church's south entrance when you first obtain it. If you forget the coordinates, sneak-right-click while holding the amulet to ask again. The upgraded Anahita amulet also shows them when you sneak-right-click to open its disciplines.$(br2)$(command:/endbound_ember church)Click here to look up the entrance in this world$(/c). The coordinates are read from the server's save each time, even after you rejoin."
     },
     {
       "type": "patchouli:text",

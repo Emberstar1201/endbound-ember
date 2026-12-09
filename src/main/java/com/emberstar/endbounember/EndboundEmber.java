@@ -28,6 +28,7 @@ import com.emberstar.endbounember.item.DawnArrowItem;
 import com.emberstar.endbounember.item.DawnBreakBowItem;
 import com.emberstar.endbounember.item.EndStarItem;
 import com.emberstar.endbounember.item.HomeBellItem;
+import com.emberstar.endbounember.item.IlluminationSonnetItem;
 import com.emberstar.endbounember.item.LifeStarItem;
 import com.emberstar.endbounember.item.LifeHaloItem;
 import com.emberstar.endbounember.item.KiloSnatchItem;
@@ -1145,6 +1146,13 @@ public class EndboundEmber {
                     () -> new AnahitaFirstlightLiddellItem(
                             new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
 
+    // 未安装莱特朗恶意时不注册物品，而非仅在创造栏隐藏。
+    public static final DeferredItem<IlluminationSonnetItem> ILLUMINATION_SONNET =
+            ModList.get().isLoaded("l2hostility")
+                    ? ITEMS.register("illumination_sonnet", () -> new IlluminationSonnetItem(
+                            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)))
+                    : null;
+
     // 洛红雨：赤色刀锋，命中叠加赤雨印记，叠满引爆赤雨斩（属性值为相对玩家基础值的偏移）
     public static final DeferredItem<LuoHongyuItem> LUO_HONGYU = ITEMS.register(
             "luohongyu", () -> new LuoHongyuItem(new Item.Properties()
@@ -1364,6 +1372,7 @@ public class EndboundEmber {
                         output.accept(DAWN_TEMPLATE.get());
                         output.accept(DAWN_AMULET.get());
                         output.accept(ANAHITA_FIRSTLIGHT_LIDDELL.get());
+                        if (ILLUMINATION_SONNET != null) output.accept(ILLUMINATION_SONNET.get());
                         output.accept(LUO_HONGYU.get());
                         output.accept(FOOLS_SURPRISE_BAG.get());
                         ItemStack guideBook = createGuideBookForGift();
@@ -1569,6 +1578,15 @@ public class EndboundEmber {
                                     output.accept(createEnchantedBook(parameters.holders(),
                                             FreeWillEnchantments.STAGNATION_PIERCE, level));
                                 }
+                                if (ModList.get().isLoaded("l2hostility")
+                                        && parameters.holders().lookup(Registries.ENCHANTMENT)
+                                                .flatMap(lookup -> lookup.get(FreeWillEnchantments.LEVEL_EXPLOITATION))
+                                                .isPresent()) {
+                                    for (int level = 1; level <= 5; level++) {
+                                        output.accept(createEnchantedBook(parameters.holders(),
+                                                FreeWillEnchantments.LEVEL_EXPLOITATION, level));
+                                    }
+                                }
                             }).build());
 
     /** 创造栏晨曦盔甲与锻造配方保持一致：四种保护 III、耐久强化 II。 */
@@ -1623,9 +1641,11 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
         modEventBus.addListener(com.emberstar.endbounember.network.GirlInteractionPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.CompanionTraitDisplayPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaDisciplinePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaSonnetPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.IlluminationSonnetPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FoodStatsPayload::register);

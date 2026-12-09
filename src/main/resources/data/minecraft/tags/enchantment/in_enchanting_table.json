@@ -18,6 +18,7 @@
     "endbound_ember:fertile_bounty",
     "endbound_ember:auto_smelt",
     "endbound_ember:stagnation_pierce",
+    {"id": "endbound_ember:level_exploitation", "required": false},
     "endbound_ember:bloodthirst",
     "endbound_ember:entropy",
     "endbound_ember:plunder",

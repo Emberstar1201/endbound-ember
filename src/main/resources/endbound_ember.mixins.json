@@ -16,6 +16,7 @@
     "LifeHaloFoodDataMixin",
     "LifeHaloPlayerFoodDataMixin",
     "LifeHaloInstantEffectMixin",
+    "AccessoryForcedEffectMixin",
     "ItemEntityCactusDamageMixin",
     "ItemStackMadeInChinaMixin",
     "LevelTimeStopBlockEntityMixin",

@@ -1,0 +1,35 @@
+{
+  "name": "生命光環",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:life_halo",
+  "secret": true,
+  "advancement": "endbound_ember:life_meaning_final",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:life_halo",
+      "text": "生命之星護住一條命，生命光環卻想為更多呼吸留出位置。朝露和迴響提醒我：活著不該只顧自己。$(br2)裝備喺頭部或者光環飾品欄，受支援嘅同伴都可以佩戴。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "生命庇護",
+      "text": "增加 180 點生命上限並持續回血，飢餓值同飽和值唔再消耗。生命上限同基礎回血唔會同生命之星疊加。$(br2)佩戴者免疫負面狀態同挖掘、移動懲罰，玩家可以好似創造模式噉飛行。生物通常唔會主動攻擊你，但畀你打傷之後可以還擊。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "朝露復甦",
+      "text": "預設撳數字鍵盤 4，持續 10 秒治療 16 格內嘅生物，多出嚟嘅治療量會積成朝露。技能生效期間儲夠 250 點後可以再撳一次，釋放最多 500 點範圍傷害。冷卻 60 秒。$(br2)兩個技能都可以喺控制設定度改鍵。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "禁忌·生命瓊露",
+      "text": "佩戴期間，自己馴服嘅生物死亡時會留下生命迴響。預設撳數字鍵盤 5，揀好迴響後喺原地附近引導 5 秒。復活消耗 80 點生命值，唔會還原已掉落嘅物品。冷卻 120 秒。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "詞條符號",
+      "text": "裝咗 L2Hostility 時，佩戴者有效打中怪物可以剝除一級詞條，掉落對應嘅符號；擊殺時會剝除其餘詞條。同時佩戴幾件符合條件嘅飾品唔會增加掉落。"
+    }
+  ]
+}

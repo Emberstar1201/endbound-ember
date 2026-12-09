@@ -14,7 +14,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will",
       "title": "鐵砧左槽：人權劍",
-      "text": "將人權劍放入鐵砧左側。"
+      "text": "將人權劍放入鐵砧左側。$(br2)升級後由你持劍有效近戰命中帶有L2Hostility詞條的怪物，每擊只剝奪牠一個詞條單位，並掉落對應嘅現有詞條符號；可以反覆揮劍直到剝完，唔使佩戴免疫飾品。星火斬斷枷鎖，卻唔會隔空代你揮劍。"
     },
     {
       "type": "patchouli:spotlight",

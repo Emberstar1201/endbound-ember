@@ -9,6 +9,8 @@ import com.emberstar.endbounember.world.ModAdvancements;
 import java.util.EnumSet;
 import java.util.UUID;
 
+import com.emberstar.endbounember.compat.l2sonnet.L2SonnetHooks;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.CompoundTag;
@@ -60,6 +62,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ArmorItem;
@@ -122,7 +125,11 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private int dailyAffection;
     @Nullable private BlockPos campGuardCenter;
     /** 仅保存 27 格少女物品栏（3×9）；前 6 格菜单槽位是实体实际装备槽的代理。 */
-    protected final ItemStackHandler companionInventory = new ItemStackHandler(27);
+    private long companionInventoryRevision;
+    protected final ItemStackHandler companionInventory = new ItemStackHandler(27) {
+        @Override protected void onContentsChanged(int slot) { companionInventoryRevision++; }
+        @Override protected void onLoad() { companionInventoryRevision++; }
+    };
     private int tridentCooldown;
     /** 生命值已在加入世界时随机化（25~50）的标记，避免重复随机。 */
     public static final String HEALTH_ROLLED_TAG = "EndboundHealthRolled";
@@ -213,6 +220,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 this.companionInventory.setSize(27);
             }
         }
+        L2SonnetHooks.restoreCompanionHealth(this, tag);
     }
 
     /** 日记每页对应一段日期记录，使用独立翻译键，客户端按各自语言显示。 */
@@ -778,6 +786,10 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         return ItemStack.EMPTY;
     }
 
+    public long getCompanionInventoryRevision() {
+        return this.companionInventoryRevision;
+    }
+
     public int getCompanionInventorySize() {
         return this.companionInventory.getSlots();
     }
@@ -952,6 +964,13 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         /** 客户端 Screen 渲染活体预览用，返回本菜单绑定的少女实体。 */
         public ZombieGirl getEntity() { return container.entity; }
         @Override public boolean stillValid(Player player) { return container.entity.distanceToSqr(player) < 64.0D; }
+        @Override public void clicked(int slot, int button, ClickType type, Player player) {
+            long before = container.entity.getCompanionInventoryRevision();
+            super.clicked(slot, button, type, player);
+            if (before != container.entity.getCompanionInventoryRevision()) {
+                L2SonnetHooks.refreshCompanionEquipment(container.entity);
+            }
+        }
         @Override public ItemStack quickMoveStack(Player player, int index) {
             Slot source = this.slots.get(index);
             if (!source.hasItem()) return ItemStack.EMPTY;
@@ -1010,9 +1029,16 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         }
         @Override public int getContainerSize() { return 33; }
         @Override public boolean isEmpty() { for (int i = 0; i < 33; i++) if (!getItem(i).isEmpty()) return false; return true; }
-        @Override public ItemStack removeItem(int slot, int amount) { ItemStack current = getItem(slot); if (current.isEmpty()) return ItemStack.EMPTY; ItemStack result = current.split(amount); if (slot < 6) entity.setItemSlot(equipmentSlot(slot), current); return result; }
+        @Override public ItemStack removeItem(int slot, int amount) {
+            ItemStack current = getItem(slot);
+            if (current.isEmpty()) return ItemStack.EMPTY;
+            ItemStack result = current.split(amount);
+            if (slot < 6) entity.setItemSlot(equipmentSlot(slot), current);
+            else if (current.isEmpty()) entity.companionInventory.setStackInSlot(slot - 6, ItemStack.EMPTY);
+            return result;
+        }
         @Override public ItemStack removeItemNoUpdate(int slot) { ItemStack result = getItem(slot).copy(); setItem(slot, ItemStack.EMPTY); return result; }
-        @Override public void setChanged() { }
+        @Override public void setChanged() { entity.companionInventoryRevision++; }
         @Override public boolean stillValid(Player player) { return entity.isAlive(); }
         @Override public void clearContent() { for (int i = 0; i < 33; i++) setItem(i, ItemStack.EMPTY); }
         private static EquipmentSlot equipmentSlot(int index) { return switch (index) { case 0 -> EquipmentSlot.HEAD; case 1 -> EquipmentSlot.CHEST; case 2 -> EquipmentSlot.LEGS; case 3 -> EquipmentSlot.FEET; case 4 -> EquipmentSlot.MAINHAND; default -> EquipmentSlot.OFFHAND; }; }

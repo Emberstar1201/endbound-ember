@@ -1,0 +1,30 @@
+{
+  "name": "Time Halo",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:time_halo",
+  "secret": true,
+  "advancement": "endbound_ember:book_time_halo",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:time_halo",
+      "text": "Wear it in the head or halo accessory slot. It halves incoming damage and blocks harmful status effects. Players gain creative-style flight and ignore underwater and airborne mining penalties."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dimension Wheel",
+      "text": "Press I to open the wheel. Point toward the Overworld, the Nether, the End, or Time Turbulence and release the mouse button to travel.$(br2)These controls can be rebound in Controls."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Slow or Stop Time",
+      "text": "Numpad 1 slows nearby entities. Numpad 2 freezes nearby entities and block updates, but not players, their mounts, dropped items, or XP orbs.$(br2)Press the same key again to switch it off. Slow and Stop cannot run together."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rewind",
+      "text": "Press Numpad 3 to set an anchor and record nearby entities. Press it again to return to the anchor and restore the recorded positions and health of entities still present. Rewind does not restore blocks or revive slain mobs."
+    }
+  ]
+}

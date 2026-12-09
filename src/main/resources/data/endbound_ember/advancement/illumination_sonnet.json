@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "l2hostility"
+    }
+  ],
+  "parent": "endbound_ember:root",
+  "display": {
+    "icon": {"id": "endbound_ember:illumination_sonnet"},
+    "title": {"translate": "advancements.endbound_ember.illumination_sonnet.title"},
+    "description": {"translate": "advancements.endbound_ember.illumination_sonnet.description"},
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "granted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

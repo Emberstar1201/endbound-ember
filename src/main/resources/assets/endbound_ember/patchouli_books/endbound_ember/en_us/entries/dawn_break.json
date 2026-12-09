@@ -13,7 +13,7 @@
     {
       "type": "patchouli:text",
       "title": "Extra Abilities",
-      "text": "§lVerdict Lightning: §r 20% chance on hit to deal 40 additional sourced void damage.$(br2)§lDawnfall: §r ×2.5 damage to undead, ×3.4 damage to bosses."
+      "text": "§lVerdict Lightning: §r 20% chance on hit to deal 40 additional sourced void damage.$(br2)§lDawnfall: §r ×2.5 damage to undead, ×3.4 damage to bosses.$(br2)When a Dawn Arrow scores an effective hit on a monster bearing L2Hostility traits, each arrow strips one trait unit from that target and drops its existing corresponding trait symbol. Repeated hits can strip the rest, without wearing an immunity accessory. The verdict falls where the arrow lands, not in an aura around the archer."
     },
     {
       "type": "patchouli:smithing",

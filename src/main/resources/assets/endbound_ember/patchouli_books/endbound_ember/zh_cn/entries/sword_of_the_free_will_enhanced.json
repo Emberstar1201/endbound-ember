@@ -14,7 +14,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will",
       "title": "铁砧左槽：人权剑",
-      "text": "将人权剑放入铁砧左侧。"
+      "text": "将人权剑放入铁砧左侧。$(br2)当升级后的剑由你挥出并有效近战命中带有L2Hostility词条的怪物，每击只剥夺它一个词条单位，并掉落对应的现有词条符号；可反复挥剑直至剥完，无需佩戴免疫饰品。星火斩断枷锁，而非隔空替你挥剑。"
     },
     {
       "type": "patchouli:spotlight",

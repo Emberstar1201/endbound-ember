@@ -2,6 +2,7 @@ package com.emberstar.endbounember.mixin;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.CuriosCompat;
+import com.emberstar.endbounember.compat.L2CombatCompat;
 import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.item.AnahitaFirstlightLiddellItem;
 import com.emberstar.endbounember.item.DawnAmuletItem;
@@ -26,7 +27,7 @@ public abstract class RagnarokTraitMixin {
     private void endboundEmber$protectAccessories(int level, LivingEntity target, CallbackInfo ci) {
         // 诸神黄昏会延迟随机替换装备/Curios 槽为封印物品；必须在抽取槽位之前拦截整轮，
         // 才能同时保护防护饰品本身和其它饰品，不会出现护符先被封、其它槽位随即失去保护。
-        if (endboundEmber$hasSealProtection(target)) {
+        if (endboundEmber$hasSealProtection(target) || L2CombatCompat.wearsDawnArmor(target)) {
             ci.cancel();
         }
     }
@@ -35,6 +36,7 @@ public abstract class RagnarokTraitMixin {
     private static boolean endboundEmber$hasSealProtection(LivingEntity wearer) {
         // 生命光环佩戴者同样在抽取槽位前免除整轮封印，避免光环先被封后失去被动保护。
         if (StardustWitchHaloEvents.wearingStardustHalo(wearer)
+                || StardustWitchHaloEvents.wearingTimeHalo(wearer)
                 || StardustWitchHaloEvents.wearingLifeHalo(wearer)) return true;
         if (wearer instanceof Player player) {
             return DawnAmuletItem.isEquipped(player) || AnahitaFirstlightLiddellItem.isEquipped(player);

@@ -1,0 +1,20 @@
+{
+  "name": "星塵光環",
+  "category": "endbound_ember:items",
+  "icon": "endbound_ember:stardust_witch_halo",
+  "secret": true,
+  "advancement": "endbound_ember:book_stardust_halo",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:stardust_witch_halo",
+      "text": "裝備在頭部或光環飾品欄即可生效，無須按鍵。它會照亮四周，並增加 250% 攻擊速度。玩家可像創造模式一樣飛行，水下或懸空挖掘也不會變慢。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "星塵庇護",
+      "text": "減免 99% 傷害，抵銷致命傷害，免疫真實傷害與負面狀態。玩家跌入虛空時會被送回重生點。$(br2)大多數生物未被挑釁時不會主動攻擊你。安裝 L2Hostility 時，諸神黃昏無法封印你的裝備。"
+    }
+  ]
+}

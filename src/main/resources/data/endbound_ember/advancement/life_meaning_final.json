@@ -1,0 +1,18 @@
+{
+  "parent": "endbound_ember:life_meaning",
+  "display": {
+    "icon": {"id": "endbound_ember:life_halo"},
+    "title": {"translate": "advancements.endbound_ember.life_meaning_final.title"},
+    "description": {"translate": "advancements.endbound_ember.life_meaning_final.description"},
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "obtain_halo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"items": "endbound_ember:life_halo"}]}
+    }
+  }
+}
