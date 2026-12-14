@@ -1,23 +1,14 @@
 package com.emberstar.endbounember.item;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.block.DoomPillarBlock;
-import com.emberstar.endbounember.block.DoomPillarBlockEntity;
-import com.emberstar.endbounember.compat.FriendlyMobs;
 import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.enchantment.FreeWillEnchantments;
-import com.emberstar.endbounember.entity.Anahita;
+import com.emberstar.endbounember.enchantment.ProtectionExpansion;
 import com.emberstar.endbounember.entity.DawnSwordQiEntity;
-import com.emberstar.endbounember.network.ShockwaveVisualPayload;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -33,9 +24,6 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -54,16 +42,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 人权剑 / 人权剑·星火永燃。
  *
- * <p>本体不带耐久，每次普通攻击命中都会随斩击挥出剑气；携带「晨映之花」时剑气伤害提升至 350%，
- * 强化版独有固有技能「人的意志」，剑气自动化为必定暴击、无视护甲的蓝火剑气。</p>
+ * <p>本体不带耐久。基础版近战命中挥出剑气；强化版改为十四条可切换的剑律，
+ * 不再每次命中自动释放长程蓝火剑气。</p>
  */
 public class SwordOfTheFreeWillItem extends Item {
     /** 剑气最大飞行距离（格）。 */
@@ -91,12 +75,6 @@ public class SwordOfTheFreeWillItem extends Item {
     /** 星火不灭抵挡致命伤害的冷却：300 秒。 */
     public static final int ETERNAL_SPARK_COOLDOWN_TICKS = 6000;
     private static final String SPARK_COOLDOWN_TAG = "EndboundEmberEternalSparkCooldown";
-
-    /** 冲击波在十个 tick 内从施法位置扩散到十格，每个目标只受伤一次。 */
-    private static final double SHOCKWAVE_RADIUS = 10.0D;
-    private static final float SHOCKWAVE_DAMAGE = 50.0F;
-    private static final List<Shockwave> SHOCKWAVES = new ArrayList<>();
-    private static final String LAST_SHOCKWAVE_TICK_TAG = "EndboundEmberLastShockwaveTick";
 
     private final boolean enhanced;
 
@@ -143,7 +121,9 @@ public class SwordOfTheFreeWillItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("item.endbound_ember.sword_of_the_free_will.shockwave")
+        tooltip.add(Component.translatable(this.enhanced
+                        ? "item.endbound_ember.sword_of_the_free_will.enhanced"
+                        : "item.endbound_ember.sword_of_the_free_will.parry")
                 .withStyle(style -> style.withColor(this.enhanced ? ENHANCED_COLOR : BASE_COLOR)));
     }
 
@@ -177,18 +157,16 @@ public class SwordOfTheFreeWillItem extends Item {
         bless(mutable, level, ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(id)), value);
     }
 
-    /**
-     * 随普通攻击挥出剑气：白火为 100%（晨映之花 350%），
-     * 强化版固有技能使剑气固定为 500% 且必定暴击、无视护甲的蓝火。
-     */
+    /** 随基础版普通攻击或晨映之花命中挥出剑气。 */
     private static void castQi(ServerLevel level, LivingEntity attacker, LivingEntity hitTarget,
             ItemStack stack, boolean blue) {
+        boolean dawnBloom = FreeWillEnchantments.hasDawnBloom(stack);
+        int expansion = dawnBloom ? ProtectionExpansion.levelOf(stack, ProtectionExpansion.Type.DAWN_BLOOM) : 0;
         double multiplier = blue
                 ? FreeWillEnchantments.BLUE_FLAME_MULTIPLIER
-                : (FreeWillEnchantments.hasDawnBloom(stack)
-                        ? FreeWillEnchantments.DAWN_BLOOM_MULTIPLIER
-                        : 1.0D);
-        float damage = (float) (attacker.getAttributeValue(Attributes.ATTACK_DAMAGE) * multiplier);
+                : (dawnBloom ? FreeWillEnchantments.DAWN_BLOOM_MULTIPLIER : 1.0D);
+        float damage = (float) (attacker.getAttributeValue(Attributes.ATTACK_DAMAGE)
+                * multiplier * (1.0D + 0.1D * expansion));
         if (blue) damage = (float) (damage * FreeWillEnchantments.BLUE_CRIT_MULTIPLIER);
 
         ResourceKey<DamageType> type = blue
@@ -212,7 +190,9 @@ public class SwordOfTheFreeWillItem extends Item {
             if (along < -half || along > QI_RANGE + half) continue;
             if (toTarget.subtract(direction.scale(along)).length() > half) continue;
             target.invulnerableTime = 0;
-            target.hurt(source, damage);
+            if (target.hurt(source, damage) && expansion > 0 && target.isAlive() && !target.fireImmune()) {
+                target.igniteForSeconds(expansion);
+            }
         }
 
         DawnSwordQiEntity qi = new DawnSwordQiEntity(level, attacker, eye, direction, QI_RANGE);
@@ -220,141 +200,9 @@ public class SwordOfTheFreeWillItem extends Item {
         level.addFreshEntity(qi);
     }
 
-    /** 只启动技能，不消费右键事件，后续的剑格挡与拂晓技能继续照常处理。 */
-    private void castShockwave(ServerPlayer player) {
-        long time = player.level().getGameTime();
-        var data = player.getPersistentData();
-        // 双手与方块交互可能在同一 tick 派发多个事件，只合并同一次输入。
-        if (data.contains(LAST_SHOCKWAVE_TICK_TAG) && data.getLong(LAST_SHOCKWAVE_TICK_TAG) == time) return;
-        data.putLong(LAST_SHOCKWAVE_TICK_TAG, time);
-        ServerLevel level = player.serverLevel();
-        SHOCKWAVES.add(new Shockwave(level, player.getUUID(), player.position(), this.enhanced));
-        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
-                SoundSource.PLAYERS, 1.0F, 1.3F);
-    }
-
-    private static final class Shockwave {
-        private final ServerLevel level;
-        private final UUID owner;
-        private final Vec3 origin;
-        private final boolean blue;
-        private final Set<UUID> hit = new HashSet<>();
-        private final List<BlockPos> pillars = new ArrayList<>();
-        private int age;
-
-        private Shockwave(ServerLevel level, UUID owner, Vec3 origin, boolean blue) {
-            this.level = level;
-            this.owner = owner;
-            this.origin = origin;
-            this.blue = blue;
-            // 只枚举已加载区块的方块实体，既不强加载区块，也不逐格扫描整个球体。
-            int minX = net.minecraft.util.Mth.floor(origin.x - SHOCKWAVE_RADIUS) >> 4;
-            int maxX = net.minecraft.util.Mth.floor(origin.x + SHOCKWAVE_RADIUS) >> 4;
-            int minZ = net.minecraft.util.Mth.floor(origin.z - SHOCKWAVE_RADIUS) >> 4;
-            int maxZ = net.minecraft.util.Mth.floor(origin.z + SHOCKWAVE_RADIUS) >> 4;
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    var chunk = level.getChunkSource().getChunkNow(x, z);
-                    if (chunk == null) continue;
-                    for (var blockEntity : chunk.getBlockEntities().values()) {
-                        if (blockEntity instanceof DoomPillarBlockEntity pillar
-                                && pillarDistance(pillar.getBlockPos()) <= SHOCKWAVE_RADIUS * SHOCKWAVE_RADIUS) {
-                            this.pillars.add(pillar.getBlockPos().immutable());
-                        }
-                    }
-                }
-            }
-        }
-
-        /** 按柱子的整个三格碰撞高度计算距离，站在柱顶旁也能完整清柱。 */
-        private double pillarDistance(BlockPos pos) {
-            AABB box = new AABB(pos.getX(), pos.getY(), pos.getZ(),
-                    pos.getX() + 1.0D, pos.getY() + DoomPillarBlock.HEIGHT, pos.getZ() + 1.0D);
-            return box.distanceToSqr(this.origin);
-        }
-
-        private boolean tick(ServerPlayer player) {
-            double radius = ++this.age;
-            double radiusSqr = radius * radius;
-            // 保留击杀归属但不伪装成玩家直接近战，避免拂晓成长和暴击放大固定的 50 点伤害。
-            DamageSource source = new DamageSource(this.level.registryAccess()
-                    .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(FreeWillEnchantments.VOID_SPARK),
-                    null, player);
-            for (LivingEntity target : this.level.getEntitiesOfClass(LivingEntity.class,
-                    new AABB(this.origin, this.origin).inflate(radius), candidate -> candidate.isAlive()
-                            && !candidate.isSpectator() && !FriendlyMobs.isProtected(candidate)
-                            && !player.isAlliedTo(candidate)
-                            && (candidate instanceof Enemy || candidate instanceof EnderDragon
-                                    || candidate.getType().getCategory() == MobCategory.MONSTER))) {
-                if (this.hit.contains(target.getUUID())
-                        || target.getBoundingBox().distanceToSqr(this.origin) > radiusSqr) continue;
-                this.hit.add(target.getUUID());
-                target.invulnerableTime = 0;
-                if (target instanceof Anahita boss) {
-                    boss.hurtByPlayerShockwave(source, SHOCKWAVE_DAMAGE);
-                    continue;
-                }
-                target.hurt(source, SHOCKWAVE_DAMAGE);
-                // 直接设置径向冲量，保证击飞效果不被怪物的击退抗性完全抵消。
-                Vec3 away = target.position().subtract(this.origin).multiply(1.0D, 0.0D, 1.0D);
-                if (away.lengthSqr() < 1.0E-6D) away = player.getLookAngle().multiply(1.0D, 0.0D, 1.0D);
-                if (away.lengthSqr() < 1.0E-6D) away = new Vec3(1.0D, 0.0D, 0.0D);
-                Vec3 impulse = away.normalize().scale(1.6D);
-                target.setDeltaMovement(impulse.x, 0.8D, impulse.z);
-                target.hurtMarked = true;
-            }
-            // 清柱走原有碎裂路径，血条、三段方块与 Boss 分摊判定都会正常清理。
-            this.pillars.removeIf(pos -> {
-                if (pillarDistance(pos) > radiusSqr) return false;
-                if (this.level.hasChunkAt(pos)
-                        && this.level.getBlockEntity(pos) instanceof DoomPillarBlockEntity pillar) {
-                    pillar.applyDamage(DoomPillarBlockEntity.MAX_HEALTH);
-                }
-                return true;
-            });
-            if (this.age == 1) {
-                // 只发送一次：由同一批火焰向外运动，不再逐 tick 留下一圈静止粒子。
-                PacketDistributor.sendToPlayersNear(this.level, null,
-                        this.origin.x, this.origin.y, this.origin.z, 32.0D,
-                        new ShockwaveVisualPayload(this.origin.x, this.origin.y + 0.4D, this.origin.z,
-                                this.blue, SHOCKWAVE_RADIUS));
-            }
-            return radius >= SHOCKWAVE_RADIUS;
-        }
-    }
-
     /** 人权剑攻击、技能与掉落事件。 */
     @EventBusSubscriber(modid = EndboundEmber.MODID)
     public static class Events {
-        @SubscribeEvent(priority = EventPriority.HIGHEST)
-        public static void onShockwaveUse(PlayerInteractEvent.RightClickItem event) {
-            tryShockwave(event.getEntity(), event.getItemStack());
-        }
-
-        @SubscribeEvent(priority = EventPriority.HIGHEST)
-        public static void onShockwaveBlockUse(PlayerInteractEvent.RightClickBlock event) {
-            tryShockwave(event.getEntity(), event.getItemStack());
-        }
-
-        private static void tryShockwave(Player player, ItemStack stack) {
-            if (!(player instanceof ServerPlayer serverPlayer) || player.isSpectator() || player.isUsingItem()) return;
-            if (stack.getItem() instanceof SwordOfTheFreeWillItem sword) sword.castShockwave(serverPlayer);
-        }
-
-        @SubscribeEvent
-        public static void onShockwaveTick(ServerTickEvent.Post event) {
-            SHOCKWAVES.removeIf(wave -> {
-                if (wave.level.getServer() != event.getServer()) return false;
-                ServerPlayer player = event.getServer().getPlayerList().getPlayer(wave.owner);
-                return player == null || !player.isAlive() || player.level() != wave.level || wave.tick(player);
-            });
-        }
-
-        @SubscribeEvent
-        public static void onServerStopped(ServerStoppedEvent event) {
-            SHOCKWAVES.removeIf(wave -> wave.level.getServer() == event.getServer());
-        }
-
         /** 持剑减伤先参与正常伤害结算，不在原始伤害阶段判断是否致命。 */
         @SubscribeEvent
         public static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -407,7 +255,8 @@ public class SwordOfTheFreeWillItem extends Item {
             boolean isFreeWillSword = weapon.getItem() instanceof SwordOfTheFreeWillItem;
             // 晨映之花可附在其它武器上：命中时同样释放 350% 的白火剑气。
             if (!isFreeWillSword && !FreeWillEnchantments.hasDawnBloom(weapon)) return;
-            boolean blue = weapon.getItem() instanceof SwordOfTheFreeWillItem sword && sword.isEnhanced();
+            // 强化版以选中的剑律取代每刀自动释放的远程蓝火剑气。
+            if (weapon.getItem() instanceof SwordOfTheFreeWillItem sword && sword.isEnhanced()) return;
             if (!(attacker.level() instanceof ServerLevel level)) return;
             // 同一次横扫命中多个目标时只挥出一道剑气
             long gameTime = level.getGameTime();
@@ -415,7 +264,7 @@ public class SwordOfTheFreeWillItem extends Item {
             if (data.getLong(LAST_QI_TICK_TAG) == gameTime) return;
             data.putLong(LAST_QI_TICK_TAG, gameTime);
 
-            castQi(level, attacker, event.getEntity(), weapon, blue);
+            castQi(level, attacker, event.getEntity(), weapon, false);
         }
 
         /** 捡起人权剑即点亮「我们逝去，我们永恒」。 */

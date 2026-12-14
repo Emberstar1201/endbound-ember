@@ -2,6 +2,8 @@ package com.emberstar.endbounember.world;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.l2sonnet.L2SonnetHooks;
+import com.emberstar.endbounember.compat.l2sonnet.L2SonnetSupport;
 import com.emberstar.endbounember.item.DawnAmuletItem;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -9,14 +11,19 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -39,6 +46,18 @@ public final class ModCommands {
             new SimpleCommandExceptionType(Component.literal("无法生成愚者村民"));
     private static final SimpleCommandExceptionType ERROR_TRADING_DISABLED =
             new SimpleCommandExceptionType(Component.literal("更好的村民交易机制已在配置中关闭"));
+    private static final SimpleCommandExceptionType ERROR_L2HOSTILITY_MISSING =
+            new SimpleCommandExceptionType(Component.literal("需要安装 L2Hostility 3.0.18 才能使用词条测试指令"));
+    private static final SimpleCommandExceptionType ERROR_INVALID_ENTITY =
+            new SimpleCommandExceptionType(Component.literal("无效的实体类型 ID，请检查拼写"));
+    private static final SimpleCommandExceptionType ERROR_ENTITY_NOT_LIVING =
+            new SimpleCommandExceptionType(Component.literal("该实体不是活体，无法注入词条"));
+    private static final SimpleCommandExceptionType ERROR_SPAWN_FAILED =
+            new SimpleCommandExceptionType(Component.literal("实体生成失败"));
+    private static final SimpleCommandExceptionType ERROR_TRAIT_NOT_FOUND =
+            new SimpleCommandExceptionType(Component.literal("未找到指定词条，请检查拼写"));
+    private static final SimpleCommandExceptionType ERROR_TRAIT_INJECT_FAILED =
+            new SimpleCommandExceptionType(Component.literal("词条注入失败，请检查日志"));
 
     private ModCommands() {}
 
@@ -69,6 +88,31 @@ public final class ModCommands {
                                 .executes(context -> summonFool(context.getSource())))
                         .then(Commands.literal("cemetery")
                                 .executes(context -> summonCemetery(context.getSource()))))
+                // 测试用：召唤带有指定 L2Hostility 词条的实体
+                .then(Commands.literal("test")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("summon_trait")
+                                .then(Commands.argument("entity", ResourceLocationArgument.id())
+                                        // 完整形式：/endbound_ember test summon_trait <entity> <trait> <rank>
+                                        .then(Commands.argument("trait", ResourceLocationArgument.id())
+                                                .then(Commands.argument("rank", IntegerArgumentType.integer(1))
+                                                        .executes(context -> summonWithTrait(
+                                                                context.getSource(),
+                                                                ResourceLocationArgument.getId(context, "entity"),
+                                                                ResourceLocationArgument.getId(context, "trait"),
+                                                                IntegerArgumentType.getInteger(context, "rank"))))
+                                                // 省略 rank 时默认为 1
+                                                .executes(context -> summonWithTrait(
+                                                        context.getSource(),
+                                                        ResourceLocationArgument.getId(context, "entity"),
+                                                        ResourceLocationArgument.getId(context, "trait"),
+                                                        1)))
+                                        // 省略 trait 时默认为诸神黄昏
+                                        .executes(context -> summonWithTrait(
+                                                context.getSource(),
+                                                ResourceLocationArgument.getId(context, "entity"),
+                                                ResourceLocation.fromNamespaceAndPath("l2hostility", "ragnarok"),
+                                                1)))))
                 // 时间乱流进入申请的处理，由聊天栏按钮调用，因此不限制权限等级
                 .then(Commands.literal("turbulence")
                         .then(Commands.literal("accept")
@@ -168,5 +212,55 @@ public final class ModCommands {
         source.sendSuccess(() -> Component.translatable(
                 "commands.endbound_ember.locate_camp.success", coordinates, distance), false);
         return distance;
+    }
+
+    /**
+     * 测试用：在指令执行位置召唤一个活体实体，并强制注入指定的 L2Hostility 词条。
+     * 默认注入诸神黄昏、等级 1，用于验证防护饰品是否生效。
+     *
+     * @param source   指令源
+     * @param entityId 实体类型的 ResourceLocation（如 minecraft:zombie）
+     * @param traitId  词条的 ResourceLocation（如 l2hostility:ragnarok）
+     * @param rank     词条等级，至少 1
+     */
+    private static int summonWithTrait(CommandSourceStack source, ResourceLocation entityId,
+                                        ResourceLocation traitId, int rank) throws CommandSyntaxException {
+        // 门控 L2Hostility 版本
+        if (!L2SonnetSupport.enabled()) throw ERROR_L2HOSTILITY_MISSING.create();
+
+        // 查找实体类型
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(entityId);
+        if (type == null) throw ERROR_INVALID_ENTITY.create();
+
+        ServerLevel level = source.getLevel();
+        Entity entity = type.create(level);
+        if (entity == null) throw ERROR_SPAWN_FAILED.create();
+
+        // 必须是活体才能注入词条
+        if (!(entity instanceof LivingEntity living)) {
+            entity.discard();
+            throw ERROR_ENTITY_NOT_LIVING.create();
+        }
+
+        // 在指令执行位置生成实体
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        living.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, source.getRotation().y, 0.0F);
+        level.addFreshEntity(living);
+
+        // 注入词条
+        boolean ok = L2SonnetHooks.forceTrait(living, traitId, rank);
+        if (!ok) {
+            // 检查是不是词条本身就不存在
+            if (L2SonnetHooks.traits() != null && L2SonnetHooks.traits().get(traitId) == null) {
+                throw ERROR_TRAIT_NOT_FOUND.create();
+            }
+            throw ERROR_TRAIT_INJECT_FAILED.create();
+        }
+
+        source.sendSuccess(() -> Component.literal("已召唤 ")
+                .append(Component.translatable(living.getType().getDescriptionId()))
+                .append(Component.literal(" 并注入词条 " + traitId + " Lv." + rank))
+                .append(Component.literal(" @ " + pos.getX() + "," + pos.getY() + "," + pos.getZ())), false);
+        return 1;
     }
 }

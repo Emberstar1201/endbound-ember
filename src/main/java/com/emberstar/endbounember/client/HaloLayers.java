@@ -33,9 +33,9 @@ public final class HaloLayers {
             float bobPhase, float bobAmplitude) {
     }
 
-    /** 0号外环原地自转、2号中心星上下浮动 */
+    /** 0号外环不自转，与2号中心星同步上下浮动。 */
     public static final Layer[] LAYERS = {
-            new Layer(LAYER_OUTER, 0.80F, 1.20F, 0.0F, 0.0F, 0.0F),
+            new Layer(LAYER_OUTER, 0.80F, 0.0F, 0.0F, 1.8F, 0.06F),
             new Layer(LAYER_CORE, 0.30F, 0.45F, 0.0F, 1.8F, 0.06F),
     };
 

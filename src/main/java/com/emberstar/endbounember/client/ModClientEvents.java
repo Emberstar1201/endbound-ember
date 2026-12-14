@@ -1,6 +1,8 @@
 package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.ysm.SorceressYsmRenderer;
+import net.neoforged.fml.ModList;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.DrownedGirl;
@@ -39,7 +41,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LightningBoltRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -82,8 +83,10 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.HUMAN_GIRL.get(), HumanGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.EMBERSTAR_SORCERESS.get(), EmberStarSorceressRenderer::new);
         event.registerEntityRenderer(ModEntities.ANAHITA.get(), AnahitaRenderer::new);
-        event.registerEntityRenderer(ModEntities.DAWN_SWORD_QI.get(), DawnSwordQiRenderer::new);
-        event.registerEntityRenderer(ModEntities.ANAHITA_SWORD_QI.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.DAWN_SWORD_QI.get(), context -> new DawnSwordQiRenderer<>(context,
+                entity -> entity.isSoulFire() ? DawnSwordQiRenderer.BLUE_COLOR : DawnSwordQiRenderer.WHITE_COLOR));
+        event.registerEntityRenderer(ModEntities.ANAHITA_SWORD_QI.get(), context -> new DawnSwordQiRenderer<>(context,
+                entity -> DawnSwordQiRenderer.ANAHITA_COLOR));
         event.registerEntityRenderer(ModEntities.DAWN_ARROW.get(), DawnArrowRenderer::new);
         // 判罚之雷复用原版落雷渲染器，只因实体类型不同而需要显式转型。
         event.registerEntityRenderer(ModEntities.DAWN_JUDGEMENT_THUNDER.get(),
@@ -451,10 +454,35 @@ public class ModClientEvents {
         private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
                 EndboundEmber.MODID, "textures/entity/emberstar_sorceress.png");
 
+        private final SorceressYsmRenderer ysmRenderer;
+        private boolean loggedYsmUnavailable;
+
         public EmberStarSorceressRenderer(EntityRendererProvider.Context context) {
             // 使用 Alex（纤细）模型，贴合星尘魔女的形象设定。
             super(context, new PlayerModel<>(context.bakeLayer(EMBERSTAR_SORCERESS_LAYER), true), 0.5F);
             this.addLayer(new SorceressHaloLayer(this));
+            ysmRenderer = ModList.get().isLoaded("touhou_little_maid") && SorceressYsmRenderer.isSupported()
+                    ? new SorceressYsmRenderer(context) : null;
+        }
+
+        @Override
+        public void render(EmberStarSorceress entity, float yaw, float partialTick,
+                PoseStack pose, MultiBufferSource buffers, int packedLight) {
+            // #region debug-point sorceress-ysm-gate
+            if (ysmRenderer == null && !loggedYsmUnavailable
+                    && (ModList.get().isLoaded("touhou_little_maid") || ModList.get().isLoaded("yes_steve_model"))) {
+                loggedYsmUnavailable = true;
+                var version = ModList.get().getModContainerById("yes_steve_model")
+                        .map(mod -> mod.getModInfo().getVersion().toString()).orElse("absent");
+                EndboundEmber.LOGGER.info("[Sorceress YSM] gate-rejected: TLM={}, YSM={}",
+                        ModList.get().isLoaded("touhou_little_maid"), version);
+            }
+            // #endregion
+            if (ysmRenderer == null || !ysmRenderer.render(entity, yaw, partialTick, pose, buffers, packedLight)) {
+                super.render(entity, yaw, partialTick, pose, buffers, packedLight);
+            } else if (shouldShowName(entity)) {
+                renderNameTag(entity, entity.getDisplayName(), pose, buffers, packedLight, partialTick);
+            }
         }
 
         @Override

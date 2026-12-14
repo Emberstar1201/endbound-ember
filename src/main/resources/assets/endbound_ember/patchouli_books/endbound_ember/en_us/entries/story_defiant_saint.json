@@ -1,0 +1,43 @@
+{
+  "name": "Original Sin: The Defiant Saint",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:textures/lmprint/anahita.png",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A God's Shadow",
+      "text": "Anahita once believed a saint need only heed the oracle. Obedience spared her from asking who gave an order, or whether those it condemned still wished to live.$(br2)She learned grace, gentleness, restraint. What she liked, where she wished to go—those questions could wait until after prayer. But prayer never truly ended."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who Has the Right?",
+      "text": "Then she met Xingying. Within that girl was no ordinary soul core, only a hollow. Yet she remembered people's names. She wanted to live.$(br2)For once, Anahita could not leave a question to the oracle: who had the right to say such a life should not exist?$(br2)If an order demanded she erase the person before her, was obedience still good?"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stay With Me",
+      "text": "Anahita offered to share her body, senses, memories and feelings with Xingying—not to take her name or make her another self.$(br2)Their minds remained distinct. A change of control required mutual consent. This was neither parasitism nor possession, nor a saint's gift of shelter.$(br2)It was a choice they made together: to keep living."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Refused Sword",
+      "text": "She refused the sword of divine authority and took up the sword of human rights left by the first saint.$(br2)Before all, she declared that sainthood would no longer be crowned in obedience to the oracle. Not because she could choose rightly for everyone, but because no one should lose the chance to answer.$(br2)If that was defiance, she did not put the sword back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "After Prayer",
+      "text": "A declaration alone could not finish the work. With the bishop, she ended the Oracle Department's power of judgment and advanced public trials, food relief, medical reform and citizenship.$(br2)Her voice would not become a new oracle. Sonnet: Humanity's Radiance questioned not merely strength, but the legitimacy of power that compelled obedience."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Saint Can Hurt",
+      "text": "She still bore some suffering for others. Atonement did not erase its cost: part of the deferred harm and strain would fall to her.$(br2)She was still sixteen, fond of honey bread, missing her family. On leave, she helped Qianyu and Qianxue gain imperial citizenship and handled demi-human entry and temporary residence. Names belonged beyond prayers."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Humanity's Radiance",
+      "text": "Anahita would not mend Xingying's hollow into a 'normal' soul. It already held memories, choices and their bond. She gave Xingying a place the world recognized; Xingying helped her live as more than a saint.$(br2)'I would be humanity's radiance, not a god's shadow.'$(br2)Her sin was this: meant to speak for the oracle, she began guarding everyone's right to answer for themselves."
+    }
+  ]
+}

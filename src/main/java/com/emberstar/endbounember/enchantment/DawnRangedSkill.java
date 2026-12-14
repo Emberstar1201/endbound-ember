@@ -39,6 +39,7 @@ public final class DawnRangedSkill {
     private static final String UNTIL = "EndboundEmberDawnScatterUntil";
     private static final String EXPIRES = "EndboundEmberDawnScatterExpires";
     private static final String DAWN_ARROW = "EndboundEmberDawnScatterSpecialArrow";
+    private static final String LAUNCH = "EndboundEmberDawnLaunch";
     private DawnRangedSkill() {}
 
     public static boolean isRanged(ItemStack stack) {
@@ -62,6 +63,13 @@ public final class DawnRangedSkill {
         ItemStack weapon = arrow.getWeaponItem();
         if (weapon == null || !eligible(weapon)) return;
         arrow.getPersistentData().putBoolean(PROCESSED, true);
+        // 普通原箭也记录发射点和成长快照，不依赖散射蓄能是否成功。
+        var launch = new net.minecraft.nbt.CompoundTag();
+        launch.putDouble("X", arrow.getX());
+        launch.putDouble("Y", arrow.getY());
+        launch.putDouble("Z", arrow.getZ());
+        launch.putInt("Growth", DawnEnchantment.levelOf(weapon));
+        arrow.getPersistentData().put(LAUNCH, launch);
         long now = player.level().getGameTime();
         if (player.getPersistentData().getLong(UNTIL) <= now) {
             if (!DawnEnchantment.consumeRangedEnergy(player)) return;
@@ -83,6 +91,13 @@ public final class DawnRangedSkill {
             child.getPersistentData().put("DawnWeapon", weapon.save(player.registryAccess()));
             player.level().addFreshEntity(child);
         }
+    }
+
+    static boolean hasDistancePassive(AbstractArrow arrow, LivingEntity target) {
+        if (isChild(arrow) || !arrow.getPersistentData().contains(LAUNCH)) return false;
+        var launch = arrow.getPersistentData().getCompound(LAUNCH);
+        return launch.getInt("Growth") >= DawnEnchantment.PASSIVE_LEVEL
+                && target.distanceToSqr(new Vec3(launch.getDouble("X"), launch.getDouble("Y"), launch.getDouble("Z"))) >= 225.0D;
     }
 
     public static ItemStack weapon(AbstractArrow arrow) {
@@ -115,12 +130,14 @@ public final class DawnRangedSkill {
                 public ItemStack getWeaponItem() { return weapon; }
             };
             double base = Mth.ceil(Mth.clamp(arrow.getDeltaMovement().length() * arrow.getBaseDamage(), 0, Integer.MAX_VALUE));
+            // 只强化散射子箭的范围伤害，等级取自发射快照，不看命中时的手持物。
+            float skillMultiplier = (float) (0.5D * DawnEnchantment.skillExpansionMultiplier(weapon));
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(3),
                     e -> DawnEnchantment.canHit(player, e) && e.distanceToSqr(pos) <= 9)) {
                 float damage = EnchantmentHelper.modifyDamage(level, weapon, target, source, (float) base);
                 if (arrow.isCritArrow()) damage += arrow.getRandom().nextInt(Math.max(1, (int) Math.min(Integer.MAX_VALUE, damage / 2 + 2)));
                 if (arrow.getPersistentData().getBoolean(DAWN_ARROW)) damage *= DawnArrowEntity.targetMultiplier(target);
-                target.hurt(source, damage * 0.5F);
+                target.hurt(source, damage * skillMultiplier);
             }
             level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 20, 1, 1, 1, 0.05);

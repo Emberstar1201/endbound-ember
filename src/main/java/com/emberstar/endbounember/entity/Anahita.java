@@ -18,7 +18,6 @@ import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.item.AnahitaFirstlightLiddellItem;
 import com.emberstar.endbounember.item.DawnAmuletItem;
 import com.emberstar.endbounember.item.DawnBreakBowItem;
-import com.emberstar.endbounember.world.OffhandDamageSource;
 import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import com.emberstar.endbounember.mixin.RangedAttributeAccessor;
 
@@ -346,6 +345,12 @@ public class Anahita extends PathfinderMob implements Enemy {
             Component.translatable("entity.endbound_ember.anahita"),
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
     private int state = STATE_IDLE;
+    @Nullable
+    private Vec3 challengeHome;
+    private float challengeHomeYaw;
+    private float challengeHomePitch;
+    private boolean checkChallengeHome = true;
+    private boolean returnHomeAfterLoad;
     private final AnahitaSonnetState sonnet = new AnahitaSonnetState();
     private boolean sonnetSparkHit;
     @Nullable
@@ -458,11 +463,34 @@ public class Anahita extends PathfinderMob implements Enemy {
         tag.putInt(RECOVERY_TAG, this.recoveryTicks);
         tag.putInt(NPC_TRUCE_TAG, this.npcTruceTicks);
         if (this.challengerId != null) tag.putUUID(CHALLENGER_TAG, this.challengerId);
+        if (this.challengeHome != null) {
+            CompoundTag home = new CompoundTag();
+            home.putDouble("X", this.challengeHome.x);
+            home.putDouble("Y", this.challengeHome.y);
+            home.putDouble("Z", this.challengeHome.z);
+            home.putFloat("Yaw", this.challengeHomeYaw);
+            home.putFloat("Pitch", this.challengeHomePitch);
+            tag.put("AnahitaHome", home);
+        }
+        // 若读档后尚未 tick 就再次保存，仍需保留归位意图。
+        tag.putBoolean("AnahitaReturnHome", this.returnHomeAfterLoad);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.challengeHome = null;
+        if (tag.contains("AnahitaHome", Tag.TAG_COMPOUND)) {
+            CompoundTag home = tag.getCompound("AnahitaHome");
+            if (home.contains("X", Tag.TAG_DOUBLE) && home.contains("Y", Tag.TAG_DOUBLE)
+                    && home.contains("Z", Tag.TAG_DOUBLE) && home.contains("Yaw", Tag.TAG_FLOAT)
+                    && home.contains("Pitch", Tag.TAG_FLOAT)) {
+                this.setChallengeHome(new Vec3(home.getDouble("X"), home.getDouble("Y"), home.getDouble("Z")),
+                        home.getFloat("Yaw"), home.getFloat("Pitch"));
+            }
+        }
+        this.checkChallengeHome = true;
+        this.returnHomeAfterLoad = tag.getBoolean("AnahitaReturnHome");
         this.upgradeSavedAttributes();
         this.entityData.set(DATA_EMPOWERED, tag.getBoolean(EMPOWERED_TAG));
         this.latchEmpowered();
@@ -476,7 +504,9 @@ public class Anahita extends PathfinderMob implements Enemy {
         if ((savedState == STATE_FIGHTING || savedState == STATE_PREPARING
                 || savedState == LEGACY_STATE_REWARD || savedState == LEGACY_STATE_REWARDED)
                 && this.getHealth() > 0.0F) {
-            this.resetChallenge();
+            // 实体读档尚未完成，不在这里移动；首个服务端 tick 再恢复生成点。
+            this.resetChallenge(false);
+            this.returnHomeAfterLoad = true;
         } else {
             this.clearPassive();
             this.challengerId = null;
@@ -523,6 +553,8 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (player.level() != this.level() || this.distanceToSqr(player) > 64.0D) return;
         ChallengeData data = ChallengeData.get(level);
         if (data.hasPendingReward(player.getUUID()) || data.claiming.contains(player.getUUID())) return;
+        // 旧档先尝试匹配教堂；无法确定归属时，最迟在开战前以当前位置兜底。
+        this.ensureChallengeHome();
         this.clearNpcCombat();
         this.npcRetaliationTarget = null;
         this.npcTruceTicks = 0;
@@ -553,6 +585,8 @@ public class Anahita extends PathfinderMob implements Enemy {
                 reward = new ItemStack(EndboundEmber.SWORD_OF_THE_FREE_WILL.get());
             } else if (victories == 2) {
                 reward = new ItemStack(EndboundEmber.DAWN_STAR.get());
+            } else if (victories == 3) {
+                reward = new ItemStack(EndboundEmber.ILLUMINATION_SONNET.get());
             } else {
                 reward = switch (player.getRandom().nextInt(4)) {
                     case 0 -> EndboundEmber.createEnchantedBook(player.registryAccess(),
@@ -583,6 +617,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             data.markClaimed(playerId);
             String messageKey = victories == 1 ? "dialogue.endbound_ember.anahita.reward"
                     : victories == 2 ? "entity.endbound_ember.anahita.reward_second"
+                    : victories == 3 ? "entity.endbound_ember.anahita.reward_third"
                             : "entity.endbound_ember.anahita.reward_repeat";
             player.sendSystemMessage(Component.translatable(messageKey));
         } finally {
@@ -683,7 +718,40 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.bossEvent.setName(name);
     }
 
+    /** 保存精确脚点与朝向；由教堂在实际定位完成后调用。 */
+    public void setChallengeHome(Vec3 position, float yaw, float pitch) {
+        if (!Double.isFinite(position.x) || !Double.isFinite(position.y) || !Double.isFinite(position.z)
+                || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
+        this.challengeHome = position;
+        this.challengeHomeYaw = yaw;
+        this.challengeHomePitch = pitch;
+    }
+
+    private void ensureChallengeHome() {
+        if (this.challengeHome == null
+                && !com.emberstar.endbounember.world.ChurchGeneration.restoreSaintHome(this)) {
+            // 无法证明属于存档中的教堂，不猜测其他教堂，保留此实体的开战前位置。
+            this.setChallengeHome(this.position(), this.getYRot(), this.getXRot());
+        }
+    }
+
+    private void returnToChallengeHome() {
+        this.ensureChallengeHome();
+        this.getNavigation().stop();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.fallDistance = 0.0F;
+        this.teleportTo(this.challengeHome.x, this.challengeHome.y, this.challengeHome.z);
+        this.setYRot(this.challengeHomeYaw);
+        this.setXRot(this.challengeHomePitch);
+        this.setYHeadRot(this.challengeHomeYaw);
+        this.setYBodyRot(this.challengeHomeYaw);
+    }
+
     private void resetChallenge() {
+        this.resetChallenge(true);
+    }
+
+    private void resetChallenge(boolean returnHome) {
         ServerPlayer challenger = this.getChallenger();
         this.sonnet.reset(challenger);
         this.clearSonnetMaxHealth();
@@ -701,12 +769,22 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.stopCombat();
         this.recoveryDelayTicks = 0;
         this.setHealth(this.getMaxHealth());
+        if (returnHome && !this.level().isClientSide) this.returnToChallengeHome();
     }
 
 
     @Override
     public void tick() {
         if (!this.level().isClientSide && this.isAlive()) {
+            if (this.checkChallengeHome) {
+                // 到首 tick 时 UUID 与位置均已加载完成，才查询旧档归属或记录兜底点。
+                this.ensureChallengeHome();
+                this.checkChallengeHome = false;
+            }
+            if (this.returnHomeAfterLoad) {
+                this.returnToChallengeHome();
+                this.returnHomeAfterLoad = false;
+            }
             this.latchEmpowered();
             // 不走 heal()，以免受治疗附魔或治疗事件影响；延后期间暂停回血周期进度。
             if (this.recoveryDelayTicks > 0) {
@@ -1874,8 +1952,20 @@ public class Anahita extends PathfinderMob implements Enemy {
         super.knockback(strength, x, z);
     }
 
+    /** 挑战者本人及其有归属协战可以伤害；无归属环境伤害不参与决斗。 */
+    public boolean canReceiveChallengeDamage(DamageSource source) {
+        if (this.level().isClientSide || this.state != STATE_FIGHTING || this.abandonedTicks > 0) return false;
+        ServerPlayer challenger = this.getChallenger();
+        if (challenger == null || !this.isActiveChallenger(challenger)) return false;
+        Player attacker = this.findPlayerAttacker(source.getEntity());
+        return attacker != null && attacker.getUUID().equals(this.challengerId);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // 必须先验来源，避免旁人触发戒律、受击记录及伤害事件的附带效果。
+        if (!this.level().isClientSide && this.state == STATE_FIGHTING
+                && !source.is(DamageTypes.GENERIC_KILL) && !this.canReceiveChallengeDamage(source)) return false;
         if (!this.level().isClientSide && (this.state == STATE_PREPARING || this.npcTruceTicks > 0)
                 && !source.is(DamageTypes.GENERIC_KILL)) return false;
         if (!this.level().isClientSide && this.state == STATE_IDLE && this.npcTruceTicks == 0
@@ -1965,7 +2055,9 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     /** 第十四行首次触发：按星火伤害直接扣减生命上限，仅一次。 */
-    public void reduceMaxHealthForSonnet(float amount) {
+    public void reduceMaxHealthForSonnet(DamageSource source, float amount) {
+        // 此入口直接改属性、不经过 hurt，必须独立检查挑战伤害权限。
+        if (!this.canReceiveChallengeDamage(source)) return;
         AttributeInstance maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null || amount <= 0.0F) return;
         maxHealth.removeModifier(SONNET_MAX_HEALTH_ID);
@@ -1984,13 +2076,11 @@ public class Anahita extends PathfinderMob implements Enemy {
     private int dawnRecoveryLevel(DamageSource source) {
         Entity direct = source.getDirectEntity();
         Entity attacker = source.getEntity();
-        ItemStack weapon = source instanceof OffhandDamageSource offhand
-                ? offhand.weapon() : source.getWeaponItem();
+        ItemStack weapon = source.getWeaponItem();
         if (weapon == null || DawnEnchantment.levelOf(weapon) <= 0) return 0;
         if (attacker instanceof Player player) {
             if (!this.isEligibleChallenger(player)) return 0;
-            if (direct == player && (source.is(DamageTypes.PLAYER_ATTACK)
-                    || source instanceof OffhandDamageSource)) return DawnEnchantment.levelOf(weapon);
+            if (direct == player && source.is(DamageTypes.PLAYER_ATTACK)) return DawnEnchantment.levelOf(weapon);
             if (direct instanceof DawnArrowEntity arrow && arrow.getOwner() == player
                     && source.is(DamageTypes.ARROW)) return DawnEnchantment.levelOf(weapon);
             return 0;
@@ -2017,9 +2107,12 @@ public class Anahita extends PathfinderMob implements Enemy {
     @Nullable
     private Player findPlayerAttacker(@Nullable Entity attacker) {
         if (attacker instanceof Player player) return player;
+        // 少女不实现 OwnableEntity；溺尸娘继承少女，同样按主人归属结算。
+        if (attacker instanceof ZombieGirl girl) return girl.getOwnerPlayer();
         if (attacker instanceof OwnableEntity ownable && ownable.getOwner() instanceof Player player) return player;
         if (attacker instanceof PrimedTnt tnt && tnt.getOwner() instanceof Player player) return player;
-        if (attacker instanceof Projectile projectile && projectile.getOwner() instanceof Player player) return player;
+        if (attacker instanceof Projectile projectile && projectile.getOwner() != attacker
+                && projectile.getOwner() instanceof LivingEntity owner) return this.findPlayerAttacker(owner);
         return null;
     }
 

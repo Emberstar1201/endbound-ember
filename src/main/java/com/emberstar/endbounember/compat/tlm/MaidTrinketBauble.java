@@ -26,20 +26,14 @@ public final class MaidTrinketBauble implements IMaidBauble {
 
     @Override
     public boolean onInjured(EntityMaid maid, ItemStack baubleItem, DamageSource source, MutableFloat damage) {
-        // Incoming 已逐槽应用普通倍率，此处只保留免疫和最终致命伤害的保命处理。
-        TrinketEffects.DamageResult result =
-                TrinketEffects.onLateDamageForItem(maid, item, source, damage.floatValue());
-        if (result.canceled()) return true;
-        damage.setValue(result.amount());
+        // 实际依赖在 NeoForge Pre 与吸收扣除后调用；统一事件已处理，不重复减伤/保命。
         return false;
     }
 
     @Override
     public boolean onDeath(EntityMaid maid, ItemStack baubleItem, DamageSource source) {
-        // onInjured 已经处理过致死免死；这里作为兜底，仍按物品规则抢救一次。
-        TrinketEffects.DamageResult result =
-                TrinketEffects.onIncomingDamageForItem(maid, item, source, Float.MAX_VALUE);
-        return result.canceled();
+        // 不伪造 Float.MAX_VALUE 伤害；仅正常伤害管线在 Pre 阶段提供饰品保命。
+        return false;
     }
 
     @Override

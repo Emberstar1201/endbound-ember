@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Accumulate",
-      "text": "§lMax Level: §r III$(br2)§lApplicable Items: §r Sword, Axe, Trident$(br2)§lEffect: §r Hold right-click to charge, gaining one stage every 5 seconds (capped at the enchantment level). The next melee hit deals +50% damage per stage and knocks the target back. Switching the main-hand item, taking damage, or landing a hit clears the charge.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
+      "text": "§lMax Level: §r III$(br2)§lApplicable Items: §r Sword, Axe, Trident$(br2)§lEffect: §r Hold right-click to charge, gaining one stage every 1.5 seconds (capped at the enchantment level). Each stage adds 0.5 to the damage multiplier and 0.4 knockback strength for the next melee attack. Taking damage removes one stage; switching the main-hand item or making an attack clears the charge.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
     }
   ]
 }

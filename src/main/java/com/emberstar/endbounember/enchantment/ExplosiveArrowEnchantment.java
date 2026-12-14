@@ -27,7 +27,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -38,7 +38,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 /**
  * 爆破箭矢：弓 / 弩专属，最高 III 级。
  * 箭矢进入世界时记录附魔等级，命中后引发不破坏地形的小型爆炸；
- * 被直接命中的目标承受全额中心伤害，周围生物按距离衰减；与贯穿链条互斥。
+ * 直击保留正常箭伤，周围生物按直击伤害比例与距离衰减；与贯穿链条互斥。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class ExplosiveArrowEnchantment {
@@ -47,11 +47,11 @@ public final class ExplosiveArrowEnchantment {
 
     /** 旧版 ExplosiveArrowConfig.radiusLevel1 / radiusLevel2 / radiusLevel3 默认值（2 / 3 / 4 格）。 */
     private static final double[] EXPLOSION_RADIUS = { 2.0D, 3.0D, 4.0D };
-    /** 旧版 ExplosiveArrowConfig.damageLevel1 / damageLevel2 / damageLevel3 默认值（6 / 9 / 12）。 */
-    private static final double[] EXPLOSION_DAMAGE = { 6.0D, 9.0D, 12.0D };
+    private static final float[] DAMAGE_RATIO = { 0.3F, 0.45F, 0.6F };
 
     /** 旧版 ExplosiveArrowHandler.TAG_EXPLOSIVE_LEVEL：记录箭上的附魔等级。 */
     private static final String TAG_LEVEL = "EndboundEmberExplosiveArrowLevel";
+    private static final String TAG_TRIGGERED = "EndboundEmberExplosiveArrowTriggered";
 
     private ExplosiveArrowEnchantment() {
     }
@@ -96,54 +96,52 @@ public final class ExplosiveArrowEnchantment {
         tag.putInt(TAG_LEVEL, level);
     }
 
-    /** 箭矢命中：对命中目标与范围内生物结算爆炸伤害，随后移除箭矢。 */
+    @SubscribeEvent
+    public static void onDamageApplied(LivingDamageEvent.Post event) {
+        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) return;
+        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)
+                || DawnRangedSkill.isChild(arrow)) return;
+        if (arrow.level().isClientSide() || event.getNewDamage() <= 0.0F) return;
+        LivingEntity target = event.getEntity();
+        explode(arrow, target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D),
+                target, event.getNewDamage());
+    }
+
+    /** 落地时以当前速度与箭基础伤害估算直击，不替换正常实体命中流程。 */
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         if (!(event.getProjectile() instanceof AbstractArrow arrow) || DawnRangedSkill.isChild(arrow)) return;
+        if (arrow.level().isClientSide() || event.getRayTraceResult().getType() != HitResult.Type.BLOCK) return;
+        float impactDamage = (float) Math.ceil(arrow.getDeltaMovement().length() * arrow.getBaseDamage());
+        explode(arrow, event.getRayTraceResult().getLocation(), null, impactDamage);
+    }
 
+    private static void explode(AbstractArrow arrow, Vec3 hitPos, LivingEntity directTarget, float hitDamage) {
+        CompoundTag tag = arrow.getPersistentData();
+        int enchantLevel = tag.getInt(TAG_LEVEL);
+        if (enchantLevel <= 0 || tag.getBoolean(TAG_TRIGGERED)) return;
+        tag.putBoolean(TAG_TRIGGERED, true);
         Level level = arrow.level();
-        if (level.isClientSide()) return;
-
-        int enchantLevel = arrow.getPersistentData().getInt(TAG_LEVEL);
-        if (enchantLevel <= 0) return;
-
-        int index = Math.min(Math.max(enchantLevel, 1), EXPLOSION_RADIUS.length) - 1;
+        int index = Math.min(enchantLevel, EXPLOSION_RADIUS.length) - 1;
         double radius = EXPLOSION_RADIUS[index];
-        double maxDamage = EXPLOSION_DAMAGE[index];
-
-        HitResult hit = event.getRayTraceResult();
-        Vec3 hitPos = hit.getLocation();
+        float maxDamage = hitDamage * DAMAGE_RATIO[index];
         Entity owner = arrow.getOwner();
-
-        LivingEntity directTarget = null;
-        if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult entityHit) {
-            if (entityHit.getEntity() instanceof LivingEntity target && target.isAlive()) {
-                directTarget = target;
-                target.hurt(level.damageSources().generic(), (float) maxDamage);
-            }
-        }
-
-        LivingEntity finalDirectTarget = directTarget;
         AABB area = new AABB(hitPos.x - radius, hitPos.y - radius, hitPos.z - radius,
                 hitPos.x + radius, hitPos.y + radius, hitPos.z + radius);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && e != owner && e != finalDirectTarget && !FriendlyMobs.isProtected(e))) {
+                e -> e.isAlive() && e != owner && e != directTarget && !e.isSpectator()
+                        && !FriendlyMobs.isProtected(e))) {
             double distance = Math.sqrt(entity.distanceToSqr(hitPos));
             if (distance > radius) continue;
-
             float falloff = (float) (maxDamage * (1.0D - distance / radius));
             if (falloff <= 0.0F) continue;
-            entity.hurt(level.damageSources().explosion(owner, owner), falloff);
+            entity.hurt(level.damageSources().explosion(arrow, owner), falloff);
         }
-
         level.playSound(null, hitPos.x, hitPos.y, hitPos.z,
                 SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 2.0F, 1.0F);
         if (level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.EXPLOSION,
                     hitPos.x, hitPos.y, hitPos.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
-
-        arrow.discard();
-        event.setCanceled(true);
     }
 }

@@ -135,7 +135,7 @@ public class AnahitaFirstlightLiddellItem extends Item {
 
         /**
          * 60% 伤害减免：Pre NORMAL，在戒律 VIII/XI 后、XIII 前统一结算。
-         * <p>与星尘光环同戴时取最高减免（99%），与时光光环同戴时以 60% 为准。</p>
+         * <p>护符自带的独立倍率，不依赖戒律启用状态，与星尘、时光等其他来源叠乘。</p>
          */
         @SubscribeEvent
         public static void onDamagePre(LivingDamageEvent.Pre event) {
@@ -144,7 +144,7 @@ public class AnahitaFirstlightLiddellItem extends Item {
             boolean equipped = wearer instanceof ServerPlayer player ? isEquipped(player)
                     : com.emberstar.endbounember.compat.TrinketEffects.isSupportedWearer(wearer)
                     && com.emberstar.endbounember.compat.TrinketEffects.wears(wearer, EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get());
-            if (!equipped || StardustWitchHaloEvents.wearingStardustHalo(wearer)) return;
+            if (!equipped) return;
             event.setNewDamage(event.getNewDamage() * (1.0F - DAMAGE_REDUCTION));
         }
     }

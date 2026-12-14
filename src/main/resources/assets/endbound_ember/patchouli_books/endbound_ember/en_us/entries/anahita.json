@@ -44,6 +44,16 @@
       "type": "patchouli:text",
       "title": "Sword Qi and Shockwave",
       "text": "§lSword Qi§r: charges before releasing sword qi; watch the warning and reposition.$(br2)§lKnockback Shockwave§r: close-range pressure may trigger an expanding ring. It knocks targets back but deals no damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Victory Rewards",
+      "text": "After winning, right-click Anahita again to claim; only the challenger can collect.$(br2)First win: Sword of the Free Will and 300,000 XP.$(br2)Second win: Dawn Star and 600,000 XP. All Dawn Amulets in vanilla inventory, equipment and Curios slots are replaced in place with Anahita amulets."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Third Win and Beyond",
+      "text": "Third win: Illumination Sonnet and 300,000 XP; this is the Sonnet's only survival source.$(br2)Fourth win onward: 300,000 XP and a random rare enchanted book: Hope Bloom I, Dawn Bloom I, Eternal Spark (random I–III), or Dawn Growth 1. Each type is equally likely."
     }
   ]
 }

@@ -8,7 +8,13 @@
       "type": "patchouli:spotlight",
       "item": "patchouli:guide_book",
       "title": "終界之書",
-      "text": "§l獲取方式：§r 通過合成獲得（配方見下一頁），需要安裝 Patchouli 模組。$(br2)§l用途：§r$(br)附魔拓展的內置指南書，記錄全部附魔與特殊物品的效果、獲取方式與衝突規則；手持右鍵即可打開翻閱。"
+      "text": "§l獲取方式：§r 開局獲得教程書與附魔書自選袋，不再固定贈送拂曉書；已有存檔的玩家也會補領一次自選袋。教程書需要 Patchouli，也可按下一頁配方合成。$(br2)§l用途：§r$(br)附魔拓展的內置指南書，記錄全部附魔與特殊物品的效果、獲取方式與衝突規則；手持右鍵即可打開翻閱。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:enchantment_choice_bag",
+      "title": "附魔書自選袋",
+      "text": "手持右鍵打開，搜尋附魔名稱或 ID，選滿4本並分別輸入等級，允許重複選擇。$(br2)普通附魔可選1至其最高等級；拂曉成長可選1至500。確認後消耗1個袋子，領取4本書；請預留足夠背包空間。"
     },
     {
       "type": "patchouli:crafting",

@@ -4,6 +4,9 @@ import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.enchantment.DawnEnchantment;
 import com.emberstar.endbounember.EndboundEmber;
 
+import com.emberstar.endbounember.item.FreeWillParry;
+import com.emberstar.endbounember.item.FreeWillSwordLaws;
+import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 import com.emberstar.endbounember.network.SwordParryPayload;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -56,6 +59,16 @@ public final class SwordBlocking {
         if (player.isShiftKeyDown() && event.getItemStack().is(EndboundEmber.KILO_SNATCH.get())) return;
         if (!Config.SWORD_BLOCKING_ENABLED.get()) return;
         if (player.isSpectator() || player.isUsingItem()) return;
+        // 强化版人权剑：右键优先给拂晓（满能量时），没满时触发当前剑律；不走剑格挡。
+        if (event.getItemStack().getItem() instanceof SwordOfTheFreeWillItem sword && sword.isEnhanced()) {
+            if (DawnEnchantment.hasFullEnergy(player)) return; // 满能量让给拂晓
+            if (player instanceof ServerPlayer serverPlayer) {
+                FreeWillSwordLaws.cast(serverPlayer);
+                event.setCancellationResult(InteractionResult.CONSUME);
+                event.setCanceled(true);
+            }
+            return;
+        }
         if (DawnEnchantment.hasFullEnergy(player)) return;
         // 副手拿着盾牌时优先举盾，不抢原版盾牌
         if (player.getOffhandItem().getItem() instanceof ShieldItem) return;
@@ -77,14 +90,18 @@ public final class SwordBlocking {
         float amount = event.getAmount();
         if (amount <= 0.0F) return;
         event.setAmount(amount * DAMAGE_MULTIPLIER);
+        boolean perfect = player.getTicksUsingItem() < PARRY_WINDOW_TICKS;
         if (!player.level().isClientSide) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F,
                     0.9F + player.level().random.nextFloat() * 0.2F);
             // 完美格挡：开场窗口内挡下正面伤害，通知客户端把格挡条回满
-            if (player.getTicksUsingItem() < PARRY_WINDOW_TICKS
-                    && player instanceof ServerPlayer serverPlayer) {
+            if (perfect && player instanceof ServerPlayer serverPlayer) {
                 PacketDistributor.sendToPlayer(serverPlayer, new SwordParryPayload());
+            }
+            // 人权剑：格挡成功积累意志，完美格挡顺势反击
+            if (player instanceof ServerPlayer serverPlayer) {
+                FreeWillParry.onBlocked(serverPlayer, amount - event.getAmount(), perfect);
             }
         }
     }

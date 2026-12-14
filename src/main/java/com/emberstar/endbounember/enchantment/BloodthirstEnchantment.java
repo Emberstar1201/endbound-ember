@@ -1,6 +1,10 @@
 package com.emberstar.endbounember.enchantment;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.WeakHashMap;
+import java.util.UUID;
 import java.util.Optional;
 
 import com.emberstar.endbounember.EndboundEmber;
@@ -10,38 +14,31 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * 嗜血：武器附魔，最高 I 级。
- * 攻击命中时回复自身 10% 最大生命值，冷却 100 tick（5 秒）。
+ * 每次有效近战命中回复实际造成伤害的 10%，无冷却。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class BloodthirstEnchantment {
     public static final ResourceKey<Enchantment> KEY = ResourceKey.create(Registries.ENCHANTMENT,
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "bloodthirst"));
 
-    /** 旧版 Config.bloodthirst.healPercent 默认值：10%。 */
-    private static final double HEAL_PERCENT = 10.0D;
-    /** 旧版 Config.bloodthirst.cooldownTicks 默认值：100 tick。 */
-    private static final int COOLDOWN_TICKS = 100;
-
-    /** 旧版 BloodthirstHandler.TAG_ROOT。 */
-    private static final String TAG_ROOT = "EndboundEmberBloodthirst";
-    /** 旧版 BloodthirstHandler.KEY_LAST_TRIGGER。 */
-    private static final String KEY_LAST_TRIGGER = "lastTriggerTime";
+    private static final float HEAL_RATIO = 0.10F;
+    private static final Map<DamageSource, Map<UUID, Float>> TARGET_HEALTH = new WeakHashMap<>();
 
     private static final int TOOLTIP_COLOR = 0xB03A2E;
 
@@ -65,27 +62,28 @@ public final class BloodthirstEnchantment {
         return 0;
     }
 
-    /** 近战命中：冷却结束后回复自身最大生命值的 10%。 */
     @SubscribeEvent
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+    public static void beforeDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
-        if (event.getSource().getDirectEntity() != player) return;
-        LivingEntity target = event.getEntity();
-        if (target == player) return;
-        if (levelOf(player.getMainHandItem()) <= 0) return;
+        if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) return;
+        if (!(event.getSource().getDirectEntity() instanceof ServerPlayer player)) return;
+        if (event.getEntity() == player || levelOf(player.getMainHandItem()) <= 0) return;
+        TARGET_HEALTH.computeIfAbsent(event.getSource(), source -> new HashMap<>())
+                .put(event.getEntity().getUUID(), event.getEntity().getHealth());
+    }
 
-        CompoundTag data = player.getPersistentData();
-        CompoundTag cooldown = data.getCompound(TAG_ROOT);
-        long gameTime = player.level().getGameTime();
-        long lastTrigger = cooldown.getLong(KEY_LAST_TRIGGER);
-        if (gameTime - lastTrigger < COOLDOWN_TICKS) return;
-
-        float healAmount = player.getMaxHealth() * (float) (HEAL_PERCENT / 100.0D);
-        player.heal(healAmount);
-
-        cooldown.putLong(KEY_LAST_TRIGGER, gameTime);
-        data.put(TAG_ROOT, cooldown);
+    @SubscribeEvent
+    public static void afterDamage(LivingDamageEvent.Post event) {
+        if (event.getEntity().level().isClientSide()) return;
+        Map<UUID, Float> targets = TARGET_HEALTH.get(event.getSource());
+        if (targets == null) return;
+        Float healthBefore = targets.remove(event.getEntity().getUUID());
+        if (targets.isEmpty()) TARGET_HEALTH.remove(event.getSource());
+        if (healthBefore == null || event.getNewDamage() <= 0.0F) return;
+        if (!(event.getSource().getDirectEntity() instanceof ServerPlayer player)) return;
+        float actualDamage = Math.min(event.getNewDamage(),
+                Math.max(0.0F, healthBefore - event.getEntity().getHealth()));
+        player.heal(actualDamage * HEAL_RATIO);
     }
 
     /** 物品提示：在附魔名称之后追加效果说明。 */

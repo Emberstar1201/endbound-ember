@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Explosive Arrow",
-      "text": "§lMax Level: §r III$(br2)§lApplicable Items: §r Bow, Crossbow$(br2)§lEffect: §r Arrows explode on impact without destroying terrain. Level I: 2 block radius / 6 damage, II: 3 blocks / 9 damage, III: 4 blocks / 12 damage. The directly hit target takes full damage; nearby mobs take falloff damage. Conflicts with Chain Arrow.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
+      "text": "§lMax Level: §r III$(br2)§lApplicable Items: §r Bow, Crossbow$(br2)§lEffect: §r Arrows explode on impact without destroying terrain. The directly hit target takes normal arrow damage and no damage from that explosion. Levels I/II/III have radii of 2/3/4 blocks and splash damage of 30%/45%/60% of the direct hit's resolved damage, respectively, reduced by distance. On ground impact, direct-hit damage is estimated as arrow speed × base damage. Conflicts with Chain Arrow.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
     }
   ]
 }

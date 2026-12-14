@@ -15,7 +15,6 @@ import com.emberstar.endbounember.entity.Herobrine;
 import com.emberstar.endbounember.item.DawnBreakBowItem;
 import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 import com.emberstar.endbounember.network.DawnEnergyPayload;
-import com.emberstar.endbounember.world.OffhandDamageSource;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
@@ -46,6 +45,9 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -67,7 +69,7 @@ import org.joml.Vector3f;
 
 /**
  * 拂晓附魔的全部逻辑：击杀成长、四维加成、能量与「刺破长夜的黎明」。
- * 附魔等级直接写在物品的附魔组件上（武器用 ENCHANTMENTS，附魔书用 STORED_ENCHANTMENTS），等级 1~100。
+ * 附魔固定为 1 级，独立成长组件记录 1~500 级成长。
  */
 public final class DawnEnchantment {
     public static final ResourceKey<Enchantment> KEY = ResourceKey.create(Registries.ENCHANTMENT,
@@ -75,9 +77,10 @@ public final class DawnEnchantment {
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "dawn_light"));
 
-    public static final int MAX_LEVEL = 100;
+    public static final int MAX_LEVEL = 500;
+    public static final int PASSIVE_LEVEL = 250;
     public static final int MAX_ENERGY = 100;
-    /** 第一次进入世界时发放拂晓并授予「踏上旅途」。 */
+    /** 第一次领取自选袋时授予「踏上旅途」。 */
     public static final ResourceLocation JOURNEY_ADVANCEMENT =
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "dawn_journey");
     public static final String JOURNEY_CRITERION = "obtain_dawn";
@@ -96,6 +99,7 @@ public final class DawnEnchantment {
     private static final String ENERGY_TAG = "EndboundEmberDawnEnergy";
     private static final String RECEIVED_TAG = "EndboundEmberDawnReceived";
     private static final String GUIDE_RECEIVED_TAG = "EndboundEmberGuideReceived";
+    private static final String BAG_RECEIVED_TAG = "EndboundEmberEnchantmentChoiceBagReceived";
 
     private DawnEnchantment() {
     }
@@ -135,33 +139,35 @@ public final class DawnEnchantment {
     }
 
     public static double damageMultiplier(int level) {
-        return 1.0D + stat(level, 0.15D, 4.0D);
+        return 1.0D + stat(level, 0.15D, 4.0D, 8.0D);
     }
 
     public static double critChance(int level) {
-        return Math.min(1.0D, stat(level, 0.05D, 0.40D));
+        return Math.min(1.0D, stat(level, 0.05D, 0.40D, 0.60D));
     }
 
     public static double critMultiplier(int level) {
-        return 1.0D + stat(level, 0.50D, 1.20D);
+        return 1.0D + stat(level, 0.50D, 1.20D, 1.80D);
     }
 
     public static double rangeBonus(int level) {
-        return stat(level, 1.0D, 3.0D);
+        return stat(level, 1.0D, 3.0D, 3.0D);
     }
 
     /** 成长曲线的指数：小于 1 时前段涨得快、后段趋于平缓。 */
     private static final double GROWTH_EXPONENT = 0.65D;
 
     /**
-     * 等级 0 为 0，等级 1 为 atOne，等级 100 为 atMax。
-     * 中间按 {@link #GROWTH_EXPONENT} 的指数曲线增长：前期提升明显，后期逐渐收敛。
+     * 保留 1~100 级原曲线；101~500 级使用独立的指数成长段。
      */
-    private static double stat(int level, double atOne, double atMax) {
+    private static double stat(int level, double atOne, double atHundred, double atMax) {
         if (level <= 0) return 0.0D;
-        if (level >= MAX_LEVEL) return atMax;
-        double progress = (level - 1) / (double) (MAX_LEVEL - 1);
-        return atOne + (atMax - atOne) * Math.pow(progress, GROWTH_EXPONENT);
+        if (level > 100) {
+            double progress = (Math.min(level, MAX_LEVEL) - 100) / 400.0D;
+            return atHundred + (atMax - atHundred) * Math.pow(progress, GROWTH_EXPONENT);
+        }
+        double progress = (level - 1) / 99.0D;
+        return atOne + (atHundred - atOne) * Math.pow(progress, GROWTH_EXPONENT);
     }
 
     private static Holder<Enchantment> holder(Level level) {
@@ -232,9 +238,23 @@ public final class DawnEnchantment {
         return book;
     }
 
+    /** 三叉戟仍走近战成长，但和弓弩一样不走通用剑气入口。 */
+    private static boolean canCastSwordQi(ItemStack weapon) {
+        return !DawnRangedSkill.isRanged(weapon) && !DawnTridentSkill.isTrident(weapon) && levelOf(weapon) > 0;
+    }
+
     public static boolean hasFullEnergy(Player player) {
-        return !DawnRangedSkill.isRanged(player.getMainHandItem())
-                && levelOf(player) > 0 && energy(player) >= MAX_ENERGY;
+        return canCastSwordQi(player.getMainHandItem()) && energy(player) >= MAX_ENERGY;
+    }
+
+    static double skillGrowthMultiplier(int growth) {
+        if (growth <= 100) return 2.0D + growth * 0.02D;
+        return 4.0D + (Math.min(growth, MAX_LEVEL) - 100) * 0.01D;
+    }
+
+    /** 启示录只乘技能伤害；武器由各技能的实际使用场景传入。 */
+    static double skillExpansionMultiplier(ItemStack weapon) {
+        return 1.0D + 0.10D * ProtectionExpansion.levelOf(weapon, ProtectionExpansion.Type.DAWN);
     }
 
     public static boolean consumeRangedEnergy(ServerPlayer player) {
@@ -273,7 +293,7 @@ public final class DawnEnchantment {
 
     /** 快捷键或自动触发的入口：只有满能量时才会真正释放。 */
     public static void tryCast(ServerPlayer player) {
-        if (DawnRangedSkill.isRanged(player.getMainHandItem()) || levelOf(player) <= 0) return;
+        if (!canCastSwordQi(player.getMainHandItem())) return;
         if (energy(player) < MAX_ENERGY) {
             player.displayClientMessage(Component.translatable("endbound_ember.dawn.not_ready",
                     String.valueOf(energy(player)), String.valueOf(MAX_ENERGY)), true);
@@ -285,12 +305,7 @@ public final class DawnEnchantment {
     /** 右键释放入口：主手带拂晓且能量已满时射出剑气，返回是否拦截了这次右键。 */
     private static boolean tryCastFromMainHand(Player entity, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return false;
-        // 人权剑的剑气随普攻挥出，右键不触发拂晓技能
-        if (entity.getMainHandItem().getItem() instanceof SwordOfTheFreeWillItem
-                || DawnRangedSkill.isRanged(entity.getMainHandItem())) return false;
-        if (!(entity instanceof ServerPlayer player)) return false;
-        if (levelOf(player) <= 0) return false;
-        if (energy(player) < MAX_ENERGY) return false;
+        if (!(entity instanceof ServerPlayer player) || !hasFullEnergy(player)) return false;
         cast(player);
         return true;
     }
@@ -298,13 +313,14 @@ public final class DawnEnchantment {
     /** 刺破长夜的黎明：朝视线方向射出穿透方块、不衰减伤害的剑气。 */
     private static void cast(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.level();
-        int growth = levelOf(player);
-        if (growth <= 0) return;
+        ItemStack weapon = player.getMainHandItem();
+        if (!canCastSwordQi(weapon)) return;
+        int growth = levelOf(weapon);
 
         resetEnergy(player);
 
         double attack = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        float damage = (float) (attack * (2.0D + growth * 0.02D));
+        float damage = (float) (attack * skillGrowthMultiplier(growth) * skillExpansionMultiplier(weapon));
         Vec3 eye = player.getEyePosition();
         Vec3 direction = player.getLookAngle().normalize();
         DamageSource source = level.damageSources().source(DAMAGE_TYPE, player);
@@ -335,7 +351,7 @@ public final class DawnEnchantment {
     }
 
     /** 敌对生物判定：丧尸娘、溺尸娘等带敌对标签但属于友好分类的生物不算。 */
-    private static boolean isHostile(LivingEntity dead) {
+    static boolean isHostile(LivingEntity dead) {
         if (FriendlyMobs.isProtected(dead)) return false;
         if (dead instanceof Enemy || dead instanceof EnderDragon) return true;
         // 部分模组敌对生物没有实现 Enemy 接口，用怪物分类兜底
@@ -403,7 +419,9 @@ public final class DawnEnchantment {
             if (energy(player) >= MAX_ENERGY) {
                 if (player.tickCount % 4 == 0) spawnHalo(player);
                 if (player.tickCount % 20 == 0) {
-                    player.displayClientMessage(Component.translatable("endbound_ember.dawn.ready"), true);
+                    String readyKey = DawnTridentSkill.isTrident(player.getMainHandItem())
+                            ? "endbound_ember.dawn.trident_ready" : "endbound_ember.dawn.ready";
+                    player.displayClientMessage(Component.translatable(readyKey), true);
                 }
             }
         }
@@ -433,31 +451,48 @@ public final class DawnEnchantment {
             if (source.is(FreeWillEnchantments.BLUE_FLAME)) return;
             if (source.is(FreeWillEnchantments.FREE_WILL_LIGHT)) return;
             if (!(source.getEntity() instanceof LivingEntity attacker)) return;
-            boolean ranged = source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow
+            boolean trident = source.is(DamageTypes.TRIDENT) && source.getDirectEntity() instanceof ThrownTrident;
+            boolean ranged = !trident && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow
                     && (source.is(DamageTypes.ARROW) || source.is(DawnRangedSkill.AOE));
             if (!(attacker instanceof ServerPlayer)
                     && !(ranged && attacker instanceof com.emberstar.endbounember.entity.ZombieGirl)) return;
-            int level;
-            if (ranged) {
-                ItemStack weapon = DawnRangedSkill.weapon((net.minecraft.world.entity.projectile.AbstractArrow) source.getDirectEntity());
+            ItemStack weapon;
+            if (trident) {
+                weapon = ((ThrownTrident) source.getDirectEntity()).getWeaponItem();
+                if (weapon == null || !DawnTridentSkill.isTrident(weapon)) return;
+            } else if (ranged) {
+                weapon = DawnRangedSkill.weapon((net.minecraft.world.entity.projectile.AbstractArrow) source.getDirectEntity());
                 if (!DawnRangedSkill.eligible(weapon)) return;
-                level = levelOf(weapon);
             } else {
                 if (!(attacker instanceof ServerPlayer player) || source.getDirectEntity() != player) return;
-                ItemStack weapon = source instanceof OffhandDamageSource offhand
-                        ? offhand.weapon() : player.getMainHandItem();
+                weapon = player.getMainHandItem();
                 if (DawnRangedSkill.isRanged(weapon)) return;
-                level = levelOf(weapon);
             }
+            int level = levelOf(weapon);
             if (level <= 0) return;
 
             double multiplier = damageMultiplier(level);
             boolean crit = attacker.getRandom().nextDouble() < critChance(level);
             if (crit) multiplier *= critMultiplier(level);
+            // 三种被动互相独立；不消耗能量，不作用于友方或散射范围伤害。
+            if (canHit(attacker, event.getEntity())) {
+                if (trident && level >= PASSIVE_LEVEL) {
+                    multiplier *= 1.20D;
+                } else if (ranged && source.is(DamageTypes.ARROW)
+                        && DawnRangedSkill.hasDistancePassive(
+                                (net.minecraft.world.entity.projectile.AbstractArrow) source.getDirectEntity(), event.getEntity())) {
+                    multiplier *= 1.30D;
+                } else if (!trident && !ranged && level >= PASSIVE_LEVEL
+                        && (weapon.getItem() instanceof SwordItem || weapon.getItem() instanceof AxeItem)
+                        && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK))
+                        && event.getEntity().getHealth() > event.getEntity().getMaxHealth() * 0.5F) {
+                    multiplier *= 1.25D;
+                }
+            }
             event.setAmount((float) (event.getAmount() * multiplier));
 
-            if (!ranged && attacker instanceof ServerPlayer player) addEnergy(player, ENERGY_PER_HIT);
-            if (!ranged && crit && attacker.level() instanceof ServerLevel levelObj) {
+            if (!ranged && !trident && attacker instanceof ServerPlayer player) addEnergy(player, ENERGY_PER_HIT);
+            if (!ranged && !trident && crit && attacker.level() instanceof ServerLevel levelObj) {
                 LivingEntity target = event.getEntity();
                 levelObj.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
                         target.getX(), target.getY(0.5D), target.getZ(), 12, 0.3D, 0.3D, 0.3D, 0.2D);
@@ -488,12 +523,9 @@ public final class DawnEnchantment {
 
             DamageSource source = event.getSource();
             ItemStack snapshot = source.getWeaponItem();
-            ItemStack weapon = source instanceof OffhandDamageSource offhand
-                    ? offhand.weapon() : player.getMainHandItem();
+            ItemStack weapon = player.getMainHandItem();
             boolean ranged = false;
-            if (source instanceof OffhandDamageSource) {
-                if (weapon.getItem() instanceof DawnBreakBowItem) return;
-            } else if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+            if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
                 snapshot = DawnRangedSkill.weapon(arrow);
                 if (!DawnRangedSkill.eligible(snapshot)) return;
                 ranged = true;
@@ -514,8 +546,6 @@ public final class DawnEnchantment {
             if (!isHostile(dead)) return;
 
             if (level < MAX_LEVEL) {
-                if (source instanceof OffhandDamageSource && player instanceof ServerPlayer serverPlayer
-                        && serverPlayer.getOffhandItem() != weapon) return;
                 setGrowthLevel(player, weapon, level + growthOf(dead));
                 if (player.level() instanceof ServerLevel levelObj) {
                     levelObj.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
@@ -533,6 +563,8 @@ public final class DawnEnchantment {
             ItemStack stack = event.getItemStack();
             int level = levelOf(stack);
             List<Component> tooltip = event.getToolTip();
+            // 在所有提前返回分支之前添加，包含人权剑与弓弩。
+            if (level > 0 || DawnRangedSkill.eligible(stack)) appendPassiveTooltip(tooltip, stack, level);
             if (DawnRangedSkill.eligible(stack)) {
                 if (level > 0) appendGrowthTooltip(tooltip, level);
                 tooltip.add(stat("endbound_ember.dawn.energy", String.valueOf(DawnEnergyClient.energy()), String.valueOf(MAX_ENERGY)));
@@ -568,6 +600,11 @@ public final class DawnEnchantment {
                     String.format(java.util.Locale.ROOT, "%.1f", rangeBonus(level))));
             tooltip.add(insertAt + 5, stat("endbound_ember.dawn.energy",
                     String.valueOf(DawnEnergyClient.energy()), String.valueOf(MAX_ENERGY)));
+            if (DawnTridentSkill.isTrident(stack)) {
+                tooltip.add(insertAt + 6, Component.translatable("endbound_ember.dawn.trident_skill")
+                        .withStyle(style -> style.withColor(SKILL_COLOR)));
+                return;
+            }
             tooltip.add(insertAt + 6, Component.translatable("endbound_ember.dawn.skill")
                     .withStyle(style -> style.withColor(SKILL_COLOR)));
             tooltip.add(insertAt + 7, Component.translatable("endbound_ember.dawn.skill_key")
@@ -594,11 +631,26 @@ public final class DawnEnchantment {
                     String.format(java.util.Locale.ROOT, "%.0f", (critMultiplier(level) - 1.0D) * 100.0D)));
         }
 
+        private static void appendPassiveTooltip(List<Component> tooltip, ItemStack stack, int level) {
+            String key;
+            if (DawnTridentSkill.isTrident(stack)) key = "endbound_ember.dawn.passive_trident";
+            else if (DawnRangedSkill.isRanged(stack)) key = "endbound_ember.dawn.passive_ranged";
+            else if (stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem) {
+                key = "endbound_ember.dawn.passive_melee";
+            } else return;
+            if (level < PASSIVE_LEVEL) {
+                tooltip.add(Component.translatable("endbound_ember.dawn.passive_locked", PASSIVE_LEVEL)
+                        .append(" ").append(Component.translatable(key)).withStyle(net.minecraft.ChatFormatting.GRAY));
+            } else {
+                tooltip.add(Component.translatable(key).withStyle(style -> style.withColor(SKILL_COLOR)));
+            }
+        }
+
         private static Component stat(String key, String... args) {
             return Component.translatable(key, (Object[]) args).withStyle(style -> style.withColor(STAT_COLOR));
         }
 
-        /** 首次进入存档：在背包有空位时发放两本初始书，不覆盖已有物品。 */
+        /** 有空位时分别发放教程书和自选袋；独立袋子标记允许老玩家补领一次。 */
         @SubscribeEvent
         public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
             if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -612,6 +664,7 @@ public final class DawnEnchantment {
             CompoundTag target = event.getEntity().getPersistentData();
             if (source.getBoolean(GUIDE_RECEIVED_TAG)) target.putBoolean(GUIDE_RECEIVED_TAG, true);
             if (source.getBoolean(RECEIVED_TAG)) target.putBoolean(RECEIVED_TAG, true);
+            if (source.getBoolean(BAG_RECEIVED_TAG)) target.putBoolean(BAG_RECEIVED_TAG, true);
         }
 
         @SubscribeEvent
@@ -623,8 +676,8 @@ public final class DawnEnchantment {
         private static void giveInitialBooks(ServerPlayer player) {
             CompoundTag data = player.getPersistentData();
             boolean guideReceived = data.getBoolean(GUIDE_RECEIVED_TAG);
-            boolean dawnReceived = data.getBoolean(RECEIVED_TAG);
-            if (guideReceived && dawnReceived) return;
+            boolean bagReceived = data.getBoolean(BAG_RECEIVED_TAG);
+            if (guideReceived && bagReceived) return;
 
             if (!guideReceived) {
                 ItemStack guideBook = EndboundEmber.createGuideBookForGift();
@@ -632,10 +685,10 @@ public final class DawnEnchantment {
                     data.putBoolean(GUIDE_RECEIVED_TAG, true);
                 }
             }
-            if (!dawnReceived) {
-                ItemStack dawnBook = createEnchantedBook(player, 1);
-                if (giveToSpareSlot(player, dawnBook)) {
-                    data.putBoolean(RECEIVED_TAG, true);
+            if (!bagReceived) {
+                ItemStack bag = new ItemStack(EndboundEmber.ENCHANTMENT_CHOICE_BAG.get());
+                if (giveToSpareSlot(player, bag)) {
+                    data.putBoolean(BAG_RECEIVED_TAG, true);
                     var server = player.getServer();
                     if (server != null) {
                         var advancement = server.getAdvancements().get(JOURNEY_ADVANCEMENT);

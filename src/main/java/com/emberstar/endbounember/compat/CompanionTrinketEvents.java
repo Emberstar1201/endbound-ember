@@ -1,14 +1,12 @@
 package com.emberstar.endbounember.compat;
 
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.compat.tlm.TouhouMaidCompat;
 import com.emberstar.endbounember.entity.ZombieGirl;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -17,8 +15,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /**
  * 饰品对非玩家佩戴者的服务端事件接线。
  *
- * <p>少女保持完整的受击结算；女仆在此提前处理普通饰品减伤，
- * 保命和免疫仍由 {@code IMaidBauble.onInjured} 逐件回调处理。攻击加成、仇恨中立覆盖两者。</p>
+ * <p>少女与女仆统一在 Incoming 处理减伤/免疫，在 Pre LOWEST 判定保命，
+ * 不在女仆的晚期饰品回调重复结算。攻击加成、仇恨中立覆盖两者。</p>
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class CompanionTrinketEvents {
@@ -37,19 +35,15 @@ public final class CompanionTrinketEvents {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide) return;
 
-        // 少女作为受击方：完整结算其背包里的全部饰品。
-        if (victim instanceof ZombieGirl girl) {
+        // 同伴统一结算普通减伤、类型免疫和已生效无敌。
+        if (TrinketEffects.isSupportedWearer(victim)) {
             TrinketEffects.DamageResult result =
-                    TrinketEffects.onIncomingDamage(girl, event.getSource(), event.getAmount());
+                    TrinketEffects.onIncomingDamage(victim, event.getSource(), event.getAmount());
             if (result.canceled()) {
                 event.setCanceled(true);
                 return;
             }
             if (result.amount() != event.getAmount()) event.setAmount(result.amount());
-        } else if (ModList.get().isLoaded("touhou_little_maid") && TouhouMaidCompat.isMaid(victim)) {
-            // 普通减伤先于原版护甲，晚期 onInjured 回调不再重复应用倍率。
-            event.setAmount(TouhouMaidCompat.reduceDamageBeforeArmor(
-                    victim, event.getSource(), event.getAmount()));
         }
 
         // 少女或女仆作为攻击方：护符对亡灵 / BOSS 的伤害加成。
@@ -58,6 +52,15 @@ public final class CompanionTrinketEvents {
                 && TrinketEffects.isSupportedWearer(attacker)) {
             float boosted = TrinketEffects.onAttack(attacker, victim, event.getAmount());
             if (boosted != event.getAmount()) event.setAmount(boosted);
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onLethalDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || !TrinketEffects.isSupportedWearer(victim)) return;
+        if (TrinketEffects.preventLethalDamage(victim, event.getNewDamage())) {
+            event.setNewDamage(0.0F);
         }
     }
 

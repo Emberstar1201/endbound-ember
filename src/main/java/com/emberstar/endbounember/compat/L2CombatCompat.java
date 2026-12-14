@@ -96,8 +96,6 @@ public final class L2CombatCompat {
         if (protectedAttacker(attacker) || wearsDawnArmor(attacker)
                 || weaponHit(attacker, event.getSource())) {
             boolean lethal = target.getHealth() <= 0.0F;
-            // 致死剥除会先于死亡事件；只为这次伤害保留原始词条资格。
-            if (lethal) IlluminationSonnetEvents.beforeLethalTraitRemoval(target, event.getSource());
             Access.removeTraits(target, lethal);
         }
     }

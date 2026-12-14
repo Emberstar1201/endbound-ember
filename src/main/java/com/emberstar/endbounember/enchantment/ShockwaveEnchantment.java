@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 /**
  * 震波扩散：重锤专属，最高 III 级。
  * 下落重击命中目标时，以目标为中心向四周扩散冲击波，
- * 对周围生物造成随等级与下落高度提升的溅射伤害并击退。
+ * 对周围生物造成溅射伤害并击退：原等级/下落伤害与主击伤害的 15%/20%/25% 取大，比例部分封顶 40。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class ShockwaveEnchantment {
@@ -88,8 +88,11 @@ public final class ShockwaveEnchantment {
         if (!(target.level() instanceof ServerLevel serverLevel)) return;
 
         double radius = RADIUS_BASE + RADIUS_PER_LEVEL * level;
-        float splashDamage = DAMAGE_BASE + DAMAGE_PER_LEVEL * level
+        float fixedDamage = DAMAGE_BASE + DAMAGE_PER_LEVEL * level
                 + Math.min(attacker.fallDistance, MAX_FALL_BONUS_DISTANCE) * DAMAGE_PER_BLOCK;
+        // I/II/III 级取主击 IncomingDamage 的 15%/20%/25%，仅比例部分封顶 40。
+        float proportionalDamage = Math.min(40.0F, event.getAmount() * (0.10F + 0.05F * level));
+        float splashDamage = Math.max(fixedDamage, proportionalDamage);
         double knockback = KNOCKBACK_BASE + KNOCKBACK_PER_LEVEL * level;
 
         List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(LivingEntity.class,

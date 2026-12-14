@@ -2,28 +2,155 @@
   "name": "Illumination Sonnet",
   "category": "endbound_ember:items",
   "icon": "endbound_ember:illumination_sonnet",
-  "flag": "mod:l2hostility",
   "sortnum": 12,
   "pages": [
     {
       "type": "patchouli:spotlight",
       "item": "endbound_ember:illumination_sonnet",
-      "text": "The ink is still wet on the pages that fall from creatures marked by Ragnarok.$(br2)A player kill on a loot-eligible mob with that trait has a 15% base drop chance. Looting adds 5 percentage points per level, up to 30%."
+      "text": "A poem that expands existing enchantments: all 42 vanilla types and the 4 custom types below.$(br2)Obtainable and usable without L2Hostility."
     },
     {
       "type": "patchouli:text",
-      "title": "How to Use",
+      "title": "Obtaining",
+      "text": "In survival, the only source is your $(l)third victory over Anahita$(). Right-click her afterward to claim the Illumination Sonnet and $(l)300,000 experience points$().$(br2)No L2Hostility required."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Anvil Expansion",
+      "text": "Put $(l)equipment or an enchanted book$() with supported enchantments on the left and the $(l)Sonnet$() on the right.$(br2)Each existing supported type independently gains +1 expansion per use, capped at 5. Original enchantment levels stay unchanged.$(br2)Costs 0 XP and does not consume the Sonnet. No output when all types are maxed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading the Effects",
+      "text": "All increases below are $(l)per expansion level$(). Durations and cooldowns marked fixed, plus ranges and trigger conditions, do not scale."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Equipment Rules",
+      "text": "Armor effects require a valid armor slot. Only the highest expansion level per enchantment applies; pieces do not stack.$(br2)Tool effects use the main-hand tool. Fishing effects use the rod actually cast.$(br2)Enchanted books only store expansion; they do not trigger effects."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Protection I",
+      "text": "$(l)Protection$(): after losing health and surviving, gain 2 absorption points without stacking; fixed 10-second cooldown.$(br2)$(l)Fire Protection$(): on fire damage, extinguish and gain 2 seconds of Fire Resistance; fixed 10-second cooldown."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Protection II",
+      "text": "$(l)Blast Protection$(): reduces explosion knockback by an additional 20%.$(br2)$(l)Projectile Protection$(): adds a 10% reflection chance. Supports normal arrows, spectral arrows, tridents, large fireballs and small fireballs; other projectiles are not reflected."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Protection III",
+      "text": "$(l)Feather Falling$(): after losing health to fall damage and surviving, gain 2 seconds of Slow Falling."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Melee I",
+      "text": "$(l)Sharpness$(): +0.5 melee damage.$(br2)$(l)Smite$(): +1 melee damage against undead; inflicts Weakness I for a fixed 2 seconds on hit.$(br2)$(l)Bane of Arthropods$(): +1 melee damage against arthropods; inflicts Slowness IV for a fixed 2 seconds on hit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Melee II",
+      "text": "$(l)Knockback$(): +0.15 horizontal melee push.$(br2)$(l)Fire Aspect$(): melee hits ignite targets for 2 extra seconds.$(br2)$(l)Looting$(): +20% experience from player kills."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Melee III",
+      "text": "$(l)Sweeping Edge$(): melee hits deal 1 damage to non-allied hostile mobs within 3 blocks of the primary target; triggers at most once per tick.$(br2)$(l)Thorns$(): after taking actual damage, retaliate against the attacker for 1 damage; fixed 0.5-second cooldown."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Bow I",
+      "text": "$(l)Power$(): +0.5 arrow damage.$(br2)$(l)Punch$(): +0.15 horizontal arrow push."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Bow II",
+      "text": "$(l)Flame$(): arrow hits ignite targets for 2 extra seconds.$(br2)$(l)Infinity$(): +5% arrow speed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crossbow",
+      "text": "$(l)Multishot$(): +0.5 crossbow arrow damage; inflicts Glowing for a fixed 2 seconds on hit.$(br2)$(l)Piercing$(): +0.5 crossbow arrow damage against armored targets.$(br2)$(l)Quick Charge$(): -5% final charge time, rounded down, with a minimum of 1 tick."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trident I",
+      "text": "$(l)Impaling$(): +1 thrown trident damage against targets in water or rain.$(br2)$(l)Loyalty$(): +15% trident return speed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trident II",
+      "text": "$(l)Riptide$(): grants fixed-strength Resistance I during Riptide, lasting 2 seconds per level after it ends.$(br2)$(l)Channeling$(): thrown trident hits under open sky deal 1 extra damage and show a lightning visual; no thunderstorm required."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mace",
+      "text": "$(l)Density$(): falling attacks deal extra damage equal to fall distance × 0.2.$(br2)$(l)Breach$(): +0.5 damage against armored targets.$(br2)$(l)Wind Burst$(): after a falling attack hits, adds +0.1 upward push to the attacker."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Underwater",
+      "text": "$(l)Aqua Affinity$(): +20% mining speed while your eyes are in water.$(br2)$(l)Respiration$(): restores 1 air per second while in water, up to maximum air."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Movement I",
+      "text": "$(l)Depth Strider$(): +5% movement speed in water.$(br2)$(l)Frost Walker$(): +5% movement speed while standing on ice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Movement II",
+      "text": "$(l)Soul Speed$(): +5% movement speed while standing on soul sand or soul soil.$(br2)$(l)Swift Sneak$(): +5% movement speed while crouching."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mining",
+      "text": "$(l)Efficiency$(): +10% mining speed.$(br2)$(l)Silk Touch$(): +10% mining speed.$(br2)$(l)Fortune$(): +20% experience from mined blocks; does not duplicate drops."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Durability and Repair",
+      "text": "$(l)Unbreaking$(): an additional 10% chance to prevent a durability loss.$(br2)$(l)Mending$(): +20% durability repaired per experience point."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fishing",
+      "text": "$(l)Luck of the Sea$(): +1 fishing luck.$(br2)$(l)Lure$(): -10% waiting time after vanilla calculations, with a minimum of 1 tick."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Curses",
+      "text": "$(l)Curse of Binding$(): +1 armor in a valid armor slot; only the highest expansion level applies.$(br2)$(l)Curse of Vanishing$(): 20% chance to avoid vanishing on death and drop normally instead."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Custom I",
+      "text": "$(l)Dawn$(): +10% skill damage.$(br2)$(l)Eternal Spark$(): the first-hit mark snapshots the expansion level, adding 0.5% of the target's maximum health to spark damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Custom II",
+      "text": "$(l)Dawn Bloom$(): +10% sword qi damage; ignites targets for 1 second on hit.$(br2)$(l)Hope Bloom$(): the low-health melee damage bonus gains 10 percentage points; successfully blocking instant death heals 2 health."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "L2: Level Rules",
+      "flag": "mod:l2hostility",
       "text": "Hold the book and right-click. Set the slider and select Apply to cap L2Hostility mob levels. Unlimited removes the cap. Raising the cap does not raise mob levels by itself.$(br2)Rules apply to the whole save. Only operators can edit them in multiplayer."
     },
     {
       "type": "patchouli:text",
-      "title": "Trait Rules",
+      "title": "L2: Trait Rules",
+      "flag": "mod:l2hostility",
       "text": "Suppress traits one at a time to stop them from generating or taking effect. Restoring a trait lifts the restriction without granting it to mobs.$(br2)Put a trait symbol in a tamed zombie girl's backpack to grant her that trait. Duplicate symbols do not stack, and suppressed traits have no effect."
     },
     {
       "type": "patchouli:text",
-      "title": "Trait Symbols",
-      "text": "Wear a Stardust, Life, or Time Halo, either Dawn or Anahita's Amulet, or a piece of Dawn armor. Your hits strip one trait level and drop its symbol; a killing blow strips all remaining traits.$(br2)Upgraded Sword of the Free Will melee hits and Dawn Break arrows also work."
+      "title": "L2: Trait Symbols",
+      "flag": "mod:l2hostility",
+      "text": "Wear a Stardust, Life, or Time Halo, either Dawn or Anahita's Amulet, or a piece of Dawn armor. Your valid hits strip one trait level and drop its symbol; a killing blow strips all remaining traits.$(br2)Upgraded Sword of the Free Will melee hits and Dawn Break arrows also work."
     }
   ]
 }

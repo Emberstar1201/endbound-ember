@@ -1,6 +1,8 @@
 package com.emberstar.endbounember.mixin;
 
 import com.emberstar.endbounember.Config;
+import com.emberstar.endbounember.enchantment.ProtectionExpansion;
+import net.minecraft.world.Container;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Abilities;
@@ -22,6 +24,50 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AnvilMenu.class)
 public abstract class AnvilMechanicsMixin {
     @Shadow private String itemName;
+    @Unique private boolean endboundEmber$takingExpansion;
+
+    @Inject(method = "createResult", at = @At("HEAD"), cancellable = true)
+    private void endboundEmber$createExpansion(CallbackInfo ci) {
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        ItemStack left = menu.getSlot(0).getItem();
+        if (!ProtectionExpansion.isExpansionInput(left, menu.getSlot(1).getItem())) return;
+        // 独立配方不受铁砧配置、原版费用或改名规则影响，满级明确清空结果。
+        menu.setMaximumCost(0);
+        menu.repairItemCountCost = 0;
+        menu.getSlot(2).set(ProtectionExpansion.expandedCopy(left));
+        menu.broadcastChanges();
+        ci.cancel();
+    }
+
+    @Inject(method = "createResult", at = @At("RETURN"))
+    private void endboundEmber$mergeExpansion(CallbackInfo ci) {
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        // RETURN 也覆盖 NeoForge AnvilUpdateEvent 提前返回的自定义产物。
+        ProtectionExpansion.mergeInto(menu.getSlot(2).getItem(),
+                menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
+    }
+
+    @Inject(method = "onTake", at = @At("HEAD"))
+    private void endboundEmber$captureExpansionTake(Player player, ItemStack result, CallbackInfo ci) {
+        AnvilMenu menu = (AnvilMenu) (Object) this;
+        // 清空左槽会同步调用 createResult，因此必须在任何槽位改变前保存本次配方状态。
+        this.endboundEmber$takingExpansion = ProtectionExpansion.isExpansionInput(
+                menu.getSlot(0).getItem(), menu.getSlot(1).getItem())
+                && !ProtectionExpansion.expandedCopy(menu.getSlot(0).getItem()).isEmpty();
+    }
+
+    @Redirect(method = "onTake", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/Container;setItem(ILnet/minecraft/world/item/ItemStack;)V"))
+    private void endboundEmber$keepSonnet(Container container, int slot, ItemStack stack) {
+        // 直接跳过原版右槽清空，不靠背包返还；左槽仍由原版正常消耗。
+        if (this.endboundEmber$takingExpansion && slot == 1) return;
+        container.setItem(slot, stack);
+    }
+
+    @Inject(method = "onTake", at = @At("RETURN"))
+    private void endboundEmber$finishExpansionTake(Player player, ItemStack result, CallbackInfo ci) {
+        this.endboundEmber$takingExpansion = false;
+    }
     @Inject(method = "createResult", at = @At("RETURN"))
     private void endboundEmber$makeRenameFree(CallbackInfo ci) {
         if (!Config.ANVIL_MECHANICS_ENABLED.get()) return;
@@ -35,8 +81,13 @@ public abstract class AnvilMechanicsMixin {
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
     private void endboundEmber$allowFreeRename(Player player, boolean hasStack,
                                                 CallbackInfoReturnable<Boolean> cir) {
-        if (!Config.ANVIL_MECHANICS_ENABLED.get()) return;
         AnvilMenu menu = (AnvilMenu) (Object) this;
+        if (hasStack && ProtectionExpansion.isExpansionInput(menu.getSlot(0).getItem(), menu.getSlot(1).getItem())
+                && !ProtectionExpansion.expandedCopy(menu.getSlot(0).getItem()).isEmpty()) {
+            cir.setReturnValue(true);
+            return;
+        }
+        if (!Config.ANVIL_MECHANICS_ENABLED.get()) return;
         if (hasStack && endboundEmber$isRenameOnly(menu)) {
             cir.setReturnValue(true);
         }
@@ -60,7 +111,7 @@ public abstract class AnvilMechanicsMixin {
     private void endboundEmber$skipRenameExperienceCost(Player player, int levels) {
         AnvilMenu menu = (AnvilMenu) (Object) this;
         boolean freeRename = Config.ANVIL_MECHANICS_ENABLED.get() && endboundEmber$isRenameOnly(menu);
-        player.giveExperienceLevels(freeRename ? 0 : levels);
+        player.giveExperienceLevels(this.endboundEmber$takingExpansion || freeRename ? 0 : levels);
     }
 
     @Redirect(

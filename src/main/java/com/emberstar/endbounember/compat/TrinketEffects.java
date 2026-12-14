@@ -173,34 +173,10 @@ public final class TrinketEffects {
         return result;
     }
 
-    /** 单件饰品的完整受击结算，少女保持原有处理顺序。 */
+    /** Incoming 只结算类型免疫、已生效无敌及普通减伤，不预判致命。 */
     public static DamageResult onIncomingDamageForItem(
             LivingEntity wearer, Item item, DamageSource source, float amount) {
-        return onDamageForItem(wearer, item, source, amount, true);
-    }
-
-    /** 女仆的晚期受伤回调保留免疫和保命，不再重复应用普通减伤。 */
-    public static DamageResult onLateDamageForItem(
-            LivingEntity wearer, Item item, DamageSource source, float amount) {
-        return onDamageForItem(wearer, item, source, amount, false);
-    }
-
-    private static DamageResult onDamageForItem(
-            LivingEntity wearer, Item item, DamageSource source, float amount, boolean applyReduction) {
         long now = wearer.level().getGameTime();
-
-        if (item == EndboundEmber.LIFE_STAR.get()) {
-            if (wearer.getHealth() - amount <= 0.0F
-                    && wearer.getPersistentData().getLong(LIFE_REVIVAL_COOLDOWN) <= now) {
-                for (var effect : new java.util.ArrayList<>(wearer.getActiveEffects())) {
-                    if (!effect.getEffect().value().isBeneficial()) wearer.removeEffect(effect.getEffect());
-                }
-                wearer.setHealth(wearer.getMaxHealth() * 0.75F);
-                wearer.getPersistentData().putLong(LIFE_REVIVAL_COOLDOWN, now + LIFE_REVIVAL_COOLDOWN_TICKS);
-                return DamageResult.cancel();
-            }
-            return DamageResult.pass(amount);
-        }
 
         if (item == EndboundEmber.END_STAR.get()) {
             if (source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -209,8 +185,7 @@ public final class TrinketEffects {
             if (isEndKin(source.getEntity())) return DamageResult.cancel();
             if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return DamageResult.cancel();
             if (source.is(DamageTypeTags.IS_EXPLOSION)) return DamageResult.cancel();
-            return DamageResult.pass(applyReduction
-                    ? reduceDamageBeforeArmorForItem(wearer, item, source, amount) : amount);
+            return DamageResult.pass(reduceDamageBeforeArmorForItem(wearer, item, source, amount));
         }
 
         if (item == EndboundEmber.VOID_STAR.get()) {
@@ -231,29 +206,48 @@ public final class TrinketEffects {
             if (source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL)) {
                 return DamageResult.cancel();
             }
-            if (wearer.getHealth() - amount <= 0.0F) {
-                wearer.setHealth(wearer.getMaxHealth());
-                wearer.getPersistentData().putLong(BRACELET_INVULNERABLE_UNTIL, now + BRACELET_IMMUNITY_TICKS);
-                return DamageResult.cancel();
-            }
-            return DamageResult.pass(applyReduction
-                    ? reduceDamageBeforeArmorForItem(wearer, item, source, amount) : amount);
+            return DamageResult.pass(reduceDamageBeforeArmorForItem(wearer, item, source, amount));
         }
 
-        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get() && applyReduction) {
+        if (item == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) {
             return DamageResult.pass(reduceDamageBeforeArmorForItem(wearer, item, source, amount));
         }
 
         return DamageResult.pass(amount);
     }
 
-    /** 仅计算普通饰品倍率，不触发免疫、回血或冷却，供女仆在护甲前逐槽结算。 */
+    /** Pre LOWEST 使用最终护甲/抗性后伤害，吸收生命尚未扣除。手绳优先，避免消耗生命星冷却。 */
+    public static boolean preventLethalDamage(LivingEntity wearer, float amount) {
+        if (!(amount > 0.0F) || !(wearer.getHealth() > 0.0F)) return false;
+        float healthDamage = Math.max(0.0F, amount - wearer.getAbsorptionAmount());
+        if (healthDamage <= 0.0F || healthDamage < wearer.getHealth()) return false;
+        // 不依赖同为 LOWEST 的光环监听器注册顺序，也不抢占星尘的无消耗保护。
+        if (StardustWitchHaloEvents.wearingStardustHalo(wearer)) return false;
+        long now = wearer.level().getGameTime();
+        if (wears(wearer, EndboundEmber.STARDUST_CORD_BRACELET.get())) {
+            if (wearer.getPersistentData().getLong(BRACELET_INVULNERABLE_UNTIL) <= now) {
+                wearer.setHealth(wearer.getMaxHealth());
+                wearer.getPersistentData().putLong(BRACELET_INVULNERABLE_UNTIL, now + BRACELET_IMMUNITY_TICKS);
+            }
+            return true;
+        }
+        if (wears(wearer, EndboundEmber.LIFE_STAR.get())
+                && wearer.getPersistentData().getLong(LIFE_REVIVAL_COOLDOWN) <= now) {
+            for (var effect : new java.util.ArrayList<>(wearer.getActiveEffects())) {
+                if (!effect.getEffect().value().isBeneficial()) wearer.removeEffect(effect.getEffect());
+            }
+            wearer.setHealth(wearer.getMaxHealth() * 0.75F);
+            wearer.getPersistentData().putLong(LIFE_REVIVAL_COOLDOWN, now + LIFE_REVIVAL_COOLDOWN_TICKS);
+            return true;
+        }
+        return false;
+    }
+
+    /** 仅计算普通饰品倍率，不触发免疫、回血或冷却。 */
     public static float reduceDamageBeforeArmorForItem(
             LivingEntity wearer, Item item, DamageSource source, float amount) {
         if (item == EndboundEmber.END_STAR.get()) {
-            if (source.is(DamageTypeTags.IS_PROJECTILE)) return amount * 0.25F;
-            if (isMagic(source)) return amount * 0.2F;
-            return amount * 0.5F;
+            return amount * endStarDamageMultiplier(source);
         }
         if (item == EndboundEmber.STARDUST_CORD_BRACELET.get()) {
             long now = wearer.level().getGameTime();
@@ -381,8 +375,16 @@ public final class TrinketEffects {
         if (instance != null && instance.getModifier(id) != null) instance.removeModifier(id);
     }
 
+    /** 玩家和同伴共用：魔法投射物只取较强的 80%，不在单件饰品内重复叠乘。 */
+    public static float endStarDamageMultiplier(DamageSource source) {
+        if (isMagic(source)) return 0.2F;
+        if (source.is(DamageTypeTags.IS_PROJECTILE)) return 0.25F;
+        return 0.5F;
+    }
+
     private static boolean isMagic(DamageSource source) {
-        return source.is(DamageTypes.MAGIC)
+        return source.is(net.neoforged.neoforge.common.Tags.DamageTypes.IS_MAGIC)
+                || source.is(DamageTypes.MAGIC)
                 || source.is(DamageTypes.INDIRECT_MAGIC)
                 || source.is(DamageTypes.DRAGON_BREATH)
                 || source.is(DamageTypes.SONIC_BOOM)

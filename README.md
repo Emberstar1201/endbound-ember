@@ -536,6 +536,8 @@ Minecraft、NeoForge 及其相关资产属于各自权利人。本项目不声�
 
 基岩走搭的放置辅助逻辑移植并改编自 **Bridging Mod**（作者：Will Scully / CG360，MIT License，<https://github.com/squeeglii/BridgingMod>，使用 `ver/1.21.1` 分支的 2.7.0 版本）。依据 MIT 许可证要求，原始版权声明与许可证全文见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
 
+简化 F3 HUD 的布局与指标取舍参考了 **BetterF3**（cominixo、TreyRuffy，MIT License，<https://github.com/TreyRuffy/BetterF3>）、**FPS Overlay**（HichamDev，MIT License，<https://modrinth.com/mod/fps-overlay>）、**Show My FPS**（IndruDev，MIT License，<https://modrinth.com/mod/show-my-fps>）、**SimpleFPS**（Partacus-SPQR，MIT License，<https://modrinth.com/mod/simplefps>）与 **FPS Monitor**（Ewy，MIT License，<https://modrinth.com/mod/fps-monitor>），仅作设计参考，未复制其代码或美术资源。作者、仓库与许可证全文见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
+
 <span style="color:red">**⚠️ 特殊提醒（免责声明）：丧尸娘的受伤音频极度社死，请不要在公共场合播放！若真的要玩，请戴好耳机！**</span>
 
 <span style="color:orange">**⚠️ 音频警告：模组中铃铛的声音存在余音效果，佩戴耳机时可能对听力造成潜在伤害，请注意适当调节音量。**</span>

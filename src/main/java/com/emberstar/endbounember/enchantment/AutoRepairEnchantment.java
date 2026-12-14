@@ -37,10 +37,10 @@ public final class AutoRepairEnchantment {
 
     /** 对应旧版配置 autoRepair.intervalTicks（默认 100）。 */
     private static final int INTERVAL_TICKS = 100;
-    /** 对应旧版配置 autoRepair.level1MinAmount（默认 1）。 */
-    private static final int LEVEL1_MIN = 1;
-    /** 对应旧版配置 autoRepair.level1MaxAmount（默认 3）。 */
-    private static final int LEVEL1_MAX = 3;
+    /** I 级每次修复耐久的下限。 */
+    private static final int LEVEL1_MIN = 3;
+    /** I 级每次修复耐久的上限（含）。 */
+    private static final int LEVEL1_MAX = 5;
     /** 对应旧版配置 autoRepair.level2MinAmount（默认 5）。 */
     private static final int LEVEL2_MIN = 5;
     /** 对应旧版配置 autoRepair.level2MaxAmount（默认 7）。 */

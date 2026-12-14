@@ -8,7 +8,13 @@
       "type": "patchouli:spotlight",
       "item": "patchouli:guide_book",
       "title": "Guide Book",
-      "text": "§lObtained via:§r Crafting (see recipe on the next page); requires the Patchouli mod.$(br2)§lUsage:§r$(br)The in-game guidebook for Enchantment Expansion, documenting every enchantment and special item with their effects, obtaining methods, and conflict rules. Right-click while holding it to open."
+      "text": "§lObtaining:§r Start with a guide book and an Enchanted Book Choice Bag instead of a fixed Dawn book. Existing players also receive the bag once. The guide requires Patchouli and can still be crafted (next page).$(br2)§lUsage:§r$(br)The in-game guidebook for Enchantment Expansion, documenting every enchantment and special item with their effects, obtaining methods, and conflict rules. Right-click while holding it to open."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:enchantment_choice_bag",
+      "title": "Enchanted Book Choice Bag",
+      "text": "Right-click the bag to search enchantments by name or ID. Select 4 books and enter each level; duplicates are allowed.$(br2)Ordinary enchantments allow levels 1 to their maximum; Dawn Growth allows 1 to 500. Confirming consumes 1 bag and grants 4 books. Leave enough inventory space."
     },
     {
       "type": "patchouli:crafting",

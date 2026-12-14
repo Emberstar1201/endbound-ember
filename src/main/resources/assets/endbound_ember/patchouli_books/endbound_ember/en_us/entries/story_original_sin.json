@@ -1,0 +1,33 @@
+{
+  "name": "Original Sin: The Angel Who Should Not Exist",
+  "category": "endbound_ember:story",
+  "icon": "endbound_ember:stardust_witch_halo",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "The First Question",
+      "text": "Xingying was neither born nor made. She began as a thought that should never have stirred in the void: ‘Who am I?’$(br2)No one answered. The thought wanted to remain, and slowly gave itself the shape of a human girl. She has no birthday. Her story begins the moment she first wanted to exist."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Heart Without Echo",
+      "text": "The girl had hands now, but no true core to her soul. Within, there was no warmth or color, no heartbeat or echo. She knew that hollow was hers, yet it could not tell her who she was.$(br2)She was far from unfeeling. She remembered who had stayed beside her and showed lost travelers the way home. By the time she found words, she had usually said enough with what she did."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Once Unrecognized",
+      "text": "Some saw the halo and called her an angel. Others called her the Stardust Witch. If she had an original sin, she had committed it before anyone knew her name: the void was never meant to want anything, and she wanted to live.$(br2)Now, the girl you meet in the daylight between two seconds has new life and the world's acceptance. That sin is her past, not a sentence that still binds her."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Free to Return",
+      "text": "She is free to seek Anahita. She has not forgotten the person who once shared her life. Allowed to exist, she can at last choose her own path.$(br2)First, she wants to see the world and learn what she likes. Then she will bring Anahita her own stories—not proof she is still alive, but a life she wants to share in her own words."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Some Honey Bread",
+      "text": "She remembers Anahita likes honey bread. When she wonders what to bring to their reunion, that name comes to mind before an answer does.$(br2)Resting by the clock tower does not mean putting their reunion off forever. At last, she can miss someone and still have a today of her own."
+    }
+  ]
+}

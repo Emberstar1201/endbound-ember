@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.TrinketEffects;
+import com.emberstar.endbounember.entity.DawnSwordQiEntity;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,8 +42,6 @@ public final class YunlaiSwordmanshipHandler {
     private static final ResourceLocation ANCIENT_YUNLAI_REACH_ID = ResourceLocation.fromNamespaceAndPath(
             EndboundEmber.MODID, "ancient_yunlai_reach");
 
-    /** 剑气沿视线取样步长（格）。 */
-    private static final double SWORD_QI_STEP = 1.0D;
     /** 剑气判定盒膨胀半径。 */
     private static final double SWORD_QI_HITBOX_INFLATE = 0.5D;
 
@@ -129,7 +128,7 @@ public final class YunlaiSwordmanshipHandler {
 
     /**
      * 玩家沿视线、同伴朝本次近战目标斩出剑气，穿透射程内符合友伤过滤的目标。
-     * 旧版使用 CrescentEntity 实体，这里改用射线判定 + 粒子表现。
+     * 伤害使用射线即时结算，飞行弧刃实体仅负责视觉表现。
      */
     private static void spawnSwordQi(LivingEntity attacker, LivingEntity hitTarget, float attackDamage,
             double chance, double damageMultiplier, double range, boolean ancient) {
@@ -159,7 +158,7 @@ public final class YunlaiSwordmanshipHandler {
             target.hurt(level.damageSources().indirectMagic(null, attacker), swordQiDamage);
         }
 
-        drawSwordQi(level, eye, direction, range, ancient);
+        drawSwordQi(level, attacker, eye, direction, range, ancient);
     }
 
     /** 目标在视线方向上的投影距离（负值表示在身后）。 */
@@ -168,15 +167,12 @@ public final class YunlaiSwordmanshipHandler {
         return toEntity.dot(direction);
     }
 
-    private static void drawSwordQi(ServerLevel level, Vec3 origin, Vec3 direction, double range,
-            boolean ancient) {
-        for (double travelled = 0.5D; travelled <= range; travelled += SWORD_QI_STEP) {
-            Vec3 point = origin.add(direction.scale(travelled));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, point.x, point.y, point.z, 1,
-                    0.0D, 0.0D, 0.0D, 0.0D);
-            level.sendParticles(ancient ? ParticleTypes.END_ROD : ParticleTypes.ENCHANT,
-                    point.x, point.y, point.z, 2, 0.1D, 0.1D, 0.1D, 0.0D);
-        }
+    private static void drawSwordQi(ServerLevel level, LivingEntity owner, Vec3 origin, Vec3 direction,
+            double range, boolean ancient) {
+        level.addFreshEntity(new DawnSwordQiEntity(level, owner, origin, direction, range));
+        Vec3 point = origin.add(direction.scale(0.5D));
+        level.sendParticles(ancient ? ParticleTypes.END_ROD : ParticleTypes.ENCHANT,
+                point.x, point.y, point.z, 3, 0.1D, 0.1D, 0.1D, 0.0D);
     }
 
     /** 统一维护属性修饰符：需要时添加，不需要时移除。 */

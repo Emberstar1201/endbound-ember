@@ -1,6 +1,8 @@
 package com.emberstar.endbounember.enchantment;
 
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,16 +29,14 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 
 /**
  * 贯穿链条：弓 / 弩专属，最高 III 级。
- * 箭矢命中实体后按等级在搜索半径内弹射最近的敌人，每次弹射造成箭基础伤害的 80%；
+ * 首击正常结算后弹射不同敌人，每跳造成首击伤害的 60% / 70% / 80%；
  * 与爆破箭矢互斥。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
@@ -46,13 +46,13 @@ public final class ChainArrowEnchantment {
 
     /** 旧版 ChainArrowConfig.bounceCountLevel1 / 2 / 3 默认值（1 / 2 / 3 次弹射）。 */
     private static final int[] BOUNCE_COUNT = { 1, 2, 3 };
-    /** 旧版 ChainArrowConfig.damageRatio 默认值：每次弹射伤害占箭基础伤害的 80%。 */
-    private static final float DAMAGE_RATIO = 0.8F;
+    private static final float[] DAMAGE_RATIO = { 0.6F, 0.7F, 0.8F };
     /** 旧版 ChainArrowConfig.searchRange 默认值：寻找下一目标的搜索半径（格）。 */
     private static final double SEARCH_RANGE = 10.0D;
 
     /** 旧版 ChainArrowHandler.TAG_CHAIN_LEVEL：记录箭上的附魔等级。 */
     private static final String TAG_LEVEL = "EndboundEmberChainArrowLevel";
+    private static final String TAG_TRIGGERED = "EndboundEmberChainArrowTriggered";
 
     private ChainArrowEnchantment() {
     }
@@ -97,54 +97,46 @@ public final class ChainArrowEnchantment {
         tag.putInt(TAG_LEVEL, level);
     }
 
-    /** 箭矢命中实体：先结算首目标，再逐跳弹射，随后移除箭矢。 */
+    /** 首击正常结算后再弹射；提前标记，避免附加伤害递归触发。 */
     @SubscribeEvent
-    public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof AbstractArrow arrow)) return;
-
+    public static void onDamageApplied(LivingDamageEvent.Post event) {
+        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) return;
+        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)) return;
         Level level = arrow.level();
-        if (level.isClientSide()) return;
+        if (level.isClientSide() || event.getNewDamage() <= 0.0F) return;
+        CompoundTag tag = arrow.getPersistentData();
+        int enchantLevel = tag.getInt(TAG_LEVEL);
+        if (enchantLevel <= 0 || tag.getBoolean(TAG_TRIGGERED)) return;
+        tag.putBoolean(TAG_TRIGGERED, true);
 
-        int enchantLevel = arrow.getPersistentData().getInt(TAG_LEVEL);
-        if (enchantLevel <= 0) return;
-
-        HitResult hit = event.getRayTraceResult();
-        if (!(hit instanceof EntityHitResult entityHit)) return;
-        if (!(entityHit.getEntity() instanceof LivingEntity firstTarget)) return;
-
-        int index = Math.min(Math.max(enchantLevel, 1), BOUNCE_COUNT.length) - 1;
-        int bounceCount = BOUNCE_COUNT[index];
-        float bounceDamage = (float) (arrow.getBaseDamage() * DAMAGE_RATIO);
-
+        int index = Math.min(enchantLevel, BOUNCE_COUNT.length) - 1;
+        float bounceDamage = event.getNewDamage() * DAMAGE_RATIO[index];
         Entity owner = arrow.getOwner();
-        firstTarget.hurt(level.damageSources().arrow(arrow, owner), bounceDamage);
-
-        LivingEntity current = firstTarget;
-        for (int i = 0; i < bounceCount; i++) {
-            LivingEntity next = findNextTarget(level, current, owner);
+        LivingEntity current = event.getEntity();
+        Set<LivingEntity> visited = new HashSet<>();
+        visited.add(current);
+        for (int i = 0; i < BOUNCE_COUNT[index]; i++) {
+            LivingEntity next = findNextTarget(level, current, owner, visited);
             if (next == null) break;
-
+            visited.add(next);
             next.hurt(level.damageSources().arrow(arrow, owner), bounceDamage);
-
-            double centerY = next.getY() + next.getBbHeight() * 0.5D;
-            arrow.moveTo(next.getX(), centerY, next.getZ());
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        next.getX(), centerY, next.getZ(), 3, 0.2D, 0.2D, 0.2D, 0.02D);
+                        next.getX(), next.getY() + next.getBbHeight() * 0.5D, next.getZ(),
+                        3, 0.2D, 0.2D, 0.2D, 0.02D);
             }
-
             current = next;
         }
-
-        arrow.discard();
-        event.setCanceled(true);
     }
 
     /** 在搜索半径内寻找距当前目标最近的下一目标，排除友方。 */
-    private static LivingEntity findNextTarget(Level level, LivingEntity current, Entity owner) {
+    private static LivingEntity findNextTarget(Level level, LivingEntity current, Entity owner,
+            Set<LivingEntity> visited) {
         AABB area = current.getBoundingBox().inflate(SEARCH_RANGE);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && e != current && e != owner && !FriendlyMobs.isProtected(e));
+                e -> e.isAlive() && !visited.contains(e) && e != owner && !e.isSpectator()
+                        && e.distanceToSqr(current) <= SEARCH_RANGE * SEARCH_RANGE
+                        && !FriendlyMobs.isProtected(e));
         return candidates.stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(current)))
                 .orElse(null);

@@ -108,6 +108,7 @@ public final class FreeWillEnchantments {
     /** 目标持久数据中的标记所有者 UUID 与首次施加时的附魔等级。 */
     private static final String SPARK_OWNER_TAG = "EndboundEmberEternalSparkOwner";
     private static final String SPARK_LEVEL_TAG = "EndboundEmberEternalSparkLevel";
+    private static final String SPARK_EXPANSION_TAG = "EndboundEmberEternalSparkExpansion";
 
     private static final String INSTANT_KILL_COOLDOWN_TAG = "EndboundEmberHopeBloomCooldown";
     private static final int HOPE_RESISTANCE_DURATION = 100;
@@ -223,6 +224,8 @@ public final class FreeWillEnchantments {
 
         event.setCanceled(true);
         data.putLong(INSTANT_KILL_COOLDOWN_TAG, gameTime + INSTANT_KILL_COOLDOWN_TICKS);
+        int expansion = ProtectionExpansion.levelOf(weapon, ProtectionExpansion.Type.HOPE_BLOOM);
+        if (expansion > 0) wearer.heal(2.0F * expansion);
         if (wearer instanceof ServerPlayer player) {
             player.displayClientMessage(Component.translatable("endbound_ember.hope_bloom.saved"), true);
         }
@@ -257,6 +260,8 @@ public final class FreeWillEnchantments {
         if (weapon == null || weapon.isEmpty()) return;
 
         LivingEntity target = event.getEntity();
+        // 圣女星火标记等副作用也必须遵守挑战归属，不能只依赖追加伤害的 hurt 检查。
+        if (target instanceof Anahita boss && !boss.canReceiveChallengeDamage(source)) return;
         // 第十四行「人类的赞歌」：只对圣女生效，使用独立的标记与触发规则。
         if (target instanceof Anahita boss && AnahitaSonnet.bossOf(attacker) == boss
                 && boss.sonnet().has(14)) {
@@ -269,7 +274,8 @@ public final class FreeWillEnchantments {
             if (isSparkProtectedTarget(target, attacker)) return;
             int enchantLevel = levelIn(weapon, DataComponents.ENCHANTMENTS, ETERNAL_SPARK);
             if (enchantLevel <= 0) return;
-            markTarget(target, attacker, enchantLevel);
+            markTarget(target, attacker, enchantLevel,
+                    ProtectionExpansion.levelOf(weapon, ProtectionExpansion.Type.ETERNAL_SPARK));
             return;
         }
 
@@ -278,7 +284,7 @@ public final class FreeWillEnchantments {
         if (!data.getUUID(SPARK_OWNER_TAG).equals(attacker.getUUID())) return;
 
         int index = Math.min(Math.max(1, data.getInt(SPARK_LEVEL_TAG)), ETERNAL_SPARK_RATIOS.length - 1);
-        float extra = (float) (target.getMaxHealth() * ETERNAL_SPARK_RATIOS[index]);
+        float extra = (float) (target.getMaxHealth() * sparkRatio(index, data.getInt(SPARK_EXPANSION_TAG)));
         if (extra <= 0.0F) return;
 
         target.hurt(target.level().damageSources().source(VOID_SPARK, attacker), extra);
@@ -296,10 +302,18 @@ public final class FreeWillEnchantments {
         return entity.getPersistentData().contains(SPARK_OWNER_TAG);
     }
 
-    private static void markTarget(LivingEntity target, ServerPlayer owner, int level) {
+    private static double sparkRatio(int level, int expansion) {
+        return ETERNAL_SPARK_RATIOS[level] + 0.005D * expansion;
+    }
+
+    private static void markTarget(LivingEntity target, ServerPlayer owner, int level, int expansion) {
+        // 附近死亡扩散也走此入口，防止旁人的星火绕过命中检查给圣女上标。
+        if (target instanceof Anahita boss && !boss.canReceiveChallengeDamage(
+                target.level().damageSources().source(VOID_SPARK, owner))) return;
         CompoundTag data = target.getPersistentData();
         data.putUUID(SPARK_OWNER_TAG, owner.getUUID());
         data.putInt(SPARK_LEVEL_TAG, level);
+        data.putInt(SPARK_EXPANSION_TAG, expansion);
         EternalSparkMarkPayload.sync(target);
     }
 
@@ -309,6 +323,7 @@ public final class FreeWillEnchantments {
         if (!data.contains(SPARK_OWNER_TAG)) return;
         data.remove(SPARK_OWNER_TAG);
         data.remove(SPARK_LEVEL_TAG);
+        data.remove(SPARK_EXPANSION_TAG);
         EternalSparkMarkPayload.sync(target);
     }
 
@@ -317,19 +332,23 @@ public final class FreeWillEnchantments {
      * 星火伤害无视圣女减伤；第一次触发改为直接扣减生命上限，之后才是正常的虚空伤害。
      */
     private static void handleHymnOfHumanity(Anahita boss, ServerPlayer attacker, ItemStack weapon) {
+        var sparkSource = boss.level().damageSources().source(VOID_SPARK, attacker);
+        if (!boss.canReceiveChallengeDamage(sparkSource)) return;
         var sonnet = boss.sonnet();
         int weaponLevel = levelIn(weapon, DataComponents.ENCHANTMENTS, ETERNAL_SPARK);
         int level = Math.min(3, Math.max(2, weaponLevel));
         if (!sonnet.isSparkMarked()) {
             sonnet.markSpark(level);
-            markTarget(boss, attacker, level);
+            markTarget(boss, attacker, level,
+                    ProtectionExpansion.levelOf(weapon, ProtectionExpansion.Type.ETERNAL_SPARK));
             return;
         }
-        float spark = (float) (boss.getMaxHealth() * ETERNAL_SPARK_RATIOS[level]);
+        float spark = (float) (boss.getMaxHealth() * sparkRatio(level,
+                boss.getPersistentData().getInt(SPARK_EXPANSION_TAG)));
         if (spark <= 0.0F) return;
         if (!sonnet.isMaxHealthReduced()) {
             sonnet.markMaxHealthReduced();
-            boss.reduceMaxHealthForSonnet(spark);
+            boss.reduceMaxHealthForSonnet(sparkSource, spark);
         } else {
             boss.hurtBySonnetSpark(boss.level().damageSources().source(VOID_SPARK, attacker), spark);
         }
@@ -373,12 +392,13 @@ public final class FreeWillEnchantments {
         if (!(dead.level() instanceof ServerLevel level)) return;
 
         spawnSparkSpread(level, dead.position(), SPARK_SPREAD_RADIUS);
-        seedSparkAround(level, dead, attacker, Math.max(1, data.getInt(SPARK_LEVEL_TAG)));
+        seedSparkAround(level, dead, attacker, Math.max(1, data.getInt(SPARK_LEVEL_TAG)),
+                data.getInt(SPARK_EXPANSION_TAG));
     }
 
     /** 以死者为圆心传染标记：水平 dx²+dz² ≤ 49（直径 14 格），垂直上下各 7 格。 */
     private static void seedSparkAround(ServerLevel level, LivingEntity center, ServerPlayer owner,
-            int sparkLevel) {
+            int sparkLevel, int expansion) {
         double radiusSq = SPARK_SPREAD_RADIUS * SPARK_SPREAD_RADIUS;
         AABB bounds = center.getBoundingBox().inflate(SPARK_SPREAD_RADIUS);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, bounds)) {
@@ -391,11 +411,8 @@ public final class FreeWillEnchantments {
             if (dx * dx + dz * dz > radiusSq) continue;
             if (Math.abs(entity.getY() - center.getY()) > SPARK_SPREAD_RADIUS) continue;
 
-            // 复制原等级与归属，不立即造成伤害；之后由标记所有者命中触发
-            CompoundTag data = entity.getPersistentData();
-            data.putUUID(SPARK_OWNER_TAG, owner.getUUID());
-            data.putInt(SPARK_LEVEL_TAG, sparkLevel);
-            EternalSparkMarkPayload.sync(entity);
+            // 扩散继承首击记录的附魔等级、拓展和归属，不立即造成伤害。
+            markTarget(entity, owner, sparkLevel, expansion);
         }
     }
 
@@ -429,6 +446,7 @@ public final class FreeWillEnchantments {
     private static void applyHopeBloom(LivingIncomingDamageEvent event, LivingEntity attacker, ItemStack weapon) {
         if (!hasHopeBloom(weapon)) return;
         if (attacker.getHealth() > attacker.getMaxHealth() * HOPE_THRESHOLD) return;
-        event.setAmount((float) (event.getAmount() * HOPE_DAMAGE_MULTIPLIER));
+        int expansion = ProtectionExpansion.levelOf(weapon, ProtectionExpansion.Type.HOPE_BLOOM);
+        event.setAmount((float) (event.getAmount() * (HOPE_DAMAGE_MULTIPLIER + 0.1D * expansion)));
     }
 }

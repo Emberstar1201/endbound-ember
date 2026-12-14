@@ -977,6 +977,18 @@ public class EndboundEmber {
                     .persistent(Codec.INT)
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
+    /** 启示录的独立拓展等级：每类占 3 bit，取值 0~5，不改变原附魔等级。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PROTECTION_EXPANSION =
+            DATA_COMPONENTS.register("protection_expansion", () -> DataComponentType.<Integer>builder()
+                    .persistent(Codec.intRange(0, 0x7FFFFFF))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+                    .build());
+    /** 启示录完整等级列表；旧的保护位字段保留用于读取已有物品。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.List<Integer>>> COMBAT_EXPANSION =
+            DATA_COMPONENTS.register("combat_expansion", () -> DataComponentType.<java.util.List<Integer>>builder()
+                    .persistent(Codec.intRange(0, 5).listOf())
+                    .networkSynchronized(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()))
+                    .build());
     /** 匠心传承：该工具累计破坏的方块数，用于永久提升挖掘速度。 */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CRAFTSMANSHIP_COUNT =
             DATA_COMPONENTS.register("craftsmanship_count", () -> DataComponentType.<Integer>builder()
@@ -1146,12 +1158,9 @@ public class EndboundEmber {
                     () -> new AnahitaFirstlightLiddellItem(
                             new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
 
-    // 未安装莱特朗恶意时不注册物品，而非仅在创造栏隐藏。
     public static final DeferredItem<IlluminationSonnetItem> ILLUMINATION_SONNET =
-            ModList.get().isLoaded("l2hostility")
-                    ? ITEMS.register("illumination_sonnet", () -> new IlluminationSonnetItem(
-                            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)))
-                    : null;
+            ITEMS.register("illumination_sonnet", () -> new IlluminationSonnetItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     // 洛红雨：赤色刀锋，命中叠加赤雨印记，叠满引爆赤雨斩（属性值为相对玩家基础值的偏移）
     public static final DeferredItem<LuoHongyuItem> LUO_HONGYU = ITEMS.register(
@@ -1187,6 +1196,10 @@ public class EndboundEmber {
             "fools_surprise_bag", () -> new com.emberstar.endbounember.item.FoolsSurpriseBagItem(
                     new Item.Properties().stacksTo(8)
                             .rarity(Rarity.RARE)));
+
+    public static final DeferredItem<com.emberstar.endbounember.item.EnchantmentChoiceBagItem> ENCHANTMENT_CHOICE_BAG = ITEMS.register(
+            "enchantment_choice_bag", () -> new com.emberstar.endbounember.item.EnchantmentChoiceBagItem(
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
     /** 展示台的方块物品 */
     public static final DeferredItem<net.minecraft.world.item.BlockItem> DISPLAY_PEDESTAL_ITEM =
@@ -1375,6 +1388,7 @@ public class EndboundEmber {
                         if (ILLUMINATION_SONNET != null) output.accept(ILLUMINATION_SONNET.get());
                         output.accept(LUO_HONGYU.get());
                         output.accept(FOOLS_SURPRISE_BAG.get());
+                        output.accept(ENCHANTMENT_CHOICE_BAG.get());
                         ItemStack guideBook = createGuideBookForGift();
                         if (!guideBook.isEmpty()) output.accept(guideBook);
                     }).build());
@@ -1645,12 +1659,13 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaDisciplinePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaSonnetPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.EnchantmentChoiceBagPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.IlluminationSonnetPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.FreeWillLawPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnEnergyPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FoodStatsPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CloudArrowVelocityPayload::register);
-        modEventBus.addListener(com.emberstar.endbounember.network.ShockwaveVisualPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.FlywheelDashPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.WindRipplePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ElytraFlightPayload::register);
@@ -1662,14 +1677,14 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.EnchantingActionPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.SwordParryPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.WallJumpPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.CrawlPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.MultiJumpPayload::register);
-        modEventBus.addListener(com.emberstar.endbounember.network.DualWieldAttackPayload::register);
-        modEventBus.addListener(com.emberstar.endbounember.network.DualWieldCooldownPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.BossMusicLengthPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.BossMusicStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ChainMiningRequestPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.MovementSpeedAdjustPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ChainMiningStatePayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.DamageNumberPayload::register);
 
         // Register the Deferred Register to the mod event bus so blocks get registered
         BLOCKS.register(modEventBus);

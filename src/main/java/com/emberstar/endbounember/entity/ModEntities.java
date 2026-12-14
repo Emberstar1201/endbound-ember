@@ -75,6 +75,7 @@ public class ModEntities {
                     () -> EntityType.Builder.<AnahitaSwordQiEntity>of(AnahitaSwordQiEntity::new, MobCategory.MISC)
                             .sized(0.2F, 0.2F)
                             .clientTrackingRange(8)
+                            .updateInterval(1)
                             .noSave()
                             .noSummon()
                             .build("anahita_sword_qi"));

@@ -106,6 +106,14 @@ public final class YsmSymbols {
     /** 旋转轴心 Z（模型像素） */
     public static final String PIVOT_Z = "O0O0Oo0Oooo0OOoOOO0ooo0O";
 
+    // YSM 2.6.5 NeoForge: loaded model registry and the state called by the TLM renderer.
+    static final String CLIENT_MODELS = "com.elfmcys.yesstevemodel.oo0o0Oooo0OOO00OOo0OO000";
+    static final String CLIENT_MODEL_TABLE = "oOoo00O0o0oO0o0oO00OO0O0"; // () -> Map
+    static final String CLIENT_MODEL_LOOKUP = "oOo0OO0O0o000OO0O000oo0o"; // (String) -> Optional
+    static final String ANIMATABLE_ENTITY = "com.elfmcys.yesstevemodel.o0o0OO0O00000oOo00o0oOOO";
+    static final String CLIENT_MODEL_READY = "OOO0oooOOo00OOooo0OooOOo"; // () -> boolean
+    static final String CLIENT_ANIMATION_FRAME = "oOoo00O0o0oO0o0oO00OO0O0"; // (float) -> nullable frame
+
     private YsmSymbols() {
     }
 }

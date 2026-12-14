@@ -227,11 +227,6 @@ public class Config {
                     "and ancient debris in the Nether becomes less rare.")
             .define("oreVeinExpansionEnabled", true);
 
-    /** 双持近战攻击总开关，由服务器规则控制。 */
-    public static final ModConfigSpec.BooleanValue DUAL_WIELD_ENABLED = BUILDER
-            .comment("启用副手近战攻击和主副手独立攻击冷却。")
-            .define("dualWieldEnabled", true);
-
     /** 允许从快捷栏和主背包触发图腾。 */
     public static final ModConfigSpec.BooleanValue INVENTORY_TOTEM_ENABLED = BUILDER
             .comment("Allow totems in the player's inventory to activate without being held.")
@@ -275,18 +270,18 @@ public class Config {
 
     /** 耐久 HUD 客户端显示开关。 */
     public static final ModConfigSpec.BooleanValue DURABILITY_HUD_ENABLED = CLIENT_BUILDER
-            .comment("在屏幕左侧显示装备和双手物品的剩余耐久。")
+            .comment("在物品栏上方分左右两列显示装备与双手物品的剩余耐久：左列头盔、胸甲、主手，右列护腿、靴子、副手。")
             .define("durabilityHudEnabled", true);
 
-    /** 耐久 HUD 距屏幕左侧的偏移。 */
-    public static final ModConfigSpec.IntValue DURABILITY_HUD_X_OFFSET = CLIENT_BUILDER
-            .comment("耐久 HUD 距屏幕左侧的水平偏移，单位为 GUI 像素。")
-            .defineInRange("durabilityHudXOffset", 8, 0, 2000);
+    /** 低耐久提示音开关。 */
+    public static final ModConfigSpec.BooleanValue DURABILITY_HUD_WARNING_SOUND = CLIENT_BUILDER
+            .comment("装备或手持物品的耐久首次低于 20% 与 5% 时各播放一次提示音。")
+            .define("durabilityHudWarningSound", true);
 
-    /** 耐久 HUD 相对屏幕垂直中心的偏移。 */
-    public static final ModConfigSpec.IntValue DURABILITY_HUD_Y_OFFSET = CLIENT_BUILDER
-            .comment("耐久 HUD 相对屏幕垂直中心的垂直偏移，正数向下，单位为 GUI 像素。")
-            .defineInRange("durabilityHudYOffset", -30, -2000, 2000);
+    /** 伤害飘字开关。 */
+    public static final ModConfigSpec.BooleanValue DAMAGE_NUMBERS_ENABLED = CLIENT_BUILDER
+            .comment("受击时在实体头顶显示向上漂浮淡出的伤害数字，暴击时数字变红并放大。")
+            .define("damageNumbersEnabled", true);
 
     /** 模组高清化总开关：统一启用已完成的 64×64 贴图资源。 */
     public static final ModConfigSpec.BooleanValue HIGH_RESOLUTION_FLAME_PARTICLES = CLIENT_BUILDER
@@ -316,6 +311,30 @@ public class Config {
             .comment("鞘翅滑翔时的转向侧倾视觉效果（镜头与玩家模型同步 banking）。",
                     "可能对前庭敏感者、晕车晕3D人群引发眩晕、恶心或呕吐，如有不适请立即关闭。")
             .define("elytraRollEnabled", true);
+
+    public static final ModConfigSpec.BooleanValue CHEST_SENSE_ENABLED = CLIENT_BUILDER
+            .comment("允许按感知键（默认PgUp，可改绑）显示10秒金色透墙线框，标记附近已加载的存储方块，包含支持标准物品存储接口的模组方块。")
+            .define("chestSenseEnabled", true);
+
+    public static final ModConfigSpec.IntValue CHEST_SENSE_RADIUS = CLIENT_BUILDER
+            .comment("宝箱感知的球形范围，单位为格；仅扫描已加载的区块。")
+            .defineInRange("chestSenseRadius", 32, 8, 128);
+
+    public static final ModConfigSpec.BooleanValue FPS_HUD_ENABLED = CLIENT_BUILDER
+            .comment("简化版 F3 HUD：按 F3 切换帧率（动态颜色）与 CPU/GPU/内存占用率的显示。默认开启。")
+            .define("fpsHudEnabled", true);
+
+    public static final int FPS_HUD_POSITION_SCALE = 10_000;
+    public static final ModConfigSpec.IntValue FPS_HUD_X = CLIENT_BUILDER
+            .defineInRange("fpsHudX", 0, 0, FPS_HUD_POSITION_SCALE);
+    public static final ModConfigSpec.IntValue FPS_HUD_Y = CLIENT_BUILDER
+            .defineInRange("fpsHudY", FPS_HUD_POSITION_SCALE, 0, FPS_HUD_POSITION_SCALE);
+
+    public static void saveFpsHudPosition(int x, int y) {
+        FPS_HUD_X.set(x);
+        FPS_HUD_Y.set(y);
+        CLIENT_SPEC.save();
+    }
 
     static final ModConfigSpec SPEC = BUILDER.build();
     static final ModConfigSpec SERVER_SPEC = SERVER_BUILDER.build();

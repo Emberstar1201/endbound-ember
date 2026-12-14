@@ -24,6 +24,8 @@ sourceSets.main.resources {
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
     exclude("src/generated/**/.cache") // datagen cache files
+    // 星荧使用外部模型包，不分发工作区中的内测模型和贴图。
+    exclude("assets/endbound_ember/models/entity/xingying.json", "assets/endbound_ember/textures/entity/xingying.png")
 }
 repositories.clear()
 repositories {

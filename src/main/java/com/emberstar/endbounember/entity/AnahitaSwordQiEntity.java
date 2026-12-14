@@ -6,7 +6,6 @@ import com.emberstar.endbounember.EndboundEmber;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -60,6 +59,8 @@ public class AnahitaSwordQiEntity extends Entity {
         qi.ownerId = owner.getUUID();
         qi.challengerId = challengerId;
         qi.direction = direction;
+        // 原有服务端方向仍用于逐段判定；标准速度同步同时为客户端提供朝向和推进速度。
+        qi.setDeltaMovement(direction.normalize().scale(SPEED));
         qi.setPos(origin);
         return level.addFreshEntity(qi) ? qi : null;
     }
@@ -67,6 +68,11 @@ public class AnahitaSwordQiEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (this.level().isClientSide) {
+            // 普通 Entity 不会自动按速度移动；每 tick 本地推进，服务端位置包负责校正。
+            this.setPos(this.position().add(this.getDeltaMovement()));
+            return;
+        }
         if (!(this.level() instanceof ServerLevel level)) return;
         if (this.tickCount > MAX_TICKS || this.ownerId == null || this.challengerId == null
                 || !(level.getEntity(this.ownerId) instanceof Anahita owner)
@@ -89,7 +95,6 @@ public class AnahitaSwordQiEntity extends Entity {
         var box = challenger.getBoundingBox();
         Vec3 hit = box.contains(start) ? start : box.clip(start, end).orElse(null);
         if (hit != null && (!blocked || start.distanceToSqr(hit) < start.distanceToSqr(block.getLocation()))) {
-            this.showFlight(level, hit);
             this.discard();
             // 强化剑气不被触发它的近战挥击所留下的受击无敌帧吞掉。
             var source = this.empoweredMelee ? this.damageSources().source(MELEE_QI_DAMAGE, this, owner)
@@ -99,7 +104,6 @@ public class AnahitaSwordQiEntity extends Entity {
         }
 
         Vec3 destination = blocked ? block.getLocation() : end;
-        this.showFlight(level, destination);
         this.setPos(destination);
         this.distanceTraveled += step;
         if (blocked || this.distanceTraveled >= MAX_DISTANCE || this.tickCount >= MAX_TICKS) this.discard();
@@ -107,12 +111,6 @@ public class AnahitaSwordQiEntity extends Entity {
 
     static void sendQiParticle(ServerLevel level, Vec3 position) {
         level.sendParticles(QI_PARTICLE, position.x, position.y, position.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-    }
-
-    private void showFlight(ServerLevel level, Vec3 position) {
-        sendQiParticle(level, this.position().lerp(position, 0.5D));
-        sendQiParticle(level, position);
-        level.sendParticles(ParticleTypes.CRIT, position.x, position.y, position.z, 4, 0.1D, 0.1D, 0.1D, 0.04D);
     }
 
     @Override

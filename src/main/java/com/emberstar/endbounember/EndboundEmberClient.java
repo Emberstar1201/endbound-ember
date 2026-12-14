@@ -93,46 +93,6 @@ public class EndboundEmberClient {
         }
     }
 
-    /** 一次生成一个环；直接校正提供器生成的粒子，避免随机初速与寿命留下内圈。 */
-    public static void spawnShockwaveRing(double x, double y, double z, boolean enhanced, double radius) {
-        var minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) return;
-        int travelTicks = 9;
-        double startRadius = 1.0D;
-        // FlameParticle / RisingParticle 的阻力是 0.96F、重力为零。
-        // 第九次移动到达最大半径，随后移除，避免继续漂出十格。
-        double friction = (double) 0.96F;
-        double speed = (radius - startRadius) * (1.0D - friction)
-                / (1.0D - Math.pow(friction, travelTicks));
-        int points = Math.max(24, (int) (radius * 12));
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2.0D * i / points;
-            double dx = Math.cos(angle);
-            double dz = Math.sin(angle);
-            if (enhanced) {
-                spawnShockwaveFlame(minecraft, EndboundEmber.FLAME_OF_THE_TORCH_0.get(),
-                        x + dx * startRadius, y, z + dz * startRadius, dx * speed, dz * speed, travelTicks);
-                spawnShockwaveFlame(minecraft, EndboundEmber.FLAME_OF_THE_TORCH_1.get(),
-                        x + dx * startRadius, y, z + dz * startRadius, dx * speed, dz * speed, travelTicks);
-            } else {
-                spawnShockwaveFlame(minecraft, net.minecraft.core.particles.ParticleTypes.FLAME,
-                        x + dx * startRadius, y, z + dz * startRadius, dx * speed, dz * speed, travelTicks);
-            }
-        }
-    }
-
-    private static void spawnShockwaveFlame(Minecraft minecraft,
-            net.minecraft.core.particles.SimpleParticleType type, double x, double y, double z,
-            double vx, double vz, int travelTicks) {
-        // 不走 sendParticles 的随机散射分支；提供器构造后再覆盖随机位置、速度和寿命。
-        var particle = minecraft.particleEngine.createParticle(type, x, y, z, 0.0D, 0.0D, 0.0D);
-        if (particle == null) return;
-        particle.setPos(x, y, z);
-        particle.setParticleSpeed(vx, 0.0D, vz);
-        // Particle.tick 在 age++ >= lifetime 时移除，恰好允许 travelTicks 次移动。
-        particle.setLifetime(travelTicks);
-    }
-
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {

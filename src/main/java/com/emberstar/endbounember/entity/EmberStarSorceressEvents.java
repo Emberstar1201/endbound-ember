@@ -8,6 +8,7 @@ import com.emberstar.endbounember.enchantment.FallingStarGuidanceEnchantment;
 import com.emberstar.endbounember.enchantment.LightweightEnchantment;
 import com.emberstar.endbounember.world.ChronoAnchorSavedData;
 import com.emberstar.endbounember.world.ModAdvancements;
+import com.emberstar.endbounember.world.SorceressDialogue;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -197,6 +198,12 @@ public final class EmberStarSorceressEvents {
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof EmberStarSorceress sorceress) {
             UUID owner = sorceress.towerOwner();
+            ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
+            if (ownerPlayer != null && !SorceressDialogue.canRemain(ownerPlayer)) {
+                // 磁盘恢复的旧个体也不能在告别期或祝福完成前重新入场。
+                event.setCanceled(true);
+                return;
+            }
             if (owner != null && !event.loadedFromDisk()) {
                 // 旧入口也必须等磁盘实体入场，避免它抢在每秒检查之前生成第二只。
                 ChronoAnchorSavedData anchor = ChronoAnchorSavedData.get(level);
@@ -248,7 +255,7 @@ public final class EmberStarSorceressEvents {
             return;
         }
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-        if (player == null || player.serverLevel() != level) {
+        if (player == null || player.serverLevel() != level || !SorceressDialogue.canRemain(player)) {
             return;
         }
         var dawnStar = level.getServer().getAdvancements().get(EndboundEmber.id("dawn_star"));
@@ -323,8 +330,16 @@ public final class EmberStarSorceressEvents {
         AABB worldBounds = new AABB(-30000000.0D, level.getMinBuildHeight(), -30000000.0D,
                 30000000.0D, level.getMaxBuildHeight(), 30000000.0D);
         for (EmberStarSorceress sorceress : level.getEntitiesOfClass(EmberStarSorceress.class, worldBounds)) {
-            // 旧档中尚未恢复 UUID 记录的驻塔个体也不能进入自然消失奖励流程。
-            if (sorceress.towerOwner() != null || sorceress.tickCount < EmberStarSorceress.LIFETIME_TICKS) {
+            UUID owner = sorceress.towerOwner();
+            if (owner != null) {
+                ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+                if (player != null && !SorceressDialogue.canRemain(player)) {
+                    sorceress.discard();
+                }
+                // 包括旧档未恢复锚点 UUID 的个体；移除不得触发自然消失奖励。
+                continue;
+            }
+            if (sorceress.tickCount < EmberStarSorceress.LIFETIME_TICKS) {
                 continue;
             }
             Vec3 pos = sorceress.position().add(0.0D, 0.9D, 0.0D);
@@ -624,7 +639,7 @@ public final class EmberStarSorceressEvents {
         return switch (level.random.nextInt(6)) {
             case 0 -> new ItemStack(Items.DIAMOND_BLOCK, 1 + level.random.nextInt(2));
             case 1 -> new ItemStack(Items.NETHERITE_INGOT, 1 + level.random.nextInt(2));
-            case 2 -> new ItemStack(EndboundEmber.EMBERSTAR.get(), 2 + level.random.nextInt(3));
+            case 2 -> randomStardust(level, 2 + level.random.nextInt(3));
             case 3 -> new ItemStack(EndboundEmber.STARLIGHT_STAR.get());
             case 4 -> new ItemStack(EndboundEmber.UNOWNED_STARDUST.get());
             default -> new ItemStack(EndboundEmber.VOID_EMBERSTAR.get());
@@ -640,9 +655,18 @@ public final class EmberStarSorceressEvents {
             case 4 -> new ItemStack(Items.ENDER_PEARL, 2 + level.random.nextInt(3));
             case 5 -> new ItemStack(Items.AMETHYST_SHARD, 8 + level.random.nextInt(9));
             case 6 -> new ItemStack(Items.BLAZE_POWDER, 6 + level.random.nextInt(7));
-            case 7 -> new ItemStack(EndboundEmber.EMBERSTAR.get(), 1 + level.random.nextInt(2));
+            case 7 -> randomStardust(level, 1 + level.random.nextInt(2));
             default -> new ItemStack(Items.ECHO_SHARD, 1 + level.random.nextInt(2));
         };
+    }
+
+    private static ItemStack randomStardust(ServerLevel level, int count) {
+        return new ItemStack(switch (level.random.nextInt(4)) {
+            case 0 -> EndboundEmber.EMBERSTAR.get();
+            case 1 -> EndboundEmber.EMBERSTAR_1.get();
+            case 2 -> EndboundEmber.EMBERSTAR_2.get();
+            default -> EndboundEmber.EMBERSTAR_3.get();
+        }, count);
     }
 
     /** 击杀试炼：击败敌对生物时累计进度；玩家驯服的生物（含少女与女仆）击杀也归属主人。 */
@@ -753,7 +777,7 @@ public final class EmberStarSorceressEvents {
         switch (level.random.nextInt(6)) {
             case 0 -> reward = new ItemStack(Items.DIAMOND, 3);
             case 1 -> reward = new ItemStack(Items.NETHERITE_INGOT);
-            case 2 -> reward = new ItemStack(EndboundEmber.EMBERSTAR.get());
+            case 2 -> reward = randomStardust(level, 1);
             case 3 -> reward = randomEnchantedBook(level);
             case 4 -> reward = new ItemStack(EndboundEmber.UNOWNED_STARDUST.get());
             default -> reward = new ItemStack(EndboundEmber.STARLIGHT_STAR.get());

@@ -263,7 +263,7 @@ public final class ClassicBarHud {
             graphics.fill(barX + 1, y + 1, barX + 1 + filled, y + 8, color);
             graphics.fill(barX + 1, y + 1, barX + 1 + filled, y + 2, 0x50FFFFFF);
         }
-        graphics.blitSprite(icon, x, y, 9, 9);
+        if (icon != null) graphics.blitSprite(icon, x, y, 9, 9);
         if (text != null && Config.CLASSIC_BAR_SHOW_VALUES.get()) {
             Minecraft minecraft = Minecraft.getInstance();
             int textWidth = minecraft.font.width(text);

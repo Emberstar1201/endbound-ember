@@ -1,12 +1,9 @@
 package com.emberstar.endbounember.entity;
 
-import com.emberstar.endbounember.EndboundEmber;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,17 +12,13 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import org.joml.Vector3f;
-
 /**
  * 「刺破长夜的黎明」剑气视觉实体。
  *
- * 沿视线直线飞行 15 格、无重力、可穿透方块，伤害由 {@code DawnEnchantment} 在释放瞬间结算，
- * 此实体只负责月牙形粒子表现（颜色 #FCF6F8）；人权剑挥出的剑气改用灵魂火粒子。
+ * 沿视线直线飞行、无重力、可穿透方块，伤害由施放方在释放瞬间结算；
+ * 月牙形斩击由客户端渲染器随实体绘制，不再沿途反复生成粒子圆弧。
  */
 public class DawnSwordQiEntity extends Projectile {
-    /** 剑气颜色 #FCF6F8。 */
-    private static final Vector3f QI_COLOR = new Vector3f(0.988F, 0.965F, 0.973F);
     private static final double SPEED = 1.2D;
     private static final EntityDataAccessor<Boolean> DATA_SOUL_FIRE =
             SynchedEntityData.defineId(DawnSwordQiEntity.class, EntityDataSerializers.BOOLEAN);
@@ -53,7 +46,7 @@ public class DawnSwordQiEntity extends Projectile {
         builder.define(DATA_SOUL_FIRE, false);
     }
 
-    /** 是否为人权剑挥出的灵魂火剑气（仅影响粒子）。 */
+    /** 是否使用蓝火配色。 */
     public boolean isSoulFire() {
         return this.entityData.get(DATA_SOUL_FIRE);
     }
@@ -82,60 +75,6 @@ public class DawnSwordQiEntity extends Projectile {
         }
 
         this.move(MoverType.SELF, this.getDeltaMovement());
-
-        if (this.level() instanceof ServerLevel serverLevel) {
-            this.spawnCrescentParticles(serverLevel);
-        }
-    }
-
-    /** 在剑气当前位置绘制双层月牙粒子轮廓。 */
-    private void spawnCrescentParticles(ServerLevel level) {
-        Vec3 pos = this.position();
-        Vec3 dir = this.getDeltaMovement();
-        if (dir.lengthSqr() < 0.001D) return;
-        dir = dir.normalize();
-
-        Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
-        if (Math.abs(dir.y) > 0.99D) up = new Vec3(1.0D, 0.0D, 0.0D);
-        Vec3 right = dir.cross(up).normalize();
-        Vec3 localUp = right.cross(dir).normalize();
-
-        double outerRadius = 0.90D;
-        double innerRadius = outerRadius * 0.62D;
-        int arcPoints = 15;
-        boolean soulFire = this.isSoulFire();
-
-        for (int i = 0; i < arcPoints; i++) {
-            double progress = (double) i / (arcPoints - 1);
-            double angle = Math.toRadians(-115.0D + progress * 230.0D);
-
-            spawnArcParticle(level, soulFire, pos, right, localUp,
-                    Math.cos(angle) * outerRadius,
-                    Math.sin(angle) * outerRadius, 0.85F);
-            spawnArcParticle(level, soulFire, pos, right, localUp,
-                    Math.cos(angle) * innerRadius + outerRadius * 0.28D,
-                    Math.sin(angle) * innerRadius, 0.65F);
-        }
-    }
-
-    private static void spawnArcParticle(ServerLevel level, boolean soulFire, Vec3 center, Vec3 right, Vec3 up,
-            double rightOffset, double upOffset, float scale) {
-        Vec3 particlePosition = center
-                .add(right.scale(rightOffset))
-                .add(up.scale(upOffset));
-        if (soulFire) {
-            // 星火剑气：两枚自定义火焰粒子同时出现
-            level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_0.get(),
-                    particlePosition.x, particlePosition.y, particlePosition.z,
-                    1, 0.03D, 0.03D, 0.03D, 0.01D);
-            level.sendParticles(EndboundEmber.FLAME_OF_THE_TORCH_1.get(),
-                    particlePosition.x, particlePosition.y, particlePosition.z,
-                    1, 0.03D, 0.03D, 0.03D, 0.01D);
-            return;
-        }
-        level.sendParticles(new DustParticleOptions(QI_COLOR, scale),
-                particlePosition.x, particlePosition.y, particlePosition.z,
-                1, 0.0D, 0.0D, 0.0D, 0.0D);
     }
 
     @Override

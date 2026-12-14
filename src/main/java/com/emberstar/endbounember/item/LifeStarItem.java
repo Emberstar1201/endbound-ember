@@ -216,7 +216,9 @@ public class LifeStarItem extends Item {
         @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
         public static void onLethalDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
             if (!(event.getEntity() instanceof Player player)
-                    || player.level().isClientSide || !hasLifeStar(player)) return;
+                    || player.level().isClientSide || !hasLifeStar(player)
+                    || StardustWitchHaloEvents.wearingStardustHalo(player)
+                    || StardustCordBraceletItem.Events.hasBracelet(player)) return;
             float healthDamage = Math.max(0.0F, event.getNewDamage() - player.getAbsorptionAmount());
             long gameTime = player.level().getGameTime();
             if (healthDamage <= 0.0F || healthDamage < player.getHealth()

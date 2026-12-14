@@ -192,20 +192,8 @@ public class EndStarItem extends Item {
                 return;
             }
 
-            // 弹射物伤害减免 75%。
-            if (source.is(DamageTypeTags.IS_PROJECTILE)) {
-                event.setAmount(amount * 0.25F);
-                return;
-            }
-
-            // 魔法伤害减免 80%。
-            if (isMagic(source)) {
-                event.setAmount(amount * 0.2F);
-                return;
-            }
-
-            // 其余（物理与环境）伤害减免 50%。
-            event.setAmount(amount * 0.5F);
+            // 魔法优先于投射分类，与同伴使用相同的单一倍率。
+            event.setAmount(amount * com.emberstar.endbounember.compat.TrinketEffects.endStarDamageMultiplier(source));
         }
 
         @SubscribeEvent(priority = EventPriority.HIGH)
@@ -350,14 +338,6 @@ public class EndStarItem extends Item {
                         0.08D + player.getRandom().nextDouble() * 0.04D,
                         (player.getRandom().nextDouble() - 0.5D) * 0.02D);
             }
-        }
-
-        private static boolean isMagic(DamageSource source) {
-            return source.is(DamageTypes.MAGIC)
-                    || source.is(DamageTypes.INDIRECT_MAGIC)
-                    || source.is(DamageTypes.DRAGON_BREATH)
-                    || source.is(DamageTypes.SONIC_BOOM)
-                    || source.is(DamageTypes.WITHER);
         }
 
         private static boolean isEndKin(Entity entity) {

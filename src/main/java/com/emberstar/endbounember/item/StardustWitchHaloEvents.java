@@ -161,12 +161,10 @@ public final class StardustWitchHaloEvents {
             }
             // 饰品减伤先于原版护甲、抗性和保护附魔结算。
             event.setAmount(event.getAmount() * STARDUST_DAMAGE_MULTIPLIER);
-            return;
         }
 
-        if (wearingTimeHalo(entity)
-                && !(entity instanceof ServerPlayer player && AnahitaFirstlightLiddellItem.isEquipped(player))) {
-            // 与上位护符同戴时只由护符应用更高的 60% 减伤，避免叠乘。
+        if (wearingTimeHalo(entity)) {
+            // 不同来源的减伤独立叠乘；类型免疫仍在上方提前返回。
             event.setAmount(event.getAmount() * TIME_DAMAGE_MULTIPLIER);
         }
     }

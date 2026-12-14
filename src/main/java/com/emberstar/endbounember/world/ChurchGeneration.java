@@ -88,6 +88,20 @@ public final class ChurchGeneration {
         };
     }
 
+    /** 旧档仅按圣女 UUID 与所在维度匹配，绝不能借用其他教堂的生成点。 */
+    public static boolean restoreSaintHome(Anahita saint) {
+        if (!(saint.level() instanceof ServerLevel level) || level != level.getServer().overworld()) return false;
+        ChurchData data = level.getDataStorage().get(ChurchData.FACTORY, ChurchData.NAME);
+        if (data == null || data.origin == null || !saint.getUUID().equals(data.saintId)
+                || (data.phase != Phase.SPAWNING && data.phase != Phase.SAINT_FAILED && data.phase != Phase.DONE)) {
+            return false;
+        }
+        BlockPos feet = data.origin.offset(SAINT_FEET);
+        saint.setChallengeHome(new net.minecraft.world.phys.Vec3(feet.getX() + 0.5D, feet.getY(),
+                feet.getZ() + 0.5D), Direction.SOUTH.toYRot(), 0.0F);
+        return true;
+    }
+
     public static boolean isGenerationFailed(MinecraftServer server) {
         ChurchData data = server.overworld().getDataStorage().get(ChurchData.FACTORY, ChurchData.NAME);
         return data != null && (data.phase == Phase.UNSUPPORTED
@@ -353,6 +367,10 @@ public final class ChurchGeneration {
                 return data.fail(level, "圣女固定过道脚点没有安全净空");
             }
             saint.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), MobSpawnType.STRUCTURE, null);
+            // 定位与初始化完成后再记录，不能在实体构造时保存尚未设置的坐标。
+            if (saint instanceof Anahita anahita) {
+                anahita.setChallengeHome(saint.position(), saint.getYRot(), saint.getXRot());
+            }
             saint.setPersistenceRequired();
             if (!level.addFreshEntity(saint)) return data.fail(level, "圣女实体未能加入世界");
             return finish(level);

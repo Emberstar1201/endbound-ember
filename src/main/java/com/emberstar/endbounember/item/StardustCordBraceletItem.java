@@ -109,7 +109,7 @@ public class StardustCordBraceletItem extends Item {
         @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
         public static void onLethalDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
             if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()
-                    || !hasBracelet(player)) return;
+                    || !hasBracelet(player) || StardustWitchHaloEvents.wearingStardustHalo(player)) return;
             float healthDamage = Math.max(0.0F, event.getNewDamage() - player.getAbsorptionAmount());
             if (healthDamage <= 0.0F || healthDamage < player.getHealth()) return;
 
@@ -128,7 +128,7 @@ public class StardustCordBraceletItem extends Item {
             }
         }
 
-        private static boolean hasBracelet(Player player) {
+        static boolean hasBracelet(Player player) {
             return player.getMainHandItem().is(EndboundEmber.STARDUST_CORD_BRACELET.get())
                     || player.getOffhandItem().is(EndboundEmber.STARDUST_CORD_BRACELET.get())
                     || hasCuriosBracelet(player);

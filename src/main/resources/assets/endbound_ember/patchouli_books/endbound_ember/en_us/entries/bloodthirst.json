@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Bloodthirst",
-      "text": "§lMax Level: §r I$(br2)§lApplicable Items: §r Melee Weapons$(br2)§lEffect: §r Hitting a mob heals you for 10% of your max health, with a 5-second cooldown.$(br2)§lConflicts: §r Mutually exclusive with other melee damage/growth enchantments; only one may be applied to a weapon.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
+      "text": "§lMax Level: §r I$(br2)§lApplicable Items: §r Melee Weapons$(br2)§lEffect: §r Successful melee attacks heal you for 10% of the damage actually dealt, with no cooldown.$(br2)§lConflicts: §r Mutually exclusive with other melee damage/growth enchantments; only one may be applied to a weapon.$(br2)§lAcquisition: §r Enchanting Table, Loot Chests, Villager Trades"
     }
   ]
 }

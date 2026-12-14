@@ -220,7 +220,7 @@ YSM 存在两份不同的代码来源，本项目只针对其中一份做兼容�
 
 ### 本项目中的使用范围
 
-为确定兼容所需的运行时符号，本项目对 YSM **发布版 jar** 进行了字节码分析（反汇编），仅提取方法名、字段名、方法描述符与调用约定，用于判断 YSM 是否加载、以及在 YSM 接管玩家模型时读取头部骨骼姿态。具体而言：
+为确定兼容所需的运行时符号，本项目对 YSM **发布版 jar** 进行了字节码分析（反汇编），仅提取方法名、字段名、方法描述符与调用约定，用于判断 YSM 是否加载、读取玩家头部骨骼姿态，以及为星尘魔女查询已加载模型并复用 YSM 提供的车万女仆渲染入口。星荧模型由玩家另行安装，不随本模组分发。具体而言：
 
 - 分析产物仅限于混淆符号常量（见 `YsmSymbols.java`），未保留反编译所得的源代码；
 - 未复制、未修改、未内嵌、未分发 YSM 的源代码、着色器、模型文件、动画文件、贴图或其他资源，本项目产物中不包含 YSM 的任何部分；
@@ -306,6 +306,60 @@ THE SOFTWARE.
 MIT License
 
 Copyright (c) 2025 Suel_ki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## 简化 F3 HUD 参考项目
+
+本项目的简化 F3 HUD（按 F3 用纯文字读数替换原版调试文字）在**设计与指标取舍**上参考了以下开源项目。相关实现见 `src/main/java/com/emberstar/endbounember/client/FPSHud.java` 与 `Config.java` 中的 `fpsHudEnabled` / `fpsHudX` / `fpsHudY`。
+
+| 项目名称 | 作者 | 仓库 / 主页 | 许可证 | 参考的内容 |
+| --- | --- | --- | --- | --- |
+| BetterF3 | cominixo、TreyRuffy | <https://github.com/TreyRuffy/BetterF3> | MIT | 用自定义读数整体替换原版 F3 调试文字的思路；按行分组与对齐的排版方式 |
+| FPS Overlay | HichamDev | <https://modrinth.com/mod/fps-overlay> | MIT | 无底色的纯文字浮层；帧率与 1% 低帧等指标的组合取舍；可拖动定位 |
+| Show My FPS | IndruDev | <https://modrinth.com/mod/show-my-fps> | MIT | 极简单行读数的信息密度取舍；拖动调整位置的交互方式 |
+| SimpleFPS | Partacus-SPQR | <https://modrinth.com/mod/simplefps> | MIT | 帧率与坐标组合的轻量 HUD 布局 |
+| FPS Monitor | Ewy | <https://modrinth.com/mod/fps-monitor> | MIT | 帧率与内存等占用率并排显示的布局思路 |
+
+### 本项目中的使用范围
+
+- 上述项目**仅作设计参考**：本项目没有复制、改写或分发它们的源代码文件、着色器、贴图或其他美术资源，产物中不包含上述项目的任何部分。
+- HUD 的绘制、帧率采样（200 tick 滑动窗口、1% 低帧统计）、三色阈值判断、CPU/GPU/内存占用率读取，以及位置拖动编辑界面，均为本项目基于 Minecraft 1.21.1 / NeoForge 21.1.268 官方 API 独立编写。
+- 原版 F3 的开启状态通过 `Minecraft#getDebugOverlay().showDebugScreen()` 读取，不使用任何第三方模组的注入或兼容代码。
+
+### 版权声明
+
+以下版权行分别属于上述项目，均为 MIT License 发布，下方许可证全文适用于各版权行：
+
+- BetterF3：`Copyright (c) cominixo, TreyRuffy`
+- FPS Overlay：`Copyright (c) HichamDev`
+- Show My FPS：`Copyright (c) IndruDev`
+- SimpleFPS：`Copyright (c) Partacus-SPQR`
+- FPS Monitor：`Copyright (c) Ewy`
+
+```text
+MIT License
+
+Copyright (c) 各项目作者，见上方「版权声明」列表
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

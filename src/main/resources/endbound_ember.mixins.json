@@ -43,10 +43,20 @@
     "TouhouMaidTargetMixin",
     "RagnarokTraitMixin",
     "AnvilMechanicsMixin",
-    "SmithingMenuDawnAmuletMixin"
+    "CombatExpansionPlayerMixin",
+    "CombatExpansionCrossbowMixin",
+    "CombatExpansionTridentMixin",
+    "SmithingMenuDawnAmuletMixin",
+    "UtilityExpansionEnchantmentMixin",
+    "UtilityExpansionFishingRodMixin",
+    "UtilityExpansionFishingHookMixin",
+    "UtilityExpansionPlayerMixin",
+    "UtilityExpansionMobMixin"
   ],
   "client": [
     "AnvilScreenMixin",
+    "DebugScreenOverlayMixin",
+    "OffhandHotbarMixin",
     "EnchantmentScreenPreviewMixin",
     "AdvancementToastMixin",
     "AdvancementWidgetGarbledTitleMixin",

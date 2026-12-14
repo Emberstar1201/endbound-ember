@@ -6,7 +6,9 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -38,6 +40,7 @@ public final class SorceressDialogue {
         int hints;
         int ending = -1;
         boolean claimed;
+        long reunionNotBefore;
         UUID token = UUID.randomUUID();
         UUID entity;
     }
@@ -63,6 +66,8 @@ public final class SorceressDialogue {
                 p.hints = Math.clamp(entry.getInt("Hints"), 0, 2);
                 p.ending = p.answers.size() == 5 ? ending(p.answers) : -1;
                 p.claimed = p.ending >= 0 && entry.getBoolean("Claimed");
+                // 旧档缺少此字段时 getLong 返回 0，不补发奖励或重新等待。
+                p.reunionNotBefore = Math.max(0L, entry.getLong("ReunionNotBefore"));
                 // 重启后旧聊天令牌失效；右键会按已保存的答案恢复新会话。
                 data.players.put(entry.getUUID("Id"), p);
             }
@@ -78,6 +83,7 @@ public final class SorceressDialogue {
                 entry.putInt("Hints", p.hints);
                 entry.putInt("Ending", p.ending);
                 entry.putBoolean("Claimed", p.claimed);
+                entry.putLong("ReunionNotBefore", p.reunionNotBefore);
                 list.add(entry);
             });
             tag.put("Players", list);
@@ -90,10 +96,19 @@ public final class SorceressDialogue {
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
+    /** 领取后的驻塔资格只看已完成成就和主世界时钟，不检查光环是否仍在背包。 */
+    public static boolean canRemain(ServerPlayer player) {
+        Progress p = DialogueData.get(player.getServer()).players.get(player.getUUID());
+        if (p == null || !p.claimed) return true;
+        var blessing = player.getServer().getAdvancements().get(EndboundEmber.STARDUST_BLESSING_ADVANCEMENT);
+        return player.getServer().overworld().getGameTime() >= p.reunionNotBefore
+                && blessing != null && player.getAdvancements().getOrStartProgress(blessing).isDone();
+    }
+
     private static boolean valid(ServerPlayer player, EmberStarSorceress entity) {
         return player.isAlive() && !player.isSpectator() && entity.isAlive() && entity.isTowerResident()
                 && entity.level() == player.level() && player.getUUID().equals(entity.towerOwner())
-                && player.distanceToSqr(entity) <= 36.0 && unlocked(player);
+                && player.distanceToSqr(entity) <= 36.0 && unlocked(player) && canRemain(player);
     }
 
     public static void interact(ServerPlayer player, EmberStarSorceress entity) {
@@ -113,7 +128,7 @@ public final class SorceressDialogue {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .then(Commands.argument("token", StringArgumentType.word())
                 .then(Commands.argument("question", IntegerArgumentType.integer(0, 5))
-                .then(Commands.argument("action", IntegerArgumentType.integer(0, 4))
+                .then(Commands.argument("action", IntegerArgumentType.integer(0, 9))
                 .executes(context -> act(context.getSource().getPlayerOrException(),
                         StringArgumentType.getString(context, "token"),
                         IntegerArgumentType.getInteger(context, "question"),
@@ -129,17 +144,46 @@ public final class SorceressDialogue {
             message(player, "stale");
             return 0;
         }
+        if (p.claimed) {
+            if (action < 5 || action > 9) {
+                message(player, "stale");
+                return 0;
+            }
+            p.token = UUID.randomUUID();
+            switch (action) {
+                case 5 -> message(player, "reunion.recent");
+                case 6 -> message(player, "reunion.place");
+                case 7 -> {
+                    message(player, "reunion.sin.0");
+                    message(player, "reunion.sin.1");
+                    message(player, "reunion.sin.2");
+                }
+                case 9 -> {
+                    message(player, "reunion.anahita.0");
+                    message(player, "reunion.anahita.1");
+                    message(player, "reunion.anahita.2");
+                }
+                case 8 -> {
+                    message(player, "reunion.bye");
+                    p.entity = null; // 结束本次会话；常驻实体不消失。
+                    return 1;
+                }
+            }
+            show(player, p);
+            return 1;
+        }
+        boolean departed = false;
         if (question < 5 && action <= 2) {
             p.answers.add(action);
             if (p.answers.size() == 5) {
                 p.ending = ending(p.answers);
-                claim(player, p);
+                departed = claim(player, p, entity);
             }
         } else if (question < 5 && action == 3 && p.hints < 2) {
             message(player, "hint." + p.hints);
             p.hints++;
-        } else if (question == 5 && action == 4 && !p.claimed) {
-            claim(player, p);
+        } else if (question == 5 && action == 4) {
+            departed = claim(player, p, entity);
         } else {
             message(player, "stale");
             return 0;
@@ -147,7 +191,8 @@ public final class SorceressDialogue {
         // 每次有效动作都换令牌，连双击提示/领取及旧题选项也无法重放。
         p.token = UUID.randomUUID();
         data.setDirty();
-        show(player, p);
+        // 成功领取已输出结局与告别，不能再显示结局或立刻进入重逢菜单。
+        if (!departed) show(player, p);
         return 1;
     }
 
@@ -165,13 +210,19 @@ public final class SorceressDialogue {
     }
 
     private static void show(ServerPlayer player, Progress p) {
+        if (p.claimed) {
+            message(player, "reunion.menu");
+            button(player, p, "reunion.recent_button", 5);
+            button(player, p, "reunion.place_button", 6);
+            button(player, p, "reunion.sin_button", 7);
+            button(player, p, "reunion.anahita_button", 9);
+            button(player, p, "reunion.bye_button", 8);
+            return;
+        }
         if (p.ending >= 0) {
             message(player, "ending." + p.ending);
-            if (p.claimed) message(player, "claimed");
-            else {
-                message(player, "pending");
-                button(player, p, "claim", 4);
-            }
+            message(player, "pending");
+            button(player, p, "claim", 4);
             return;
         }
         player.sendSystemMessage(Component.translatable(KEY + "question", p.answers.size() + 1,
@@ -196,7 +247,13 @@ public final class SorceressDialogue {
         player.sendSystemMessage(Component.translatable(KEY + key));
     }
 
-    private static void claim(ServerPlayer player, Progress p) {
+    private static boolean claim(ServerPlayer player, Progress p, EmberStarSorceress entity) {
+        // valid 已验证这是本玩家的私人维度；告别坐标必须来自原钟塔驻点记录。
+        BlockPos feet = ChronoAnchorSavedData.get(player.serverLevel()).residentPos();
+        if (p.claimed || feet == null) {
+            message(player, "unavailable");
+            return false;
+        }
         ItemStack prototype = switch (p.ending) {
             case 0 -> new ItemStack(EndboundEmber.EMBERSTAR.get());
             case 1 -> new ItemStack(EndboundEmber.VOID_EMBERSTAR.get());
@@ -224,11 +281,23 @@ public final class SorceressDialogue {
                 remaining -= amount;
             }
         }
-        if (remaining > 0) { message(player, "full"); return; }
+        if (remaining > 0) { message(player, "full"); return false; }
         for (int slot = 0; slot < simulated.size(); slot++) player.getInventory().items.set(slot, simulated.get(slot));
         p.claimed = true;
+        p.reunionNotBefore = player.getServer().overworld().getGameTime() + 200L;
+        p.entity = null;
+        DialogueData.get(player.getServer()).setDirty();
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         player.sendSystemMessage(Component.translatable(KEY + "received", rewardCount, prototype.getHoverName()));
+        message(player, "ending." + p.ending);
+        player.sendSystemMessage(Component.translatable(KEY + "farewell", feet.getX(), feet.getY(), feet.getZ()));
+        var level = player.serverLevel();
+        level.sendParticles(ParticleTypes.END_ROD, entity.getX(), entity.getY() + 0.9D, entity.getZ(),
+                32, 0.55D, 0.9D, 0.55D, 0.08D);
+        level.sendParticles(ParticleTypes.PORTAL, entity.getX(), entity.getY() + 0.9D, entity.getZ(),
+                48, 0.7D, 1.0D, 0.7D, 0.3D);
+        entity.discard(); // 不清除锚点 UUID；重逢继续复用原个体身份与驻点。
+        return true;
     }
 }

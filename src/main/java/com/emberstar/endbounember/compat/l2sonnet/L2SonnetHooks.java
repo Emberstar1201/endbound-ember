@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
+import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.IlluminationSonnetRules;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.network.CompanionTraitDisplayPayload;
@@ -349,6 +350,33 @@ public final class L2SonnetHooks {
 
     public static Registry<?> traits() {
         return Access.TRAITS;
+    }
+
+    /**
+     * 测试用：给指定活体实体强制注入一条 L2Hostility 词条。
+     * 直接写入 cap.traits 并调用 initialize/postInit，不走随机生成流程。
+     *
+     * @return 成功注入返回 true；L2Hostility 未加载、词条不存在或实体无 cap 时返回 false。
+     */
+    public static boolean forceTrait(LivingEntity entity, ResourceLocation traitId, int rank) {
+        if (!L2SonnetSupport.enabled() || entity == null || traitId == null || rank <= 0) return false;
+        Object trait = Access.TRAITS.get(traitId);
+        if (trait == null) return false;
+        try {
+            Object cap = invoke(Access.GET_OR_CREATE, Access.MOB_TYPE, entity);
+            if (cap == null) return false;
+            // 先注入到原生 traits map，让后续的 rank 查询和 refresh 能看到它
+            @SuppressWarnings("unchecked")
+            Map<Object, Integer> nativeMap = (Map<Object, Integer>) Access.NATIVE_TRAITS.get(cap);
+            if (nativeMap == null) return false;
+            nativeMap.put(trait, rank);
+            invoke(Access.INITIALIZE, trait, entity, rank);
+            invoke(Access.POST_INIT, trait, entity, rank);
+            return true;
+        } catch (ReflectiveOperationException ex) {
+            EndboundEmber.LOGGER.warn("强制注入词条失败：{}", ex.getMessage());
+            return false;
+        }
     }
 
     public static boolean suppressNativeAttributes(LivingEntity entity, Object trait) {
