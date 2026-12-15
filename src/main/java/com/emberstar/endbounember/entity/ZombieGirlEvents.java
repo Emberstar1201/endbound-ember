@@ -126,9 +126,10 @@ public class ZombieGirlEvents {
      */
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        // 所有少女共用 ZombieGirl 基类，禁止三类少女把彼此设为攻击目标。
+        // 野生少女不攻击玩家，包括外部模组通过枪声等机制直接设定的目标。
         if (event.getEntity() instanceof ZombieGirl girl
-                && (event.getNewAboutToBeSetTarget() instanceof ZombieGirl
+                && ((!girl.isTamed() && event.getNewAboutToBeSetTarget() instanceof Player)
+                || event.getNewAboutToBeSetTarget() instanceof ZombieGirl
                 || event.getNewAboutToBeSetTarget() instanceof Anahita boss
                         && !boss.isChallengerCompanion(girl))) {
             event.setCanceled(true);

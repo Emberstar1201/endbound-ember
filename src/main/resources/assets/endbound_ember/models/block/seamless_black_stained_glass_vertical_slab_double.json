@@ -1,0 +1,7 @@
+{
+  "parent": "endbound_ember:block/template_seamless_vertical_slab_double",
+  "textures": {
+    "particle": "minecraft:block/black_stained_glass",
+    "glass": "minecraft:block/black_stained_glass"
+  }
+}

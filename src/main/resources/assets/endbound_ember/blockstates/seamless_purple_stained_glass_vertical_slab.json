@@ -6,7 +6,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab"
+        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab_framed"
       }
     },
     {
@@ -15,7 +15,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab",
+        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab_framed",
         "y": 90
       }
     },
@@ -25,7 +25,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab",
+        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab_framed",
         "y": 180
       }
     },
@@ -35,7 +35,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab",
+        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab_framed",
         "y": 270
       }
     },
@@ -44,7 +44,7 @@
         "double": "true"
       },
       "apply": {
-        "model": "endbound_ember:block/seamless_purple_stained_glass_base"
+        "model": "endbound_ember:block/seamless_purple_stained_glass_vertical_slab_double"
       }
     }
   ]

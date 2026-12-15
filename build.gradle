@@ -207,7 +207,7 @@ publishing {
 }
 
 tasks.named('jar') {
-    from('THIRD-PARTY-NOTICES.md') {
+    from(files('LICENSE', 'LICENSE-ASSETS', 'THIRD-PARTY-NOTICES.md')) {
         into 'META-INF'
     }
 }

@@ -14,8 +14,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class DynamicOreCountPlacement extends RepeatingPlacement {
-    /** 内置矿脉扩张整体上调约 10%，保持稀疏补充生成，不直接大幅提高矿团尺寸。 */
-    private static final float ORE_VEIN_EXPANSION_SCALE = 1.1F;
+    private static final float ORE_VEIN_EXPANSION_WEIGHT = 5.0F;
 
     private final OreGenerationSettings.Ore ore;
 
@@ -41,18 +40,15 @@ public final class DynamicOreCountPlacement extends RepeatingPlacement {
     @Override
     protected int count(RandomSource random, BlockPos pos) {
         int baseAttempts = Math.max(0, Math.min(64, OreGenerationSettings.attempts(this.ore)));
-        // 残骸沿用低层集中、全高度零散的两段分布，只提高尝试次数，不扩大单个矿团。
-        // 在运行时应用倍率，已有存档保存的生成参数也能生效；设为 0 时仍关闭对应追加生成。
-        int debrisMultiplier = switch (this.ore) {
+        // 只限制加权带来的增量，避免普通矿物铺满区块，也让全高度残骸比低层更稀疏。
+        int extraLimit = switch (this.ore) {
             case ANCIENT_DEBRIS -> 4;
             case ANCIENT_DEBRIS_SMALL -> 2;
-            default -> 1;
+            case GOLD, REDSTONE, LAPIS, DIAMOND, SHALLOW_DIAMOND -> 1;
+            default -> 2;
         };
-        float scaledAttempts = baseAttempts * ORE_VEIN_EXPANSION_SCALE * debrisMultiplier;
-        int attempts = (int) scaledAttempts;
-        // 放置次数必须为整数：小数部分按概率进位，使长期平均次数符合上述倍率。
-        if (attempts < 64 && random.nextFloat() < scaledAttempts - attempts) attempts++;
-        return Math.min(64, attempts);
+        int weightedAttempts = (int) (baseAttempts * ORE_VEIN_EXPANSION_WEIGHT);
+        return Math.min(64, Math.min(weightedAttempts, baseAttempts + extraLimit));
     }
 
     @Override

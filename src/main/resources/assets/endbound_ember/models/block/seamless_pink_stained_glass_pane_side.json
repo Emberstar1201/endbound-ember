@@ -1,5 +1,5 @@
 {
-  "parent": "endbound_ember:block/template_seamless_pane_side",
+  "parent": "endbound_ember:block/template_seamless_stained_pane_side",
   "textures": {
     "pane": "minecraft:block/pink_stained_glass",
     "edge": "minecraft:block/pink_stained_glass_pane_top"

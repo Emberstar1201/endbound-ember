@@ -4,6 +4,15 @@
 
 ---
 
+## Clean Connected Glass
+
+- 作者：aka_Jammy（发布包内署名 1_jammy）
+- 项目与版本：[Clean Connected Glass 0.0.2](https://modrinth.com/resourcepack/clean-connected-glass/version/xvJ7iBOr)
+- 上游许可：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- 参考范围：普通透明无缝玻璃和玻璃板去掉中央斜纹、保留外轮廓的视觉设计。本项目使用自己的模型引用游戏自带贴图，未复制或打包上游纹理、CTM 规则或资源包，也不依赖 OptiFine 或 Continuity。
+
+---
+
 ## Lamps
 
 - 项目名称：Lamps（Lightest Lamps Mod）
@@ -40,7 +49,7 @@ Lamps 仅为功能设计提供灵感。本项目的透光照明在 NeoForge 上�
 - `src/main/java/com/emberstar/endbounember/client/BridgeAndWallJumpClient.java`
 - `src/main/java/com/emberstar/endbounember/Config.java`
 
-本项目整体以 GPLv3 发布，MIT 许可证与 GPLv3 兼容。
+本项目代码以 GPLv3 发布，MIT 许可证与 GPLv3 兼容。
 
 ### MIT 许可证全文
 

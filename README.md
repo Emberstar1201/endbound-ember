@@ -206,7 +206,8 @@ Endbound Ember 是一个面向 Minecraft 1.21.1 NeoForge 的原版拓展模组�
 
 #### 原版矿脉扩张
 
-- 内置矿脉扩张的额外生成次数整体上调约 10%，仅小幅增加生成尝试，不扩大单个矿团。
+- 内置矿脉扩张的生成权重为 5.0，普通矿物的加权增量限制为每种每区块 1–2 次尝试，不扩大矿团或改变生成高度。
+- 远古残骸也参与加权，默认低层额外尝试 5 次、全高度额外尝试 3 次；尝试次数不等于实际生成数量。
 - 配置键为 `oreVeinExpansionEnabled`，默认开启；扩张仅对新生成的区块生效。
 
 #### 星辉之星
@@ -507,17 +508,18 @@ src/main/resources/assets/endbound_ember/textures/item/
 
 ## 许可证
 
-本项目使用 GNU General Public License v3.0（GPLv3）。完整许可证文本见 [LICENSE](LICENSE)。
+本项目代码使用 GNU General Public License v3.0（GPLv3）。完整许可证文本见 [LICENSE](LICENSE)。
 
 ### 美术资源
 
-本项目内部的美术资源，包括方块纹理、方块模型、物品纹理与图标、界面贴图等，均以 **Creative Commons Attribution 4.0 International（CC BY 4.0）** 协议开源，可自由复制、修改与再分发（含商业用途），但须保留署名并注明是否作出修改。完整许可证文本见 [LICENSE-ASSETS](LICENSE-ASSETS)。
+本版本由本项目自行创作并明确授权的美术资源（包括方块纹理及模型、物品纹理与图标、界面贴图等）采用 **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International（CC BY-NC-SA 4.0）**。复用须遵守非商业限制、保留署名和许可链接、注明改动，并按相同或兼容的许可发布改编素材。完整条款见 [LICENSE-ASSETS](LICENSE-ASSETS)。此前已按 CC BY 4.0 授予的权利不受此变更影响。
 
 建议署名格式：
 
 ```text
-Endbound Ember 美术资源 by Emberstar，采用 CC BY 4.0 协议授权。
-来源：<项目仓库地址>
+Endbound Ember 美术资源 by Emberstar，采用 CC BY-NC-SA 4.0 协议授权。
+许可：https://creativecommons.org/licenses/by-nc-sa/4.0/
+来源：https://github.com/Emberstar1201/endbound-ember
 ```
 
 说明：

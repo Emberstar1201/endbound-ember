@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "endbound_ember:block/seamless_light_blue_stained_glass_base"
+        "model": "endbound_ember:block/seamless_light_blue_stained_glass_clear"
       }
     },
     {

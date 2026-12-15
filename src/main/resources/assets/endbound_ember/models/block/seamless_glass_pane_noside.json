@@ -1,6 +1,16 @@
 {
-  "parent": "endbound_ember:block/template_seamless_pane_noside",
+  "ambientocclusion": false,
   "textures": {
-    "pane": "minecraft:block/glass"
-  }
+    "particle": "minecraft:block/glass",
+    "edge": "minecraft:block/glass_pane_top"
+  },
+  "elements": [
+    {
+      "from": [7, 0, 7],
+      "to": [9, 16, 9],
+      "faces": {
+        "north": { "uv": [7, 0, 9, 16], "texture": "#edge" }
+      }
+    }
+  ]
 }

@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.KeyMapping;
@@ -181,6 +182,9 @@ public final class ChestSenseClient {
         Vec3 camera = event.getCamera().getPosition();
         int radius = Config.CHEST_SENSE_RADIUS.get();
         double radiusSquared = (double) radius * radius;
+        // AFTER_LEVEL 的 PoseStack 不含相机旋转，视图矩阵由事件单独提供。
+        PoseStack viewPose = new PoseStack();
+        viewPose.mulPose(event.getModelViewMatrix());
         // 使用独立缓冲，不 flush 全局 bufferSource，也不直接改写 RenderSystem 状态。
         try (ByteBufferBuilder storage = new ByteBufferBuilder(8192)) {
             BufferBuilder vertices = new BufferBuilder(storage, VertexFormat.Mode.LINES,
@@ -198,8 +202,7 @@ public final class ChestSenseClient {
                         .inflate(0.002D);
                 // 世界坐标用于视锥测试；没有射线或遮挡剔除。
                 if (!event.getFrustum().isVisible(bounds)) continue;
-                // event PoseStack 已有相机旋转，仅减相机位置，不能再重复旋转/平移。
-                LevelRenderer.renderLineBox(event.getPoseStack(), vertices,
+                LevelRenderer.renderLineBox(viewPose, vertices,
                         bounds.move(-camera.x, -camera.y, -camera.z),
                         1.0F, 0.78F, 0.12F, 1.0F);
             }

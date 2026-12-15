@@ -501,17 +501,18 @@ src/main/resources/assets/endbound_ember/textures/item/
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0 (GPLv3). The full license text is in [LICENSE](LICENSE).
+This project's code is licensed under the GNU General Public License v3.0 (GPLv3). The full license text is in [LICENSE](LICENSE).
 
 ### Art Assets
 
-All art assets created for this project — including project-authored block textures, block models, item textures and icons, and GUI assets — are released under **Creative Commons Attribution 4.0 International (CC BY 4.0)**. You may copy, modify and redistribute them freely (including commercially), provided you give appropriate credit and indicate whether changes were made. Upstream Dis-Enchanting-Table GUI and block textures are excluded and remain under the Unlicense described in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md). The full license text for project-authored assets is in [LICENSE-ASSETS](LICENSE-ASSETS).
+Project-authored art assets explicitly covered by this release, including block textures and models, item textures and icons, and GUI assets, are licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**. Reuse is limited to noncommercial purposes and requires credit, a license link, and an indication of changes. Share adaptations under the same or a compatible license. See [LICENSE-ASSETS](LICENSE-ASSETS) for the full terms. Rights previously granted under CC BY 4.0 are unaffected. Upstream Dis-Enchanting-Table GUI and block textures remain under the Unlicense described in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
 
 Suggested attribution format:
 
 ```text
-Endbound Ember art assets by Emberstar, licensed under CC BY 4.0.
-Source: <repository URL>
+Endbound Ember art assets by Emberstar, licensed under CC BY-NC-SA 4.0.
+License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Source: https://github.com/Emberstar1201/endbound-ember
 ```
 
 Notes:

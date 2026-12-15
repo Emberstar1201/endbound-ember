@@ -1701,7 +1701,6 @@ public class EndboundEmber {
         MENU_TYPES.register(modEventBus);
         DATA_COMPONENTS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
-        LOOT_MODIFIER_SERIALIZERS.register("loot_boost", () -> com.emberstar.endbounember.world.LootBoostModifier.CODEC);
         LOOT_MODIFIER_SERIALIZERS.register(modEventBus);
         com.emberstar.endbounember.effect.ModEffects.MOB_EFFECTS.register(modEventBus);
         ModArmorMaterials.ARMOR_MATERIALS.register(modEventBus);

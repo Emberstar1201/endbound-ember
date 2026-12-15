@@ -42,7 +42,9 @@
     },
     {
       "when": {
-        "north": "false"
+        "north": "false",
+        "east": "false",
+        "west": "false"
       },
       "apply": {
         "model": "endbound_ember:block/seamless_glass_pane_noside"
@@ -50,7 +52,9 @@
     },
     {
       "when": {
-        "east": "false"
+        "east": "false",
+        "north": "false",
+        "south": "false"
       },
       "apply": {
         "model": "endbound_ember:block/seamless_glass_pane_noside",
@@ -59,7 +63,9 @@
     },
     {
       "when": {
-        "south": "false"
+        "south": "false",
+        "east": "false",
+        "west": "false"
       },
       "apply": {
         "model": "endbound_ember:block/seamless_glass_pane_noside",
@@ -68,7 +74,9 @@
     },
     {
       "when": {
-        "west": "false"
+        "west": "false",
+        "north": "false",
+        "south": "false"
       },
       "apply": {
         "model": "endbound_ember:block/seamless_glass_pane_noside",

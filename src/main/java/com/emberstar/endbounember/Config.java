@@ -252,22 +252,6 @@ public class Config {
             .comment("After at least one additional block is broken, charge 32 durability points instead of 64, one point per call. Unbreaking and Made in China may reduce the actual loss. Server config only.")
             .define("chainMiningDurabilityProtection", true);
 
-    /** 实体死亡与矿石方块掉落倍率开关，排除远古残骸。仅由服务器配置文件控制。 */
-    public static final ModConfigSpec.BooleanValue VANILLA_LOOT_BOOST_ENABLED = SERVER_BUILDER
-            .comment("Multiply entity death and c:ores block loot by 3. Ancient debris and items in vanillaLootBoostExcludedItems keep their original counts. Server config only.")
-            .define("vanillaLootBoostEnabled", true);
-
-    /** 不参与战利品倍率的物品注册表 ID；默认排除藏宝图、探险家地图等已绘制地图。 */
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> VANILLA_LOOT_BOOST_EXCLUDED_ITEMS = SERVER_BUILDER
-            .comment("Item registry IDs excluded from the loot multiplier; their original counts are preserved.",
-                    "Defaults to minecraft:filled_map (including buried treasure and explorer maps), not blank maps. An empty list removes only item ID exclusions. Server config only.")
-            .defineListAllowEmpty("vanillaLootBoostExcludedItems", List.of("minecraft:filled_map"), () -> "", Config::validateItemName);
-
-    /** 原版经验掉落倍率总开关；仅由服务器配置文件控制。 */
-    public static final ModConfigSpec.BooleanValue VANILLA_XP_BOOST_ENABLED = SERVER_BUILDER
-            .comment("Multiply experience dropped by mobs by 2.5. Server config only.")
-            .define("vanillaXpBoostEnabled", true);
-
     /** 耐久 HUD 客户端显示开关。 */
     public static final ModConfigSpec.BooleanValue DURABILITY_HUD_ENABLED = CLIENT_BUILDER
             .comment("在物品栏上方分左右两列显示装备与双手物品的剩余耐久：左列头盔、胸甲、主手，右列护腿、靴子、副手。")
