@@ -6,7 +6,6 @@ import com.emberstar.endbounember.client.ElytraSlotLayer;
 import com.emberstar.endbounember.client.FlameParticleProvider;
 import com.emberstar.endbounember.client.HaloLayers;
 import com.emberstar.endbounember.client.LifeHaloLayers;
-import com.emberstar.endbounember.client.SeamlessGlassShapeModel;
 import com.emberstar.endbounember.client.TimeHaloLayers;
 import com.emberstar.endbounember.client.TimeTurbulenceSkyEffects;
 import com.emberstar.endbounember.compat.CuriosCompat;
@@ -61,7 +60,6 @@ public class EndboundEmberClient {
                 (minecraft, parent) -> new ConfigurationScreen(container, parent,
                         (screen, type, config, title) -> new BossMusicConfigScreen(screen, type, config, title)));
         container.getEventBus().addListener(AcceleratorTorchModelHandler::onModifyBakingResult);
-        container.getEventBus().addListener(SeamlessGlassShapeModel::onModifyBakingResult);
     }
 
     @SubscribeEvent
@@ -125,12 +123,6 @@ public class EndboundEmberClient {
                         ? RenderType.cutout()
                         : RenderType.translucent();
                 ItemBlockRenderTypes.setRenderLayer(block.get(), renderType);
-            }
-            for (var block : EndboundEmber.GLASS_SHAPE_CUTOUT_BLOCKS) {
-                ItemBlockRenderTypes.setRenderLayer(block.get(), RenderType.cutout());
-            }
-            for (var block : EndboundEmber.GLASS_SHAPE_TRANSLUCENT_BLOCKS) {
-                ItemBlockRenderTypes.setRenderLayer(block.get(), RenderType.translucent());
             }
         });
         EndboundEmber.LOGGER.info("HELLO FROM CLIENT SETUP");

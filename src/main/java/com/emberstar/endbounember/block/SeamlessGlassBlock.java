@@ -2,11 +2,15 @@ package com.emberstar.endbounember.block;
 
 import java.util.Map;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -39,10 +43,12 @@ public class SeamlessGlassBlock extends TransparentBlock {
 
     /** 遮光玻璃：不透过天光、光衰为最大光照等级，与同种玻璃同样会相互连接 */
     private final boolean tinted;
+    private final @Nullable DyeColor dyeColor;
 
-    public SeamlessGlassBlock(BlockBehaviour.Properties properties, boolean tinted) {
+    public SeamlessGlassBlock(BlockBehaviour.Properties properties, boolean tinted, @Nullable DyeColor dyeColor) {
         super(properties);
         this.tinted = tinted;
+        this.dyeColor = dyeColor;
         // 默认六个方向都暴露，避免通过放置以外的方式（/setblock、结构）生成时玻璃完全透明
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(UP, true)
@@ -78,6 +84,12 @@ public class SeamlessGlassBlock extends TransparentBlock {
             return state.setValue(exposed, value);
         }
         return state;
+    }
+
+    @Override
+    @Nullable
+    public Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
+        return this.dyeColor == null ? null : this.dyeColor.getTextureDiffuseColor();
     }
 
     @Override

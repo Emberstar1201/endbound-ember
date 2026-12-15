@@ -49,6 +49,7 @@ import com.emberstar.endbounember.block.SeamlessGlassBlock;
 import com.emberstar.endbounember.block.SeamlessGlassPaneBlock;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
@@ -64,6 +65,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.AxeItem;
@@ -90,7 +92,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.api.distmarker.Dist;
@@ -243,46 +244,46 @@ public class EndboundEmber {
     public static final java.util.List<DeferredItem<net.minecraft.world.item.BlockItem>> SEAMLESS_GLASS_ITEMS =
             new java.util.ArrayList<>();
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_GLASS = registerSeamlessGlass(
-            "seamless_glass", MapColor.NONE, false);
+            "seamless_glass", MapColor.NONE, false, null);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_TINTED_GLASS = registerSeamlessGlass(
-            "seamless_tinted_glass", MapColor.COLOR_GRAY, true);
+            "seamless_tinted_glass", MapColor.COLOR_GRAY, true, null);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_WHITE_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_white_stained_glass", MapColor.SNOW, false);
+            "seamless_white_stained_glass", MapColor.SNOW, false, DyeColor.WHITE);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_ORANGE_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_orange_stained_glass", MapColor.COLOR_ORANGE, false);
+            "seamless_orange_stained_glass", MapColor.COLOR_ORANGE, false, DyeColor.ORANGE);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_MAGENTA_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_magenta_stained_glass", MapColor.COLOR_MAGENTA, false);
+            "seamless_magenta_stained_glass", MapColor.COLOR_MAGENTA, false, DyeColor.MAGENTA);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_LIGHT_BLUE_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_light_blue_stained_glass", MapColor.COLOR_LIGHT_BLUE, false);
+            "seamless_light_blue_stained_glass", MapColor.COLOR_LIGHT_BLUE, false, DyeColor.LIGHT_BLUE);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_YELLOW_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_yellow_stained_glass", MapColor.COLOR_YELLOW, false);
+            "seamless_yellow_stained_glass", MapColor.COLOR_YELLOW, false, DyeColor.YELLOW);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_LIME_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_lime_stained_glass", MapColor.COLOR_LIGHT_GREEN, false);
+            "seamless_lime_stained_glass", MapColor.COLOR_LIGHT_GREEN, false, DyeColor.LIME);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_PINK_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_pink_stained_glass", MapColor.COLOR_PINK, false);
+            "seamless_pink_stained_glass", MapColor.COLOR_PINK, false, DyeColor.PINK);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_GRAY_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_gray_stained_glass", MapColor.COLOR_GRAY, false);
+            "seamless_gray_stained_glass", MapColor.COLOR_GRAY, false, DyeColor.GRAY);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_LIGHT_GRAY_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_light_gray_stained_glass", MapColor.COLOR_LIGHT_GRAY, false);
+            "seamless_light_gray_stained_glass", MapColor.COLOR_LIGHT_GRAY, false, DyeColor.LIGHT_GRAY);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_CYAN_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_cyan_stained_glass", MapColor.COLOR_CYAN, false);
+            "seamless_cyan_stained_glass", MapColor.COLOR_CYAN, false, DyeColor.CYAN);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_PURPLE_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_purple_stained_glass", MapColor.COLOR_PURPLE, false);
+            "seamless_purple_stained_glass", MapColor.COLOR_PURPLE, false, DyeColor.PURPLE);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_BLUE_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_blue_stained_glass", MapColor.COLOR_BLUE, false);
+            "seamless_blue_stained_glass", MapColor.COLOR_BLUE, false, DyeColor.BLUE);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_BROWN_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_brown_stained_glass", MapColor.COLOR_BROWN, false);
+            "seamless_brown_stained_glass", MapColor.COLOR_BROWN, false, DyeColor.BROWN);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_GREEN_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_green_stained_glass", MapColor.COLOR_GREEN, false);
+            "seamless_green_stained_glass", MapColor.COLOR_GREEN, false, DyeColor.GREEN);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_RED_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_red_stained_glass", MapColor.COLOR_RED, false);
+            "seamless_red_stained_glass", MapColor.COLOR_RED, false, DyeColor.RED);
     public static final DeferredHolder<Block, SeamlessGlassBlock> SEAMLESS_BLACK_STAINED_GLASS = registerSeamlessGlass(
-            "seamless_black_stained_glass", MapColor.COLOR_BLACK, false);
+            "seamless_black_stained_glass", MapColor.COLOR_BLACK, false, DyeColor.BLACK);
 
     private static DeferredHolder<Block, SeamlessGlassBlock> registerSeamlessGlass(
-            String name, MapColor mapColor, boolean tinted) {
+            String name, MapColor mapColor, boolean tinted, @Nullable DyeColor dyeColor) {
         DeferredHolder<Block, SeamlessGlassBlock> block = BLOCKS.registerBlock(name,
-                properties -> new SeamlessGlassBlock(properties, tinted),
+                properties -> new SeamlessGlassBlock(properties, tinted, dyeColor),
                 BlockBehaviour.Properties.of()
                         .mapColor(mapColor)
                         .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT)
@@ -305,47 +306,47 @@ public class EndboundEmber {
             new java.util.ArrayList<>();
     /** 普通无缝玻璃板：唯一使用 cutout 渲染层的一个 */
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_glass", MapColor.NONE, false);
+            "seamless_glass", MapColor.NONE, false, null);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_TINTED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_tinted_glass", MapColor.COLOR_GRAY, true);
+            "seamless_tinted_glass", MapColor.COLOR_GRAY, true, null);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_WHITE_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_white_stained_glass", MapColor.SNOW, false);
+            "seamless_white_stained_glass", MapColor.SNOW, false, DyeColor.WHITE);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_ORANGE_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_orange_stained_glass", MapColor.COLOR_ORANGE, false);
+            "seamless_orange_stained_glass", MapColor.COLOR_ORANGE, false, DyeColor.ORANGE);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_MAGENTA_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_magenta_stained_glass", MapColor.COLOR_MAGENTA, false);
+            "seamless_magenta_stained_glass", MapColor.COLOR_MAGENTA, false, DyeColor.MAGENTA);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_LIGHT_BLUE_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_light_blue_stained_glass", MapColor.COLOR_LIGHT_BLUE, false);
+            "seamless_light_blue_stained_glass", MapColor.COLOR_LIGHT_BLUE, false, DyeColor.LIGHT_BLUE);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_YELLOW_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_yellow_stained_glass", MapColor.COLOR_YELLOW, false);
+            "seamless_yellow_stained_glass", MapColor.COLOR_YELLOW, false, DyeColor.YELLOW);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_LIME_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_lime_stained_glass", MapColor.COLOR_LIGHT_GREEN, false);
+            "seamless_lime_stained_glass", MapColor.COLOR_LIGHT_GREEN, false, DyeColor.LIME);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_PINK_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_pink_stained_glass", MapColor.COLOR_PINK, false);
+            "seamless_pink_stained_glass", MapColor.COLOR_PINK, false, DyeColor.PINK);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_GRAY_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_gray_stained_glass", MapColor.COLOR_GRAY, false);
+            "seamless_gray_stained_glass", MapColor.COLOR_GRAY, false, DyeColor.GRAY);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_LIGHT_GRAY_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_light_gray_stained_glass", MapColor.COLOR_LIGHT_GRAY, false);
+            "seamless_light_gray_stained_glass", MapColor.COLOR_LIGHT_GRAY, false, DyeColor.LIGHT_GRAY);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_CYAN_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_cyan_stained_glass", MapColor.COLOR_CYAN, false);
+            "seamless_cyan_stained_glass", MapColor.COLOR_CYAN, false, DyeColor.CYAN);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_PURPLE_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_purple_stained_glass", MapColor.COLOR_PURPLE, false);
+            "seamless_purple_stained_glass", MapColor.COLOR_PURPLE, false, DyeColor.PURPLE);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_BLUE_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_blue_stained_glass", MapColor.COLOR_BLUE, false);
+            "seamless_blue_stained_glass", MapColor.COLOR_BLUE, false, DyeColor.BLUE);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_BROWN_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_brown_stained_glass", MapColor.COLOR_BROWN, false);
+            "seamless_brown_stained_glass", MapColor.COLOR_BROWN, false, DyeColor.BROWN);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_GREEN_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_green_stained_glass", MapColor.COLOR_GREEN, false);
+            "seamless_green_stained_glass", MapColor.COLOR_GREEN, false, DyeColor.GREEN);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_RED_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_red_stained_glass", MapColor.COLOR_RED, false);
+            "seamless_red_stained_glass", MapColor.COLOR_RED, false, DyeColor.RED);
     public static final DeferredHolder<Block, SeamlessGlassPaneBlock> SEAMLESS_BLACK_STAINED_GLASS_PANE = registerSeamlessGlassPane(
-            "seamless_black_stained_glass", MapColor.COLOR_BLACK, false);
+            "seamless_black_stained_glass", MapColor.COLOR_BLACK, false, DyeColor.BLACK);
 
     private static DeferredHolder<Block, SeamlessGlassPaneBlock> registerSeamlessGlassPane(
-            String name, MapColor mapColor, boolean tinted) {
+            String name, MapColor mapColor, boolean tinted, @Nullable DyeColor dyeColor) {
         String paneName = name + "_pane";
         DeferredHolder<Block, SeamlessGlassPaneBlock> block = BLOCKS.registerBlock(paneName,
-                properties -> new SeamlessGlassPaneBlock(properties, tinted),
+                properties -> new SeamlessGlassPaneBlock(properties, tinted, dyeColor),
                 BlockBehaviour.Properties.of()
                         .mapColor(mapColor)
                         .instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT)
@@ -359,94 +360,6 @@ public class EndboundEmber {
         SEAMLESS_GLASS_PANE_BLOCKS.add(block);
         SEAMLESS_GLASS_PANE_ITEMS.add(ITEMS.registerSimpleBlockItem(paneName, block));
         return block;
-    }
-
-    // ===== 玻璃楼梯、半砖与竖半砖：原版玻璃家族与无缝玻璃家族各 18 种 =====
-
-    /** 玻璃家族名称，顺序与原版创造分区一致，同时用于无缝玻璃家族（加 seamless_ 前缀） */
-    private static final String[] GLASS_FAMILY_NAMES = {
-            "glass", "tinted_glass",
-            "white_stained_glass", "orange_stained_glass", "magenta_stained_glass",
-            "light_blue_stained_glass", "yellow_stained_glass", "lime_stained_glass",
-            "pink_stained_glass", "gray_stained_glass", "light_gray_stained_glass",
-            "cyan_stained_glass", "purple_stained_glass", "blue_stained_glass",
-            "brown_stained_glass", "green_stained_glass", "red_stained_glass",
-            "black_stained_glass"
-    };
-
-    /** 与原版玻璃家族一一对应的原版方块，用于复制属性 */
-    private static final Block[] GLASS_FAMILY_VANILLA = {
-            Blocks.GLASS, Blocks.TINTED_GLASS,
-            Blocks.WHITE_STAINED_GLASS, Blocks.ORANGE_STAINED_GLASS, Blocks.MAGENTA_STAINED_GLASS,
-            Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS, Blocks.LIME_STAINED_GLASS,
-            Blocks.PINK_STAINED_GLASS, Blocks.GRAY_STAINED_GLASS, Blocks.LIGHT_GRAY_STAINED_GLASS,
-            Blocks.CYAN_STAINED_GLASS, Blocks.PURPLE_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS,
-            Blocks.BROWN_STAINED_GLASS, Blocks.GREEN_STAINED_GLASS, Blocks.RED_STAINED_GLASS,
-            Blocks.BLACK_STAINED_GLASS
-    };
-
-    /** 全部玻璃楼梯 / 半砖 / 竖半砖方块，供创造栏注入使用 */
-    public static final java.util.List<DeferredHolder<Block, ? extends Block>> GLASS_SHAPE_BLOCKS =
-            new java.util.ArrayList<>();
-
-    /** 使用 cutout 渲染层的玻璃建筑形状（仅普通玻璃与普通无缝玻璃） */
-    public static final java.util.List<DeferredHolder<Block, ? extends Block>> GLASS_SHAPE_CUTOUT_BLOCKS =
-            new java.util.ArrayList<>();
-
-    /** 使用 translucent 渲染层的玻璃建筑形状（遮光玻璃与 16 色染色玻璃） */
-    public static final java.util.List<DeferredHolder<Block, ? extends Block>> GLASS_SHAPE_TRANSLUCENT_BLOCKS =
-            new java.util.ArrayList<>();
-
-    static {
-        for (int i = 0; i < GLASS_FAMILY_NAMES.length; i++) {
-            Block vanilla = GLASS_FAMILY_VANILLA[i];
-            // 与原版渲染层保持一致：普通玻璃 cutout，遮光与染色玻璃 translucent
-            boolean cutout = vanilla == Blocks.GLASS;
-
-            registerGlassBuildingShapes(GLASS_FAMILY_NAMES[i], vanilla,
-                    vanilla::defaultBlockState, cutout);
-
-            DeferredHolder<Block, SeamlessGlassBlock> seamless = SEAMLESS_GLASS_BLOCKS.get(i);
-            registerGlassBuildingShapes("seamless_" + GLASS_FAMILY_NAMES[i], vanilla,
-                    () -> seamless.get().defaultBlockState(), cutout);
-        }
-    }
-
-    /**
-     * 为一种玻璃材质注册楼梯、半砖与竖半砖。
-     *
-     * @param name           基础名称，例如 glass 或 seamless_red_stained_glass
-     * @param copySource     属性复制来源的原版玻璃方块
-     * @param baseState      楼梯基底状态，用于判断楼梯能否与该方块连接
-     * @param cutout         true 使用 cutout 渲染层，false 使用 translucent
-     */
-    private static void registerGlassBuildingShapes(String name, Block copySource,
-            java.util.function.Supplier<BlockState> baseState, boolean cutout) {
-        String stairsName = name + "_stairs";
-        DeferredHolder<Block, net.minecraft.world.level.block.StairBlock> stairs = BLOCKS.registerBlock(
-                stairsName,
-                properties -> new net.minecraft.world.level.block.StairBlock(baseState.get(), properties),
-                BlockBehaviour.Properties.ofFullCopy(copySource));
-        ITEMS.registerSimpleBlockItem(stairsName, stairs);
-        GLASS_SHAPE_BLOCKS.add(stairs);
-
-        String slabName = name + "_slab";
-        DeferredHolder<Block, net.minecraft.world.level.block.SlabBlock> slab = BLOCKS.registerBlock(
-                slabName,
-                net.minecraft.world.level.block.SlabBlock::new,
-                BlockBehaviour.Properties.ofFullCopy(copySource));
-        ITEMS.registerSimpleBlockItem(slabName, slab);
-        GLASS_SHAPE_BLOCKS.add(slab);
-
-        String verticalSlabName = name + "_vertical_slab";
-        DeferredHolder<Block, com.emberstar.endbounember.block.VerticalSlabBlock> verticalSlab =
-                registerVerticalSlab(verticalSlabName, BlockBehaviour.Properties.ofFullCopy(copySource));
-        GLASS_SHAPE_BLOCKS.add(verticalSlab);
-
-        var target = cutout ? GLASS_SHAPE_CUTOUT_BLOCKS : GLASS_SHAPE_TRANSLUCENT_BLOCKS;
-        target.add(stairs);
-        target.add(slab);
-        target.add(verticalSlab);
     }
 
     // ===== 竖半砖方块：高度一格、宽度半格的非完整方块，适合立柱、薄墙与装饰边框 =====
@@ -1419,9 +1332,6 @@ public class EndboundEmber {
                                 }
                                 for (DeferredItem<net.minecraft.world.item.BlockItem> pane : SEAMLESS_GLASS_PANE_ITEMS) {
                                     output.accept(pane.get());
-                                }
-                                for (DeferredHolder<Block, ? extends Block> shape : GLASS_SHAPE_BLOCKS) {
-                                    output.accept(shape.get().asItem());
                                 }
                                 output.accept(DISPLAY_PEDESTAL_ITEM.get());
                                 for (DeferredItem<net.minecraft.world.item.BlockItem> pedestal : DISPLAY_PEDESTAL_VARIANT_ITEMS) {

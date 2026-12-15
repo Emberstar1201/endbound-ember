@@ -1,7 +1,0 @@
-{
-  "parent": "endbound_ember:block/template_seamless_vertical_slab_double",
-  "textures": {
-    "particle": "minecraft:block/glass",
-    "glass": "minecraft:block/glass"
-  }
-}

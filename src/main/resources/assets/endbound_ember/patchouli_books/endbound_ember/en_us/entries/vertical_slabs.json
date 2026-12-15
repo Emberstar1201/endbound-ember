@@ -44,12 +44,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Black Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:black_stained_glass_vertical_slab_from_black_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:black_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Blackstone Vertical Slab",
                       "recipe2":  "endbound_ember:blackstone_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:blackstone_vertical_slab",
@@ -62,12 +56,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Blue Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:blue_stained_glass_vertical_slab_from_blue_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:blue_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Brick Vertical Slab",
                       "recipe2":  "endbound_ember:brick_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:brick_vertical_slab",
@@ -77,12 +65,6 @@
                       "title":  "Brown Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:brown_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:brown_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Brown Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:brown_stained_glass_vertical_slab_from_brown_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:brown_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -148,12 +130,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Cyan Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:cyan_stained_glass_vertical_slab_from_cyan_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:cyan_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Dark Oak Vertical Slab",
                       "recipe":  "endbound_ember:dark_oak_vertical_slab",
                       "type":  "patchouli:crafting"
@@ -204,12 +180,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:glass_vertical_slab_from_glass_stonecutting",
-                      "recipe":  "endbound_ember:glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Gold Vertical Slab",
                       "recipe":  "endbound_ember:gold_vertical_slab",
                       "type":  "patchouli:crafting"
@@ -227,21 +197,9 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Gray Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:gray_stained_glass_vertical_slab_from_gray_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:gray_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Green Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:green_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:green_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Green Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:green_stained_glass_vertical_slab_from_green_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:green_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -266,21 +224,9 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Light Blue Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:light_blue_stained_glass_vertical_slab_from_light_blue_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:light_blue_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Light Gray Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:light_gray_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:light_gray_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Light Gray Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:light_gray_stained_glass_vertical_slab_from_light_gray_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:light_gray_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -290,21 +236,9 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Lime Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:lime_stained_glass_vertical_slab_from_lime_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:lime_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Magenta Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:magenta_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:magenta_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Magenta Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:magenta_stained_glass_vertical_slab_from_magenta_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:magenta_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -352,12 +286,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Orange Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:orange_stained_glass_vertical_slab_from_orange_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:orange_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Oxidized Cut Copper Vertical Slab",
                       "recipe2":  "endbound_ember:oxidized_cut_copper_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:oxidized_cut_copper_vertical_slab",
@@ -373,12 +301,6 @@
                       "title":  "Pink Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:pink_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:pink_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Pink Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:pink_stained_glass_vertical_slab_from_pink_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:pink_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -453,12 +375,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Purple Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:purple_stained_glass_vertical_slab_from_purple_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:purple_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Purpur Vertical Slab",
                       "recipe2":  "endbound_ember:purpur_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:purpur_vertical_slab",
@@ -488,12 +404,6 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "Red Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:red_stained_glass_vertical_slab_from_red_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:red_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Redstone Vertical Slab",
                       "recipe":  "endbound_ember:redstone_vertical_slab",
                       "type":  "patchouli:crafting"
@@ -502,114 +412,6 @@
                       "title":  "Sandstone Vertical Slab",
                       "recipe2":  "endbound_ember:sandstone_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:sandstone_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Black Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_black_stained_glass_vertical_slab_from_seamless_black_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_black_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Blue Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_blue_stained_glass_vertical_slab_from_seamless_blue_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_blue_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Brown Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_brown_stained_glass_vertical_slab_from_seamless_brown_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_brown_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Cyan Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_cyan_stained_glass_vertical_slab_from_seamless_cyan_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_cyan_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_glass_vertical_slab_from_seamless_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Gray Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_gray_stained_glass_vertical_slab_from_seamless_gray_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_gray_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Green Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_green_stained_glass_vertical_slab_from_seamless_green_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_green_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Light Blue Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_light_blue_stained_glass_vertical_slab_from_seamless_light_blue_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_light_blue_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Light Gray Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_light_gray_stained_glass_vertical_slab_from_seamless_light_gray_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_light_gray_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Lime Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_lime_stained_glass_vertical_slab_from_seamless_lime_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_lime_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Magenta Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_magenta_stained_glass_vertical_slab_from_seamless_magenta_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_magenta_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Orange Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_orange_stained_glass_vertical_slab_from_seamless_orange_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_orange_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Pink Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_pink_stained_glass_vertical_slab_from_seamless_pink_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_pink_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Purple Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_purple_stained_glass_vertical_slab_from_seamless_purple_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_purple_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Red Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_red_stained_glass_vertical_slab_from_seamless_red_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_red_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Tinted Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_tinted_glass_vertical_slab_from_seamless_tinted_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_tinted_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless White Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_white_stained_glass_vertical_slab_from_seamless_white_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_white_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Seamless Yellow Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:seamless_yellow_stained_glass_vertical_slab_from_seamless_yellow_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:seamless_yellow_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -654,12 +456,6 @@
                       "title":  "Stone Vertical Slab",
                       "recipe2":  "endbound_ember:stone_vertical_slab_stonecutter",
                       "recipe":  "endbound_ember:stone_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Tinted Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:tinted_glass_vertical_slab_from_tinted_glass_stonecutting",
-                      "recipe":  "endbound_ember:tinted_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   },
                   {
@@ -736,21 +532,9 @@
                       "type":  "patchouli:crafting"
                   },
                   {
-                      "title":  "White Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:white_stained_glass_vertical_slab_from_white_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:white_stained_glass_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
                       "title":  "Yellow Concrete Vertical Slab",
                       "recipe2":  "endbound_ember:yellow_concrete_vertical_slab_from_concrete_stonecutting",
                       "recipe":  "endbound_ember:yellow_concrete_vertical_slab",
-                      "type":  "patchouli:crafting"
-                  },
-                  {
-                      "title":  "Yellow Stained Glass Vertical Slab",
-                      "recipe2":  "endbound_ember:yellow_stained_glass_vertical_slab_from_yellow_stained_glass_stonecutting",
-                      "recipe":  "endbound_ember:yellow_stained_glass_vertical_slab",
                       "type":  "patchouli:crafting"
                   }
               ],
