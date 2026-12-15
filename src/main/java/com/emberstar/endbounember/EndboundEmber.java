@@ -44,6 +44,7 @@ import com.emberstar.endbounember.item.StarlightStarItem;
 import com.emberstar.endbounember.item.SwordOfTheFreeWillItem;
 import com.emberstar.endbounember.item.UnownedStardustItem;
 import com.emberstar.endbounember.item.VoidStarItem;
+import com.emberstar.endbounember.block.LightingBlocks;
 import com.emberstar.endbounember.block.SeamlessGlassBlock;
 import com.emberstar.endbounember.block.SeamlessGlassPaneBlock;
 import com.mojang.logging.LogUtils;
@@ -1685,6 +1686,9 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.MovementSpeedAdjustPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.ChainMiningStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DamageNumberPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.ExtendedLightPayload::register);
+
+        LightingBlocks.register(modEventBus, BLOCKS, ITEMS, CREATIVE_MODE_TABS);
 
         // Register the Deferred Register to the mod event bus so blocks get registered
         BLOCKS.register(modEventBus);

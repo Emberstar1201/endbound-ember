@@ -553,6 +553,8 @@ The placement-assist logic for Bedrock-style bridging is ported and adapted from
 
 **Disenchantment table thanks**: Cursee Development, for the implementation reference and GUI/block textures from [Dis-Enchanting-Table](https://github.com/Cursee-Development/Dis-Enchanting-Table/tree/1.21.1). Although the Unlicense does not require attribution, we are glad to acknowledge their work here.
 
+**Hidden lighting thanks**: Thanks to DcZipPL for [Lamps](https://github.com/DcZipPL/lightestlampsmod) (MIT License) and the inspiration for our hidden lighting for builders. We implemented the feature independently without using its code or assets. See the [third-party acknowledgements](THIRD-PARTY-NOTICES.md#lamps).
+
 **Additional thanks**: Wildcanyon, for providing the Zombie Girl skin. [Bilibili page](https://space.bilibili.com/622498204?spm_id_from=333.788.upinfo.head.click)
 
 **Beta testers**: Shixiangye, Shasnow, andan_, 鸿銞

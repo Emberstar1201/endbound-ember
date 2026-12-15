@@ -3,6 +3,9 @@
   "package": "com.emberstar.endbounember.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockLightEngineMixin",
+    "LevelLightEngineMixin",
+    "LevelChunkLightMixin",
     "EnderDragonExperienceMixin",
     "PlayerDawnSweepMixin",
     "EnchantmentCompatibilityMixin",

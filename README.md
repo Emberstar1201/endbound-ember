@@ -561,6 +561,8 @@ Minecraft、NeoForge 及其相关资产属于各自权利人。本项目不声�
 
 **祛魔台致谢**：Cursee Development，感谢其 [Dis-Enchanting-Table](https://github.com/Cursee-Development/Dis-Enchanting-Table/tree/1.21.1) 项目提供的祛魔台实现参考及 GUI、方块纹理。即使 Unlicense 不要求署名，我们仍在此明确致谢。
 
+**藏灯照明致谢**：感谢 DcZipPL 的 [Lamps](https://github.com/DcZipPL/lightestlampsmod)（MIT License）带来的建筑藏灯创意。本项目的透光照明为独立实现，未使用其代码或资源。详见[第三方致谢](THIRD-PARTY-NOTICES.md#lamps)。
+
 **额外感谢**：Wildcanyon，感谢提供丧尸娘材质。 [哔哩哔哩主页](https://space.bilibili.com/622498204?spm_id_from=333.788.upinfo.head.click)
 
 **内测人员**：Shixiangye、Shasnow、andan_、鸿銞
