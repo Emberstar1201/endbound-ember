@@ -7,6 +7,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ public final class ZombieGirlCampSavedData extends SavedData {
     private final Set<Long> generatedChunks = new HashSet<>();
     private final Set<Long> completedOrigins = new HashSet<>();
     private final Set<Long> protectedCropFarmland = new HashSet<>();
+    private final List<BoundingBox> treeFootprints = new ArrayList<>();
 
     public static ZombieGirlCampSavedData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -48,6 +50,11 @@ public final class ZombieGirlCampSavedData extends SavedData {
         for (long key : tag.getLongArray("ProtectedCropFarmland")) {
             data.protectedCropFarmland.add(key);
         }
+        int[] footprints = tag.getIntArray("TreeFootprints");
+        for (int i = 0; i + 5 < footprints.length; i += 6) {
+            data.treeFootprints.add(new BoundingBox(footprints[i], footprints[i + 1], footprints[i + 2],
+                    footprints[i + 3], footprints[i + 4], footprints[i + 5]));
+        }
         return data;
     }
 
@@ -65,7 +72,43 @@ public final class ZombieGirlCampSavedData extends SavedData {
         tag.putLongArray("GeneratedChunks", generatedChunks.stream().mapToLong(Long::longValue).toArray());
         tag.putLongArray("CompletedOrigins", completedOrigins.stream().mapToLong(Long::longValue).toArray());
         tag.putLongArray("ProtectedCropFarmland", protectedCropFarmland.stream().mapToLong(Long::longValue).toArray());
+        int[] footprints = new int[treeFootprints.size() * 6];
+        int i = 0;
+        for (BoundingBox box : treeFootprints) {
+            footprints[i++] = box.minX();
+            footprints[i++] = box.minY();
+            footprints[i++] = box.minZ();
+            footprints[i++] = box.maxX();
+            footprints[i++] = box.maxY();
+            footprints[i++] = box.maxZ();
+        }
+        tag.putIntArray("TreeFootprints", footprints);
         return tag;
+    }
+
+    void protectTreeFootprint(BoundingBox box) {
+        for (BoundingBox existing : treeFootprints) {
+            if (existing.minX() == box.minX() && existing.minY() == box.minY() && existing.minZ() == box.minZ()
+                    && existing.maxX() == box.maxX() && existing.maxY() == box.maxY()
+                    && existing.maxZ() == box.maxZ()) return;
+        }
+        treeFootprints.add(box);
+        setDirty();
+    }
+
+    boolean blocksTreeGrowth(BlockPos origin, int horizontalBuffer, int verticalBuffer) {
+        for (BoundingBox box : treeFootprints) {
+            if (origin.getY() >= box.minY() - verticalBuffer && origin.getY() <= box.maxY() + verticalBuffer
+                    && box.intersects(origin.getX() - horizontalBuffer, origin.getZ() - horizontalBuffer,
+                    origin.getX() + horizontalBuffer, origin.getZ() + horizontalBuffer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    List<BlockPos> camps() {
+        return List.copyOf(camps);
     }
 
     public boolean hasGenerated(ChunkPos chunk) {

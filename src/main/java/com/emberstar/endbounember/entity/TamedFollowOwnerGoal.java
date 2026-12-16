@@ -44,7 +44,7 @@ public final class TamedFollowOwnerGoal extends Goal {
     }
 
     private boolean tryTeleport() {
-        if (!owner.onGround() || !mob.onGround()) return false;
+        if (mob.isSleeping() || !owner.onGround() || !mob.onGround()) return false;
         BlockPos origin = owner.blockPosition();
         for (int radius = 2; radius <= 4; radius++) {
             for (int x = -radius; x <= radius; x++) {

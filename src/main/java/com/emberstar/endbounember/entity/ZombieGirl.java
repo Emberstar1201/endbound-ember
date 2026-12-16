@@ -23,11 +23,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -131,6 +137,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         @Override protected void onLoad() { companionInventoryRevision++; }
     };
     private int tridentCooldown;
+    private boolean handlingSleepingDamage;
     /** 生命值已在加入世界时随机化（25~50）的标记，避免重复随机。 */
     public static final String HEALTH_ROLLED_TAG = "EndboundHealthRolled";
     private static final String DIARY_BOOK_TAG = "EndboundDiaryBook";
@@ -144,6 +151,20 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     public ZombieGirl(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
+        this.moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this) {
+            @Override
+            public void tick() {
+                if (isFollowingClimbPath() || isOrderedToSit() || isSleeping()) {
+                    this.operation = Operation.WAIT;
+                    ZombieGirl.this.setSpeed(0.0F);
+                    ZombieGirl.this.setZza(0.0F);
+                    ZombieGirl.this.setXxa(0.0F);
+                    ZombieGirl.this.setJumping(false);
+                } else {
+                    super.tick();
+                }
+            }
+        };
         this.goalSelector.removeAllGoals(goal -> true);
         this.targetSelector.removeAllGoals(goal -> true);
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -433,7 +454,38 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     @Override public void checkDespawn() { }
 
     @Override
+    protected boolean isImmobile() {
+        // 原版通过此判断跳过本 tick 的目标选择和行为 AI，包括已运行的跟随与攻击目标。
+        return super.isImmobile() || isProtectedNightSleep();
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target == null || !isProtectedNightSleep()) super.setTarget(target);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!isProtectedNightSleep()) return super.hurt(source, amount);
+        boolean wasHandlingSleepingDamage = this.handlingSleepingDamage;
+        this.handlingSleepingDamage = true;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            this.handlingSleepingDamage = wasHandlingSleepingDamage;
+        }
+    }
+
+    @Override
+    public void stopSleeping() {
+        // 只跳过 LivingEntity.hurt 的唤醒，不免伤，也不拦截死亡、坏床或主动召回的清床。
+        if (this.handlingSleepingDamage && isAlive() && isProtectedNightSleep()) return;
+        super.stopSleeping();
+    }
+
+    @Override
     public void tick() {
+        if (!level().isClientSide && isSleeping() && isTamed() && !level().isNight()) stopSleeping();
         // 睡眠时每 tick 清除寻路和速度，并回到原版记录的床头坐标，避免 AI 或残余惯性带走实体。
         if (isSleeping()) lockSleepingPosition();
         super.tick();
@@ -485,6 +537,47 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     protected PathNavigation createNavigation(Level level) {
         GroundPathNavigation navigation = new GroundPathNavigation(this, level) {
             @Override
+            protected boolean canUpdatePath() {
+                return super.canUpdatePath() || ZombieGirl.this.onClimbable()
+                        || isClimbBlock(ZombieGirl.this.blockPosition().below());
+            }
+
+            @Override
+            protected Vec3 getTempMobPos() {
+                return isFollowingClimbPath() ? ZombieGirl.this.position() : super.getTempMobPos();
+            }
+
+            @Override
+            protected double getGroundY(Vec3 position) {
+                return isFollowingClimbPath() ? position.y : super.getGroundY(position);
+            }
+
+            @Override
+            protected void followThePath() {
+                if (!isFollowingClimbPath()) {
+                    super.followThePath();
+                    return;
+                }
+                // 原版一格高度容差与拐角抄近路会提前跳过下行节点。
+                Vec3 target = this.path.getNextEntityPos(this.mob);
+                if (Math.abs(this.mob.getX() - target.x) < 0.2D
+                        && Math.abs(this.mob.getZ() - target.z) < 0.2D
+                        && Math.abs(this.mob.getY() - target.y) < 0.12D) {
+                    this.path.advance();
+                }
+                this.doStuckDetection(this.mob.position());
+            }
+
+            @Override
+            public void tick() {
+                if (isOrderedToSit() || isSleeping()) {
+                    this.stop();
+                    return;
+                }
+                super.tick();
+            }
+
+            @Override
             protected PathFinder createPathFinder(int maxVisitedNodes) {
                 this.nodeEvaluator = new SafeWalkNodeEvaluator();
                 this.nodeEvaluator.setCanPassDoors(true);
@@ -501,9 +594,127 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         return navigation;
     }
 
+    private boolean isClimbBlock(BlockPos pos) {
+        return this.level().getBlockState(pos).isLadder(this.level(), pos, this);
+    }
+
+    private boolean isFollowingClimbPath() {
+        if (this.isOrderedToSit() || this.isSleeping() || this.isInWater() || this.isInLava()
+                || this.isPassenger() || this.isNoAi()) return false;
+        Path path = this.getNavigation().getPath();
+        if (path == null || path.isDone()) return false;
+        BlockPos feet = this.blockPosition();
+        Node next = path.getNextNode();
+        if (Math.abs(next.x + 0.5D - this.getX()) > 1.4D
+                || Math.abs(next.z + 0.5D - this.getZ()) > 1.4D) return false;
+        return isClimbBlock(feet) || isClimbBlock(feet.below())
+                || (isClimbBlock(next.asBlockPos()) && Math.abs(next.y - this.getY()) < 1.2D);
+    }
+
+    @Override
+    public boolean isDescending() {
+        Path path = this.getNavigation() == null ? null : this.getNavigation().getPath();
+        return super.isDescending() || (isFollowingClimbPath() && path != null
+                && path.getNextNode().y < this.getY() - 0.05D);
+    }
+
+    @Override
+    public Vec3 handleRelativeFrictionAndCalculateMovement(Vec3 input, float friction) {
+        if (this.level().isClientSide || this.isInWater() || this.isInLava()) {
+            return super.handleRelativeFrictionAndCalculateMovement(input, friction);
+        }
+        boolean following = isFollowingClimbPath();
+        if (!following && !this.onClimbable()) {
+            return super.handleRelativeFrictionAndCalculateMovement(input, friction);
+        }
+        if (this.isOrderedToSit() || this.isSleeping()) {
+            this.setDeltaMovement(Vec3.ZERO);
+            return Vec3.ZERO;
+        }
+        if (following) {
+            Vec3 target = this.getNavigation().getPath().getNextEntityPos(this);
+            double dx = target.x - this.getX();
+            double dz = target.z - this.getZ();
+            double dy = target.y - this.getY();
+            // 先对齐攀爬列；到达出口高度后才允许横向离开。
+            boolean vertical = Math.abs(dy) > 0.08D;
+            BlockPos feet = this.blockPosition();
+            if (dy > 0.12D && (isClimbBlock(feet) || isClimbBlock(feet.below()))
+                    && (Mth.floor(target.x) != feet.getX() || Mth.floor(target.z) != feet.getZ())) {
+                dx = feet.getX() + 0.5D - this.getX();
+                dz = feet.getZ() + 0.5D - this.getZ();
+            }
+            double horizontalLimit = vertical ? 0.08D : 0.16D;
+            double vy = Mth.clamp(dy, -0.15D, 0.20D);
+            if (vertical && dx * dx + dz * dz > 0.16D) vy = Math.min(vy, 0.0D);
+            this.setDeltaMovement(Mth.clamp(dx, -horizontalLimit, horizontalLimit), vy,
+                    Mth.clamp(dz, -horizontalLimit, horizontalLimit));
+            if (dx * dx + dz * dz > 0.001D) {
+                this.setYRot((float)(Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F);
+            }
+        } else {
+            // 保留无路径时的普通水平移动和下滑，但不再由撞墙/跳跃自动向上爬。
+            float speed = this.onGround() ? this.getSpeed() * (0.21600002F / (friction * friction * friction))
+                    : this.getFlyingSpeed();
+            this.moveRelative(speed, input);
+            Vec3 motion = this.getDeltaMovement();
+            this.setDeltaMovement(Mth.clamp(motion.x, -0.15D, 0.15D),
+                    Mth.clamp(motion.y, -0.15D, 0.0D), Mth.clamp(motion.z, -0.15D, 0.15D));
+        }
+        if (this.onClimbable()) this.resetFallDistance();
+        this.move(MoverType.SELF, this.getDeltaMovement());
+        return this.getDeltaMovement();
+    }
+
     /** 地面 evaluator：危险路径类型不可进入，OPEN 下探仅允许一格落差。 */
     private static final class SafeWalkNodeEvaluator extends WalkNodeEvaluator {
         private boolean dangerousStart;
+
+        private boolean isClimbBlock(BlockPos pos) {
+            return this.currentContext.getBlockState(pos).isLadder(this.mob.level(), pos, this.mob);
+        }
+
+        private boolean isClimbPosition(BlockPos pos) {
+            if (isClimbBlock(pos)) return true;
+            if (!isClimbBlock(pos.below())) return false;
+            PathType type = super.getPathType(this.currentContext, pos.getX(), pos.getY(), pos.getZ());
+            return type == PathType.OPEN || type == PathType.WALKABLE;
+        }
+
+        private AABB climbingBox(BlockPos pos) {
+            double half = this.mob.getBbWidth() * 0.5D;
+            return new AABB(pos.getX() + 0.5D - half, pos.getY() + 0.001D, pos.getZ() + 0.5D - half,
+                    pos.getX() + 0.5D + half, pos.getY() + this.mob.getBbHeight() - 0.001D,
+                    pos.getZ() + 0.5D + half);
+        }
+
+        private boolean hasClimbingSpace(AABB box) {
+            // 使用候选节点的脚部高度，而非实体当前位置；脚手架允许向下穿过顶面。
+            var collisionContext = new EntityCollisionContext(true, box.minY, this.mob.getMainHandItem(),
+                    this.mob::canStandOnFluid, this.mob) { };
+            for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ),
+                    Mth.floor(box.maxX), Mth.floor(box.maxY), Mth.floor(box.maxZ))) {
+                VoxelShape shape = this.currentContext.getBlockState(pos)
+                        .getCollisionShape(this.currentContext.level(), pos, collisionContext);
+                if (!shape.isEmpty() && net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                        net.minecraft.world.phys.shapes.Shapes.create(box),
+                        shape.move(pos.getX(), pos.getY(), pos.getZ()), net.minecraft.world.phys.shapes.BooleanOp.AND)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public Node getStart() {
+            if (isClimbPosition(this.mob.blockPosition())) return this.getStartNode(this.mob.blockPosition());
+            return super.getStart();
+        }
+
+        @Override
+        protected double getFloorLevel(BlockPos pos) {
+            return isClimbPosition(pos) ? pos.getY() : super.getFloorLevel(pos);
+        }
 
         @Override
         protected Node getStartNode(BlockPos pos) {
@@ -524,18 +735,45 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 return PathType.DAMAGE_FIRE;
             }
             if (state.is(Blocks.CACTUS)) return PathType.DAMAGE_OTHER;
-            return super.getPathType(context, x, y, z);
+            PathType original = super.getPathType(context, x, y, z);
+            if (isClimbPosition(pos)) {
+                PathType surrounding = checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
+                if (this.mob.getPathfindingMalus(surrounding) < 0.0F) return surrounding;
+                if (original != PathType.BLOCKED && original != PathType.OPEN
+                        && original != PathType.WALKABLE && original != PathType.WATER
+                        && this.mob.getPathfindingMalus(original) < 0.0F) return original;
+                return hasClimbingSpace(climbingBox(pos)) ? PathType.WALKABLE : PathType.BLOCKED;
+            }
+            return original;
         }
 
         @Override
         public int getNeighbors(Node[] outputArray, Node node) {
             int count = super.getNeighbors(outputArray, node);
-            if (!this.dangerousStart) return count;
-            int safeCount = 0;
-            for (int i = 0; i < count; i++) {
-                if (outputArray[i].costMalus >= 0.0F) outputArray[safeCount++] = outputArray[i];
+            if (this.dangerousStart) {
+                int safeCount = 0;
+                for (int i = 0; i < count; i++) {
+                    if (outputArray[i].costMalus >= 0.0F) outputArray[safeCount++] = outputArray[i];
+                }
+                count = safeCount;
             }
-            return safeCount;
+            BlockPos origin = node.asBlockPos();
+            for (Direction direction : new Direction[] {Direction.UP, Direction.DOWN}) {
+                BlockPos destination = origin.relative(direction);
+                // 顶端保留一格虚拟出口；没有相连攀爬段时不能凭空上下移动。
+                if (!(isClimbBlock(origin) || isClimbBlock(destination))
+                        || !isClimbPosition(origin) || !isClimbPosition(destination)) continue;
+                PathType type = this.getCachedPathType(destination.getX(), destination.getY(), destination.getZ());
+                if (type != PathType.WALKABLE || this.mob.getPathfindingMalus(type) < 0.0F
+                        || !hasClimbingSpace(climbingBox(origin).minmax(climbingBox(destination)))) continue;
+                Node neighbor = this.getNode(destination);
+                if (!neighbor.closed && count < outputArray.length) {
+                    neighbor.type = type;
+                    neighbor.costMalus = Math.max(neighbor.costMalus, this.mob.getPathfindingMalus(type));
+                    outputArray[count++] = neighbor;
+                }
+            }
+            return count;
         }
 
         @Override
@@ -566,7 +804,12 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         return !shape.isEmpty() && shape.max(net.minecraft.core.Direction.Axis.Y) > 0.0D;
     }
 
-    /** 睡眠期间保持原版睡姿和床头位置；起床条件仍完全交给 handleBedRest 的原有判断。 */
+    private boolean isProtectedNightSleep() {
+        // 原版会从存档恢复 SleepingPos，夜间保护无需另外存储状态。
+        return !level().isClientSide && isSleeping() && isTamed() && level().isNight();
+    }
+
+    /** 睡眠期间保持原版睡姿和床头位置。 */
     private void lockSleepingPosition() {
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
@@ -580,11 +823,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     private void handleBedRest() {
-        if (isSleeping()) {
-            if (!level().isNight() || getTarget() != null || isInWater()) stopSleeping();
-            return;
-        }
-        if (!level().isNight() || getTarget() != null || isInWater()) return;
+        if (isSleeping() || !level().isNight() || getTarget() != null || isInWater()) return;
         BlockPos center = blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-8, -1, -8), center.offset(8, 1, 8))) {
             BlockState state = level().getBlockState(pos);

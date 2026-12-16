@@ -60,6 +60,7 @@ public final class FixedTemplateStructurePiece extends TemplateStructurePiece {
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pos) {
         super.postProcess(level, structureManager, generator, random, box, chunkPos, pos);
         if (!CAMP_TEMPLATE.equals(this.makeTemplateLocation())) return;
+        ZombieGirlCampEvents.recordWorldGenTreeFootprint(level, this.templatePosition, this.template.getSize());
         for (StructureTemplate.StructureBlockInfo info
                 : this.template.filterBlocks(this.templatePosition, this.placeSettings, Blocks.STRUCTURE_BLOCK)) {
             if (box.isInside(info.pos()) && level.getBlockState(info.pos()).isAir()) {

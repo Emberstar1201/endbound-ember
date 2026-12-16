@@ -25,6 +25,7 @@
     "LevelTimeStopBlockEntityMixin",
     "LevelTicksTimeStopMixin",
     "MinecraftServerAccessor",
+    "CampTreeFeatureMixin",
     "MobEffectInstanceDurationMixin",
     "MobPeacefulAttackMixin",
     "MonsterPeacefulMixin",

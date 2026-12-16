@@ -10,10 +10,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -22,12 +24,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -38,17 +42,21 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class ZombieGirlCampEvents {
-    private static final ResourceLocation CAMP = ResourceLocation.fromNamespaceAndPath(
-            EndboundEmber.MODID, "zombie_girl_camp");
+    private static final ResourceLocation CAMP = FixedTemplateStructure.CAMP_TEMPLATE;
     private static final ResourceLocation CAMP_RESOURCE = ResourceLocation.fromNamespaceAndPath(
             EndboundEmber.MODID, "structure/zombie_girl_camp.nbt");
     /** 出生点营地目标区块偏移，保持在出生点附近。 */
@@ -67,6 +75,8 @@ public final class ZombieGirlCampEvents {
     // 只保留值，不静态持有 ServerLevel / MinecraftServer，避免单人游戏换档串服。
     private static long nextSpawnCheck;
     private static ChunkPos pendingSpawnChunk;
+    /** 世界生成线程也需要读取营地范围，使用并发容器保存当前服务器已生成营地的占地。 */
+    private static final Map<ResourceKey<Level>, List<BoundingBox>> WORLDGEN_CAMP_FOOTPRINTS = new ConcurrentHashMap<>();
 
     private ZombieGirlCampEvents() {}
 
@@ -101,9 +111,24 @@ public final class ZombieGirlCampEvents {
     }
 
     @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            if (ZombieGirlCampSavedData.get(level).camps().isEmpty()) continue;
+            StructureTemplate template = loadTemplate(level);
+            if (template == null) continue;
+            Vec3i size = template.getSize();
+            for (BlockPos center : ZombieGirlCampSavedData.get(level).camps()) {
+                BlockPos origin = center.offset(-size.getX() / 2, -CAMP_FLOOR_LAYER, -size.getZ() / 2);
+                protectTreeFootprint(level, origin, size);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         nextSpawnCheck = 0;
         pendingSpawnChunk = null;
+        WORLDGEN_CAMP_FOOTPRINTS.clear();
     }
 
     /** false 表示等待自然加载/模板恢复；不设置永久 attempted 标记。 */
@@ -118,9 +143,10 @@ public final class ZombieGirlCampEvents {
         int z = chunk.getMiddleBlockZ();
         int minX = x - size.getX() / 2;
         int minZ = z - size.getZ() / 2;
-        // 模板放置的水涝处理可能读取相邻方块，连模板外一格也只接受已加载区块。
-        if (!NaturalStructureEvents.allChunksLoaded(level, new BoundingBox(minX - 1, 0, minZ - 1,
-                minX + size.getX(), 0, minZ + size.getZ()))) return false;
+        // 除模板放置需要的邻格外，村庄缓冲区也必须完整加载。
+        int buffer = FixedTemplateStructure.VILLAGE_BUFFER;
+        if (!NaturalStructureEvents.allChunksLoaded(level, new BoundingBox(minX - buffer, 0, minZ - buffer,
+                minX + size.getX() - 1 + buffer, 0, minZ + size.getZ() - 1 + buffer))) return false;
         if (loaded.getAllStarts().entrySet().stream().anyMatch(entry ->
                 CAMP.equals(level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(entry.getKey()))
                         && entry.getValue().isValid())) return true;
@@ -141,6 +167,7 @@ public final class ZombieGirlCampEvents {
         protectCampCrops(level, origin, size);
         patchStructureBlocks(level, template, settings, origin);
         finish(level, origin, size, level.getRandom());
+        protectTreeFootprint(level, origin, size);
         ZombieGirlCampSavedData.get(level).addCamp(campCenter(origin, size), chunk);
         return true;
     }
@@ -157,6 +184,7 @@ public final class ZombieGirlCampEvents {
         Vec3i size = piece.template().getSize();
         protectCampCrops(level, origin, size);
         finish(level, origin, size, level.getRandom());
+        protectTreeFootprint(level, origin, size);
         ZombieGirlCampSavedData.get(level).completeNaturalCamp(origin, campCenter(origin, size), chunk);
     }
 
@@ -185,6 +213,72 @@ public final class ZombieGirlCampEvents {
     /** 营地中心（室内地面高度），存档记录与互斥判定都以它为基准。 */
     private static BlockPos campCenter(BlockPos origin, Vec3i size) {
         return origin.offset(size.getX() / 2, CAMP_FLOOR_LAYER, size.getZ() / 2);
+    }
+
+    private static BoundingBox treeFootprint(BlockPos origin, Vec3i size) {
+        return BoundingBox.fromCorners(origin, origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+    }
+
+    private static boolean touchesTreeFootprint(List<BoundingBox> boxes, BlockPos origin, int horizontalBuffer,
+                                               int verticalBuffer) {
+        if (boxes == null) return false;
+        for (BoundingBox box : boxes) {
+            if (origin.getY() >= box.minY() - verticalBuffer && origin.getY() <= box.maxY() + verticalBuffer
+                    && box.intersects(origin.getX() - horizontalBuffer, origin.getZ() - horizontalBuffer,
+                    origin.getX() + horizontalBuffer, origin.getZ() + horizontalBuffer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void protectTreeFootprint(ServerLevel level, BlockPos origin, Vec3i size) {
+        BoundingBox box = treeFootprint(origin, size);
+        ZombieGirlCampSavedData.get(level).protectTreeFootprint(box);
+        List<BoundingBox> boxes = WORLDGEN_CAMP_FOOTPRINTS.computeIfAbsent(level.dimension(),
+                key -> new CopyOnWriteArrayList<>());
+        synchronized (boxes) {
+            if (boxes.stream().noneMatch(existing -> sameFootprint(existing, box))) {
+                boxes.add(box);
+            }
+        }
+    }
+
+    private static boolean sameFootprint(BoundingBox a, BoundingBox b) {
+        return a.minX() == b.minX() && a.minY() == b.minY() && a.minZ() == b.minZ()
+                && a.maxX() == b.maxX() && a.maxY() == b.maxY() && a.maxZ() == b.maxZ();
+    }
+
+    /** 自然营地模板在世界生成线程放置时立即登记，供同一轮世界生成的树特征查询。 */
+    public static void recordWorldGenTreeFootprint(WorldGenLevel level, BlockPos origin, Vec3i size) {
+        ServerLevel server = level instanceof ServerLevel direct ? direct
+                : level instanceof WorldGenRegion region ? region.getLevel() : null;
+        if (server == null) return;
+        BoundingBox box = treeFootprint(origin, size);
+        List<BoundingBox> boxes = WORLDGEN_CAMP_FOOTPRINTS.computeIfAbsent(server.dimension(),
+                key -> new CopyOnWriteArrayList<>());
+        synchronized (boxes) {
+            if (boxes.stream().noneMatch(existing -> sameFootprint(existing, box))) {
+                boxes.add(box);
+            }
+        }
+    }
+
+    /** 拦截长在营地占地内（含边界外扩）的原版树木及根系；树苗生长和世界生成都会经过此入口。 */
+    public static boolean blocksTreePlacement(WorldGenLevel level, BlockPos origin, int horizontalBuffer,
+                                              int verticalBuffer) {
+        if (level instanceof ServerLevel server) {
+            if (ZombieGirlCampSavedData.get(server).blocksTreeGrowth(origin, horizontalBuffer, verticalBuffer)) {
+                return true;
+            }
+            return touchesTreeFootprint(WORLDGEN_CAMP_FOOTPRINTS.get(server.dimension()), origin, horizontalBuffer,
+                    verticalBuffer);
+        }
+        if (level instanceof WorldGenRegion region) {
+            return touchesTreeFootprint(WORLDGEN_CAMP_FOOTPRINTS.get(region.getLevel().dimension()), origin,
+                    horizontalBuffer, verticalBuffer);
+        }
+        return false;
     }
 
     /**
@@ -253,6 +347,7 @@ public final class ZombieGirlCampEvents {
         patchStructureBlocks(level, template, settings, origin);
         EndboundEmber.LOGGER.info("[营地生成] 测试指令已在 {} 放置营地", origin);
         finish(level, origin, size, level.getRandom());
+        protectTreeFootprint(level, origin, size);
         ZombieGirlCampSavedData.get(level).addCamp(campCenter(origin, size), new ChunkPos(origin));
         return true;
     }
@@ -442,20 +537,27 @@ public final class ZombieGirlCampEvents {
     private static ObstructionResult checkStructureOverlap(ServerLevel level, BlockPos origin, Vec3i size) {
         BoundingBox box = BoundingBox.fromCorners(origin,
                 origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+        int buffer = FixedTemplateStructure.VILLAGE_BUFFER;
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         boolean waiting = false;
-        for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
-            for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
+        for (int chunkX = (box.minX() - buffer) >> 4; chunkX <= (box.maxX() + buffer) >> 4; chunkX++) {
+            for (int chunkZ = (box.minZ() - buffer) >> 4; chunkZ <= (box.maxZ() + buffer) >> 4; chunkZ++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
                 if (chunk == null || !chunk.getFullStatus().isOrAfter(FullChunkStatus.FULL)) {
                     waiting = true;
                     continue;
                 }
-                for (StructureStart start : chunk.getAllStarts().values()) {
-                    if (start.isValid() && start.getBoundingBox().intersects(box)) {
+                boolean insideFootprint = box.intersects(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ(),
+                        chunk.getPos().getMaxBlockX(), chunk.getPos().getMaxBlockZ());
+                for (var entry : chunk.getAllStarts().entrySet()) {
+                    boolean village = registry.wrapAsHolder(entry.getKey()).is(StructureTags.VILLAGE);
+                    if ((village || insideFootprint) && overlapsCamp(entry.getValue(), box, village)) {
                         return ObstructionResult.BLOCKED;
                     }
                 }
                 for (var entry : chunk.getAllReferences().entrySet()) {
+                    boolean village = registry.wrapAsHolder(entry.getKey()).is(StructureTags.VILLAGE);
+                    if (!village && !insideFootprint) continue;
                     for (long startPos : entry.getValue()) {
                         LevelChunk startChunk = level.getChunkSource().getChunkNow(
                                 ChunkPos.getX(startPos), ChunkPos.getZ(startPos));
@@ -466,7 +568,7 @@ public final class ZombieGirlCampEvents {
                         StructureStart start = startChunk.getStartForStructure(entry.getKey());
                         if (start == null || !start.isValid()) {
                             waiting = true;
-                        } else if (start.getBoundingBox().intersects(box)) {
+                        } else if (overlapsCamp(start, box, village)) {
                             return ObstructionResult.BLOCKED;
                         }
                     }
@@ -474,6 +576,14 @@ public final class ZombieGirlCampEvents {
             }
         }
         return waiting ? ObstructionResult.WAITING : ObstructionResult.CLEAR;
+    }
+
+    private static boolean overlapsCamp(StructureStart start, BoundingBox camp, boolean village) {
+        if (!start.isValid()) return false;
+        if (!village) return start.getBoundingBox().intersects(camp);
+        int buffer = FixedTemplateStructure.VILLAGE_BUFFER;
+        return start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().intersects(
+                camp.minX() - buffer, camp.minZ() - buffer, camp.maxX() + buffer, camp.maxZ() + buffer));
     }
 
     /**

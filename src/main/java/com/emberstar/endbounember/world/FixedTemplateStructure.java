@@ -1,11 +1,13 @@
 package com.emberstar.endbounember.world;
 
+import com.emberstar.endbounember.EndboundEmber;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
@@ -13,14 +15,28 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.Tags;
 
+import java.util.ArrayList;
 import java.util.Optional;
 
 public final class FixedTemplateStructure extends Structure {
+    static final ResourceLocation CAMP_TEMPLATE = ResourceLocation.fromNamespaceAndPath(
+            EndboundEmber.MODID, "zombie_girl_camp");
+    static final int VILLAGE_BUFFER = 4;
+    private static final ResourceLocation VILLAGES = ResourceLocation.withDefaultNamespace("villages");
+    // 拼图扩展以首片中心为准；额外留一个区块容纳原版村庄首片中心相对起点的偏移。
+    private static final int VILLAGE_START_REACH = JigsawStructure.MAX_TOTAL_STRUCTURE_RANGE + 16;
     public static final MapCodec<FixedTemplateStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Structure.settingsCodec(instance),
             ResourceLocation.CODEC.fieldOf("template").forGetter(structure -> structure.template),
@@ -106,9 +122,64 @@ public final class FixedTemplateStructure extends Structure {
 
         BlockPos origin = new BlockPos(centerX - templateSize.getX() / 2, originY,
                 centerZ - templateSize.getZ() / 2);
+        if (CAMP_TEMPLATE.equals(this.template) && overlapsVanillaVillage(context, BoundingBox.fromCorners(origin,
+                origin.offset(templateSize.getX() - 1, templateSize.getY() - 1, templateSize.getZ() - 1)))) {
+            return Optional.empty();
+        }
         return Optional.of(new GenerationStub(new BlockPos(centerX, surfaceY, centerZ),
                 pieces -> pieces.addPiece(new FixedTemplateStructurePiece(context.structureTemplateManager(),
                         this.template, origin))));
+    }
+
+    // STRUCTURE_STARTS 阶段查不到邻区块的实际起点；用原版相同的种子、选权与生物群系验证重算布局，
+    // 不请求区块、不写入起点。仅处理原版 villages 的随机散布，不尝试模拟任意第三方结构集。
+    private static boolean overlapsVanillaVillage(GenerationContext context, BoundingBox camp) {
+        StructureSet villages = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(VILLAGES);
+        if (villages == null || !(villages.placement() instanceof RandomSpreadStructurePlacement placement)
+                || !villages.structures().stream().allMatch(entry -> entry.structure().value() instanceof JigsawStructure)) {
+            return false;
+        }
+        int minX = camp.minX() - VILLAGE_BUFFER;
+        int minZ = camp.minZ() - VILLAGE_BUFFER;
+        int maxX = camp.maxX() + VILLAGE_BUFFER;
+        int maxZ = camp.maxZ() + VILLAGE_BUFFER;
+        int firstX = (minX - VILLAGE_START_REACH) >> 4;
+        int firstZ = (minZ - VILLAGE_START_REACH) >> 4;
+        int lastX = (maxX + VILLAGE_START_REACH) >> 4;
+        int lastZ = (maxZ + VILLAGE_START_REACH) >> 4;
+        int spacing = placement.spacing();
+        // 每个随机散布网格仅有一个候选区块，支持负坐标与跨网格的营地边缘。
+        for (int rx = Math.floorDiv(firstX, spacing); rx <= Math.floorDiv(lastX, spacing); rx++) {
+            for (int rz = Math.floorDiv(firstZ, spacing); rz <= Math.floorDiv(lastZ, spacing); rz++) {
+                ChunkPos candidate = placement.getPotentialStructureChunk(context.seed(), rx * spacing, rz * spacing);
+                if (candidate.x < firstX || candidate.x > lastX || candidate.z < firstZ || candidate.z > lastZ
+                        || !placement.applyAdditionalChunkRestrictions(candidate.x, candidate.z, context.seed())) continue;
+                StructureStart start = predictVillageStart(context, villages, candidate);
+                if (start.isValid() && start.getPieces().stream().anyMatch(piece ->
+                        piece.getBoundingBox().intersects(minX, minZ, maxX, maxZ))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static StructureStart predictVillageStart(GenerationContext context, StructureSet villages, ChunkPos candidate) {
+        var entries = new ArrayList<>(villages.structures());
+        int weight = entries.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
+        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
+        random.setLargeFeatureSeed(context.seed(), candidate.x, candidate.z);
+        while (!entries.isEmpty()) {
+            int roll = random.nextInt(weight);
+            int index = 0;
+            while ((roll -= entries.get(index).weight()) >= 0) index++;
+            var entry = entries.remove(index);
+            Structure structure = entry.structure().value();
+            StructureStart start = structure.generate(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
+                    context.randomState(), context.structureTemplateManager(), context.seed(), candidate, 0,
+                    context.heightAccessor(), structure.biomes()::contains);
+            if (start.isValid()) return start;
+            weight -= entry.weight();
+        }
+        return StructureStart.INVALID_START;
     }
 
     private boolean validBiome(Holder<Biome> biome) {

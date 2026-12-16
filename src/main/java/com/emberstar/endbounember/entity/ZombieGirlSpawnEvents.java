@@ -164,34 +164,59 @@ public final class ZombieGirlSpawnEvents {
                 || state.is(Blocks.COARSE_DIRT)
                 || state.is(Blocks.ROOTED_DIRT)
                 || state.is(Blocks.PODZOL)
-                || state.is(Blocks.MYCELIUM)
-                || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.MYCELIUM))
+                && state.isFaceSturdy(level, pos, Direction.UP)
+                && level.getFluidState(pos).isEmpty();
+    }
+
+    private static boolean hasNaturalWaterbed(ServerLevel level, BlockPos pos) {
+        BlockPos.MutableBlockPos bottom = pos.mutable();
+        while (level.getFluidState(bottom).is(FluidTags.WATER)) {
+            BlockState state = level.getBlockState(bottom);
+            if (!state.is(Blocks.WATER)
+                    && !state.is(Blocks.BUBBLE_COLUMN)
+                    && !state.is(Blocks.SEAGRASS)
+                    && !state.is(Blocks.TALL_SEAGRASS)
+                    && !state.is(Blocks.KELP)
+                    && !state.is(Blocks.KELP_PLANT)) {
+                return false;
+            }
+            if (bottom.getY() <= level.getMinBuildHeight()) {
+                return false;
+            }
+            bottom.move(Direction.DOWN);
+        }
+        BlockState state = level.getBlockState(bottom);
+        return (state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.ROOTED_DIRT)
+                || state.is(Blocks.CLAY)
                 || state.is(Blocks.MUD)
+                || state.is(Blocks.SAND)
+                || state.is(Blocks.RED_SAND)
+                || state.is(Blocks.GRAVEL)
                 || state.is(Blocks.STONE)
                 || state.is(Blocks.DEEPSLATE)
                 || state.is(Blocks.ANDESITE)
                 || state.is(Blocks.DIORITE)
                 || state.is(Blocks.GRANITE)
                 || state.is(Blocks.TUFF)
-                || state.is(Blocks.CALCITE)
-                || state.is(Blocks.SAND)
-                || state.is(Blocks.RED_SAND)
-                || state.is(Blocks.GRAVEL)
-                || state.is(Blocks.SNOW_BLOCK))
-                && state.isFaceSturdy(level, pos, Direction.UP)
-                && level.getFluidState(pos).isEmpty();
+                || state.is(Blocks.CALCITE))
+                && state.isFaceSturdy(level, bottom, Direction.UP)
+                && level.getFluidState(bottom).isEmpty();
     }
 
     private static boolean canSpawnAt(ServerLevel level, Mob entity, BlockPos pos, boolean drowned) {
         if (drowned) {
-            if (!level.getFluidState(pos).is(FluidTags.WATER)) {
+            if (!level.getFluidState(pos).is(FluidTags.WATER) || !hasNaturalWaterbed(level, pos)) {
                 return false;
             }
         } else {
             if (!isNaturalSpawnGround(level, pos.below())) {
                 return false;
             }
-            if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()) {
+            if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()) {
                 return false;
             }
         }
