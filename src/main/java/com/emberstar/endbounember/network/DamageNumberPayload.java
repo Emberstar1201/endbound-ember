@@ -41,6 +41,7 @@ public record DamageNumberPayload(int targetId, float amount, int flags) impleme
     }
 
     public static void handle(DamageNumberPayload packet, IPayloadContext context) {
-        context.enqueueWork(() -> HurtNumberDisplay.spawn(packet));
+        // NeoForge 21.1.262 的默认网络处理器已在主线程执行。
+        HurtNumberDisplay.spawn(packet);
     }
 }

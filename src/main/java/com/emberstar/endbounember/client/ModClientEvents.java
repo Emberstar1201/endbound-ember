@@ -21,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -600,6 +601,7 @@ public class ModClientEvents {
         private static final float PREVIEW_Y_OFFSET = 0.0625F;
 
         private final ZombieGirl girl;
+        private Button crankButton;
 
         public CompanionScreen(ZombieGirl.CompanionMenu menu, Inventory inventory, Component title) {
             super(menu, inventory, title);
@@ -610,6 +612,27 @@ public class ModClientEvents {
             this.titleLabelX = 97;
             this.titleLabelY = 6;
             this.inventoryLabelY = ZombieGirl.CompanionMenu.PLAYER_INV_Y - 10;
+        }
+
+        @Override
+        protected void init() {
+            super.init();
+            if (!ModList.get().isLoaded("create")) return;
+            this.crankButton = this.addRenderableWidget(Button.builder(crankLabel(), button ->
+                    this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                            ZombieGirl.CompanionMenu.TOGGLE_HAND_CRANK))
+                    .bounds(this.leftPos + 92, this.topPos + 49, 76, 20).build());
+        }
+
+        @Override
+        protected void containerTick() {
+            super.containerTick();
+            if (this.crankButton != null) this.crankButton.setMessage(crankLabel());
+        }
+
+        private Component crankLabel() {
+            return Component.translatable(this.girl.hasHandCrankJob()
+                    ? "gui.endbound_ember.girl.crank.stop" : "gui.endbound_ember.girl.crank.start");
         }
 
         @Override

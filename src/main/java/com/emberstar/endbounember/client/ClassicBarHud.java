@@ -8,9 +8,14 @@ import com.emberstar.endbounember.EndboundEmber;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +25,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /** 参考 Classic Bars（tfarecnim，发布页声明为 MIT）实现的 NeoForge HUD；署名、许可及元数据差异见 THIRD-PARTY-NOTICES.md。 */
@@ -32,6 +38,8 @@ public final class ClassicBarHud {
     private static final int FOOD_SATURATION_COLOR = 0xFFFFCC00;
     private static final int HUNGER_FOOD_COLOR = 0xFF249016;
     private static final int HUNGER_SATURATION_COLOR = 0xFF87BC00;
+    private static final ResourceLocation NOURISHMENT_ID = ResourceLocation.fromNamespaceAndPath("farmersdelight", "nourishment");
+    private static final ResourceKey<MobEffect> NOURISHMENT_EFFECT = ResourceKey.create(Registries.MOB_EFFECT, NOURISHMENT_ID);
     private static final int AIR_COLOR = 0xFF42BCE8;
     private static final int MOUNT_COLOR = 0xFFD9805B;
     private static final int[] ARMOR_COLORS = {0xFFB8CBD2, 0xFF69BAD6, 0xFF8179DE, 0xFFDC87D5};
@@ -63,6 +71,19 @@ public final class ClassicBarHud {
                 }
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void hideNourishmentOverlay(RenderGuiLayerEvent.Pre event) {
+        // 农夫乐事的金鸡腿是独立图层；只在自定义状态条启用时拦截它。
+        if (NOURISHMENT_ID.equals(event.getName()) && Config.CLASSIC_BAR_ENABLED.get()) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean hasNourishment(Player player) {
+        Holder<MobEffect> nourishment = BuiltInRegistries.MOB_EFFECT.getHolder(NOURISHMENT_EFFECT).orElse(null);
+        return nourishment != null && player.hasEffect(nourishment);
     }
 
     private static Player cameraPlayer() {
@@ -135,8 +156,14 @@ public final class ClassicBarHud {
         float saturation = Mth.clamp(FoodStatsClient.saturation(player), 0.0F, food);
         int foodColor = hungry ? HUNGER_FOOD_COLOR : FOOD_COLOR;
         int saturationColor = hungry ? HUNGER_SATURATION_COLOR : FOOD_SATURATION_COLOR;
-        drawBar(graphics, x, y, sprite(hungry ? "food_full_hunger" : "food_full"), food, 20.0F,
-                foodColor, null, null);
+        // 滋养用整条金色表示，实际饥饿值和饱和度仍按原值显示。
+        boolean nourished = hasNourishment(player);
+        if (nourished) {
+            drawBar(graphics, x, y, null, 20.0F, 20.0F, FOOD_SATURATION_COLOR, null, null);
+        } else {
+            drawBar(graphics, x, y, sprite(hungry ? "food_full_hunger" : "food_full"), food, 20.0F,
+                    foodColor, null, null);
+        }
 
         ItemStack held = player.getMainHandItem();
         FoodProperties heldFood = held.getFoodProperties(player);
@@ -150,14 +177,17 @@ public final class ClassicBarHud {
         float flashAlpha = hasPreview
                 ? (float) (Math.sin((minecraft.level.getGameTime() + partialTick) / 20.0 * 3.0) / 2.0 + 0.5)
                 : 0.0F;
-        if (saturation > 0.0F) {
-            drawFoodFill(graphics, x, y, 0.0F, saturation, saturationColor, 1.0F);
-        }
-        if (hasPreview && previewFood > food) {
-            drawFoodFill(graphics, x, y, food, previewFood, foodColor, flashAlpha);
-        }
-        if (previewSaturation > saturation) {
-            drawFoodFill(graphics, x, y, saturation, previewSaturation, saturationColor, flashAlpha);
+        // 金色已经覆盖整条状态条，不再叠加饱和度或进食预览的颜色。
+        if (!nourished) {
+            if (saturation > 0.0F) {
+                drawFoodFill(graphics, x, y, 0.0F, saturation, saturationColor, 1.0F);
+            }
+            if (hasPreview && previewFood > food) {
+                drawFoodFill(graphics, x, y, food, previewFood, foodColor, flashAlpha);
+            }
+            if (previewSaturation > saturation) {
+                drawFoodFill(graphics, x, y, saturation, previewSaturation, saturationColor, flashAlpha);
+            }
         }
         if (Config.CLASSIC_BAR_SHOW_VALUES.get()) {
             String current = amount(food) + "/" + amount(saturation);

@@ -105,6 +105,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> AFFECTION =
             SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> HAND_CRANK_JOB =
+            SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.BOOLEAN);
     private static final String OWNER_TAG = "EndboundOwner";
     private static final String SKIN_VARIANT_TAG = "SkinVariant";
     private static final String COMPANION_INVENTORY_TAG = "CompanionInventory";
@@ -136,6 +138,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         @Override protected void onContentsChanged(int slot) { companionInventoryRevision++; }
         @Override protected void onLoad() { companionInventoryRevision++; }
     };
+    protected final HandCrankWorkGoal handCrankWork = new HandCrankWorkGoal(this);
     private int tridentCooldown;
     private boolean handlingSleepingDamage;
     /** 生命值已在加入世界时随机化（25~50）的标记，避免重复随机。 */
@@ -176,6 +179,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryCrossbowAttackGoal(this));
         this.goalSelector.addGoal(3, new TridentAttackGoal(this));
+        this.goalSelector.addGoal(4, this.handCrankWork);
         // 无敌时可移动目标，野生与驯服状态都会四处走动
         this.goalSelector.addGoal(6, new SafeRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
@@ -192,6 +196,15 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         builder.define(ORDERED_SIT, false);
         builder.define(OWNER_UUID, "");
         builder.define(AFFECTION, 0);
+        builder.define(HAND_CRANK_JOB, false);
+    }
+
+    public boolean hasHandCrankJob() {
+        return this.entityData.get(HAND_CRANK_JOB);
+    }
+
+    void setHandCrankJob(boolean assigned) {
+        this.entityData.set(HAND_CRANK_JOB, assigned);
     }
 
     @Override
@@ -491,6 +504,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         super.tick();
         if (isSleeping()) lockSleepingPosition();
         if (this.level().isClientSide) return;
+        this.handCrankWork.checkAssignment();
         ensureDiaryBook();
         ItemStack heldWeapon = getMainHandItem();
         if (heldWeapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
@@ -1203,6 +1217,18 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         /** 客户端 Screen 渲染活体预览用，返回本菜单绑定的少女实体。 */
         public ZombieGirl getEntity() { return container.entity; }
         @Override public boolean stillValid(Player player) { return container.entity.distanceToSqr(player) < 64.0D; }
+
+        public static final int TOGGLE_HAND_CRANK = 0;
+
+        @Override
+        public boolean clickMenuButton(Player player, int button) {
+            ZombieGirl girl = this.getEntity();
+            if (button != TOGGLE_HAND_CRANK || !(player instanceof ServerPlayer owner)
+                    || !girl.isAlive() || !girl.isOwnedBy(owner) || !this.stillValid(owner)
+                    || owner.isSpectator() || !net.neoforged.fml.ModList.get().isLoaded("create")) return false;
+            girl.handCrankWork.toggle(owner);
+            return true;
+        }
         @Override public void clicked(int slot, int button, ClickType type, Player player) {
             long before = container.entity.getCompanionInventoryRevision();
             super.clicked(slot, button, type, player);

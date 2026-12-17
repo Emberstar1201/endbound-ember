@@ -10,6 +10,7 @@ import java.util.UUID;
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.entity.ZombieGirl;
+import com.emberstar.endbounember.item.TalentWeb;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,9 +26,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,7 +42,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * 朝准心方向高速突进，期间免疫伤害并可穿过生物；主动冲刺和动能余速均跟随三维视线，
  * 撞墙时立即进入收尾并恢复正常移动。
  * 强化点：扫掠命中、动能余速、动能冲击、动能释放。
- * 充能上限 8 层（需完成「绝处逢生」解锁，未解锁时为 3 层），每 12 秒恢复 1 层。
+ * 默认充能上限 3 层、每 12 秒恢复 1 层；点亮探索最终天赋「绝处逢生」后
+ * 提升为 8 层、每 5 秒恢复 1 层，并扩大陆地与空中的冲刺距离。
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class FlywheelDash {
@@ -58,16 +57,18 @@ public final class FlywheelDash {
     private static final double DASH_DISTANCE = 15.0D;
     /** 空中冲刺距离（格）。 */
     private static final double AIR_DASH_DISTANCE = 30.0D;
-    /** 完成「绝处逢生」后的充能上限：可连续使用八次。 */
+    /** 点亮「绝处逢生」后的陆地冲刺距离（格）。 */
+    private static final double TALENT_DASH_DISTANCE = 22.5D;
+    /** 点亮「绝处逢生」后的空中冲刺距离（格）。 */
+    private static final double TALENT_AIR_DASH_DISTANCE = 45.0D;
+    /** 点亮「绝处逢生」后的充能上限：可连续使用八次。 */
     private static final int MAX_CHARGES = 8;
-    /** 未完成「绝处逢生」时的充能上限：可连续使用三次。 */
+    /** 未点亮「绝处逢生」时的充能上限：可连续使用三次。 */
     private static final int BASE_CHARGES = 3;
-    /** 每 12 秒恢复 1 层充能。 */
+    /** 默认每 12 秒恢复 1 层充能。 */
     private static final int CHARGE_RECHARGE_TICKS = 240;
-    /** 「绝处逢生」：BOSS 血量占比不高于该值时被冲击终结才算达成。 */
-    private static final double EXECUTE_HEALTH_RATIO = 0.10D;
-    /** 「绝处逢生」：生命上限达到该值的生物视作 BOSS（覆盖模组 BOSS）。 */
-    private static final double BOSS_MAX_HEALTH = 150.0D;
+    /** 点亮「绝处逢生」后每 5 秒恢复 1 层充能。 */
+    private static final int TALENT_RECHARGE_TICKS = 100;
 
     /** 每 tick 移动距离。 */
     private static final double DASH_SPEED = 1.5D;
@@ -151,7 +152,10 @@ public final class FlywheelDash {
         setChargeCount(player, charges - 1);
 
         Vec3 direction = player.getLookAngle();
-        double dashDistance = player.onGround() ? DASH_DISTANCE : AIR_DASH_DISTANCE;
+        boolean talent = TalentWeb.has(player, TalentWeb.EXPLORATION_END);
+        double dashDistance = player.onGround()
+                ? (talent ? TALENT_DASH_DISTANCE : DASH_DISTANCE)
+                : (talent ? TALENT_AIR_DASH_DISTANCE : AIR_DASH_DISTANCE);
         int totalTicks = Math.max(MIN_DASH_TICKS,
                 (int) Math.ceil(dashDistance / DASH_SPEED));
 
@@ -317,7 +321,6 @@ public final class FlywheelDash {
             if (!sweepsPast(start, end, target)) continue;
 
             float damage = impactDamage(state);
-            double healthRatio = target.getHealth() / Math.max(1.0F, target.getMaxHealth());
             if (target.hurt(player.damageSources().source(
                     net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD, player), damage)) {
                 // 沿冲刺方向击退并附加短暂减速
@@ -327,8 +330,6 @@ public final class FlywheelDash {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                         IMPACT_SLOWNESS_TICKS, 1), player);
                 state.hitEntities.add(target.getUUID());
-
-                if (!target.isAlive()) tryAwardLastStand(player, target, healthRatio);
             }
         }
     }
@@ -462,9 +463,14 @@ public final class FlywheelDash {
                 20, 0.5D, 0.5D, 0.5D, 0.1D);
     }
 
-    /** 完成「绝处逢生」后充能上限提升到 3 层，否则保持单层。 */
+    /** 点亮探索最终天赋「绝处逢生」后充能上限提升到 8 层，否则保持 3 层。 */
     private static int maxCharges(ServerPlayer player) {
-        return ModAdvancements.hasDone(player, ModAdvancements.LAST_STAND) ? MAX_CHARGES : BASE_CHARGES;
+        return TalentWeb.has(player, TalentWeb.EXPLORATION_END) ? MAX_CHARGES : BASE_CHARGES;
+    }
+
+    /** 充能间隔：点亮「绝处逢生」后缩短为 5 秒，否则为 12 秒。 */
+    private static int rechargeTicks(ServerPlayer player) {
+        return TalentWeb.has(player, TalentWeb.EXPLORATION_END) ? TALENT_RECHARGE_TICKS : CHARGE_RECHARGE_TICKS;
     }
 
     /** 充能层数与计时起点保存在玩家持久化数据中，跨维度与重生都能保留。 */
@@ -492,7 +498,7 @@ public final class FlywheelDash {
         player.getPersistentData().put(TAG_ROOT, data);
     }
 
-    /** 每 12 秒恢复 1 层充能，恢复后提示当前层数。 */
+    /** 按当前充能间隔恢复充能，恢复后提示当前层数。 */
     private static void tickRecharge(ServerPlayer player) {
         if (!Config.FLYWHEEL_DASH_ENABLED.get()) return;
 
@@ -500,14 +506,15 @@ public final class FlywheelDash {
         int charges = chargeCount(player);
         if (charges >= max) return;
 
+        int interval = rechargeTicks(player);
         long start = rechargeStart(player);
         long elapsed = player.level().getGameTime() - start;
-        if (elapsed < CHARGE_RECHARGE_TICKS) return;
+        if (elapsed < interval) return;
 
-        int gained = (int) Math.min(max - charges, elapsed / CHARGE_RECHARGE_TICKS);
+        int gained = (int) Math.min(max - charges, elapsed / interval);
         int after = charges + gained;
         setChargeCount(player, after);
-        setRechargeStart(player, start + (long) gained * CHARGE_RECHARGE_TICKS);
+        setRechargeStart(player, start + (long) gained * interval);
 
         if (after >= max) {
             player.displayClientMessage(
@@ -524,17 +531,4 @@ public final class FlywheelDash {
                 SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 2.0F);
     }
 
-    /** 「绝处逢生」：BOSS 残血时被钢筋铁骨的冲击终结。 */
-    private static void tryAwardLastStand(ServerPlayer player, LivingEntity target, double healthRatio) {
-        if (healthRatio > EXECUTE_HEALTH_RATIO || !isBoss(target)) return;
-        ModAdvancements.award(player, ModAdvancements.LAST_STAND);
-    }
-
-    /** 原版 BOSS 或生命上限足够高的生物都算 BOSS，便于覆盖模组 BOSS。 */
-    private static boolean isBoss(LivingEntity entity) {
-        return entity instanceof EnderDragon
-                || entity instanceof WitherBoss
-                || entity instanceof Warden
-                || entity.getMaxHealth() >= BOSS_MAX_HEALTH;
-    }
 }

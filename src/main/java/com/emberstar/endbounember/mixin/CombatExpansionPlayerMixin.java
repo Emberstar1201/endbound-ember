@@ -1,6 +1,9 @@
 package com.emberstar.endbounember.mixin;
 
 import com.emberstar.endbounember.enchantment.CombatExpansionHooks;
+import com.emberstar.endbounember.item.TalentWeb;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +18,13 @@ public abstract class CombatExpansionPlayerMixin {
     @Inject(method = "attack", at = @At("HEAD"))
     private void endboundEmber$beginAttack(Entity target, CallbackInfo ci) {
         CombatExpansionHooks.beginAttack((Player)(Object)this);
+    }
+
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;getAttackStrengthScale(F)F"), require = 1, allow = 1)
+    private float endboundEmber$skyfallAttackStrength(float strength) {
+        return (Player) (Object) this instanceof ServerPlayer player
+                ? TalentWeb.skyfallAttackStrength(player, strength) : strength;
     }
 
     @Inject(method = "attack", at = @At("RETURN"))

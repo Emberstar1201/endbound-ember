@@ -22,7 +22,7 @@ public final class TamedFollowOwnerGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.isTamed() || mob.isOrderedToSit() || mob.isSleeping() || mob.getTarget() != null) return false;
+        if (!mob.isTamed() || mob.isOrderedToSit() || mob.hasHandCrankJob() || mob.isSleeping() || mob.getTarget() != null) return false;
         Player player = mob.getOwnerPlayer();
         if (player == null || mob.distanceToSqr(player) < 9.0D) return false;
         this.owner = player;
@@ -31,7 +31,7 @@ public final class TamedFollowOwnerGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return owner != null && mob.isTamed() && !mob.isOrderedToSit() && !mob.isSleeping()
+        return owner != null && mob.isTamed() && !mob.isOrderedToSit() && !mob.hasHandCrankJob() && !mob.isSleeping()
                 && mob.getTarget() == null && owner.isAlive() && mob.distanceToSqr(owner) > 4.0D;
     }
 

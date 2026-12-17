@@ -35,6 +35,7 @@ public class HumanGirl extends ZombieGirl {
         this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryCrossbowAttackGoal(this));
         this.goalSelector.addGoal(3, new TridentAttackGoal(this));
+        this.goalSelector.addGoal(4, this.handCrankWork);
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));

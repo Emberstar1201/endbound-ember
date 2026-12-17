@@ -67,6 +67,7 @@
     "ClientLevelTimeStopMixin",
     "LevelRendererTimeStopMixin",
     "ParticleEngineTimeStopMixin",
+    "DamageIndicatorParticleMixin",
     "SwordBlockingMovementMixin",
     "SwordBlockingRenderMixin",
     "KiloSnatchItemRendererMixin",
