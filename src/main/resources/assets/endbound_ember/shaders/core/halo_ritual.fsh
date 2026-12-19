@@ -21,20 +21,20 @@ void main() {
     if (Life > 0.5) {
         vec4 scene = texture(DiffuseSampler, texCoord);
         float luminance = dot(scene.rgb, vec3(0.2126, 0.7152, 0.0722));
-        float quiet = smoothstep(400.0, 480.0, t);
+        float quiet = smoothstep(410.0, 500.0, t) * (1.0 - smoothstep(560.0, 600.0, t));
         float rebirth = smoothstep(520.0, 590.0, t);
-        float reach = length(aspect) * 1.25;
-        float reveal = (1.0 - smoothstep(rebirth * reach - 0.10, rebirth * reach + 0.10, r))
-                * smoothstep(520.0, 535.0, t);
-        float monochrome = quiet * (1.0 - reveal) * (1.0 - smoothstep(570.0, 600.0, t));
-        // 单次缓慢显影，不做频闪；核心展示区域保留原色与可读性。
-        float negative = smoothstep(460.0, 500.0, t) * (1.0 - smoothstep(520.0, 552.0, t));
-        vec3 dormant = mix(vec3(luminance), vec3(1.0 - luminance), 0.38 * negative);
-        float preserveCore = smoothstep(0.035, 0.15, r);
-        vec3 color = mix(scene.rgb, dormant, monochrome * Ritual.z * preserveCore);
-        float front = (r - rebirth * reach) / 0.085;
-        float bloom = exp(-front * front) * sin(rebirth * 3.14159265) * 0.07 * Ritual.z;
-        color += vec3(0.55, 1.0, 0.64) * bloom * preserveCore;
+        vec2 farCorner = max(abs(Center), abs(vec2(1.0) - Center)) * aspect;
+        float reach = length(farCorner) + 0.18;
+        float reveal = (1.0 - smoothstep(rebirth * reach - 0.18, rebirth * reach + 0.18, r))
+                * smoothstep(520.0, 540.0, t);
+        float preserveCore = smoothstep(0.045, 0.18, r);
+        float locality = 1.0 - smoothstep(0.35, 0.95, r);
+        // 保留亮度与部分原色，只在仪式周围轻度褪色，再以宽而柔和的波前复苏。
+        float desaturate = 0.45 * quiet * (1.0 - reveal) * Ritual.z * preserveCore * locality;
+        vec3 color = mix(scene.rgb, vec3(luminance), desaturate);
+        float front = (r - rebirth * reach) / 0.18;
+        float bloom = exp(-front * front) * sin(rebirth * 3.14159265) * 0.035 * Ritual.z;
+        color += vec3(0.55, 1.0, 0.64) * bloom * preserveCore * locality;
         fragColor = vec4(color, scene.a);
         return;
     }

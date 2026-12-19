@@ -378,6 +378,21 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         ring(pose, light, 5.35F, 0.035F, rotation, trace, LIFE_THEME.secondary(), 0.65F * alive);
         ring(pose, light, 4.95F, 0.025F, -rotation, trace, LIFE_THEME.primary(), 0.75F * alive);
         ring(pose, light, 1.05F, 0.025F, 0, trace, LIFE_THEME.secondary(), 0.4F * alive);
+        float starAlpha = appear * (1 - smooth((elapsed - swap) / (pedestal.getRitualDuration() - swap)));
+        // 每次跨三个顶点闭合为正八芒星，固定朝向，不恢复材料台到核心的辐射连线。
+        for (int edge = 0; edge < 8; edge++) {
+            int from = edge * 3 % 8;
+            int to = (from + 3) % 8;
+            float fromAngle = from * TAU / 8 - Mth.PI / 2;
+            float toAngle = to * TAU / 8 - Mth.PI / 2;
+            float x = Mth.cos(fromAngle) * 4.7F;
+            float z = Mth.sin(fromAngle) * 4.7F;
+            float draw = smooth((elapsed - 30 - edge * 12) / 45);
+            float endX = Mth.lerp(draw, x, Mth.cos(toAngle) * 4.7F);
+            float endZ = Mth.lerp(draw, z, Mth.sin(toAngle) * 4.7F);
+            line(pose, light, x, z, endX, endZ, 0.075F, LIFE_THEME.primary(), 0.35F * starAlpha);
+            line(pose, light, x, z, endX, endZ, 0.026F, LIFE_THEME.secondary(), 0.8F * starAlpha);
+        }
         for (int mark = 0; mark < 48; mark++) {
             float angle = mark * TAU / 48 + rotation;
             float wake = smooth((trace - mark / 48.0F) * 12);
