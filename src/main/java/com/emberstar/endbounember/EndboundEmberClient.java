@@ -2,6 +2,7 @@ package com.emberstar.endbounember;
 
 import com.emberstar.endbounember.client.AcceleratorTorchModelHandler;
 import com.emberstar.endbounember.client.BossMusicConfigScreen;
+import com.emberstar.endbounember.client.DawnSpearModelHandler;
 import com.emberstar.endbounember.client.ElytraSlotLayer;
 import com.emberstar.endbounember.client.FlameParticleProvider;
 import com.emberstar.endbounember.client.HaloLayers;
@@ -60,6 +61,7 @@ public class EndboundEmberClient {
                 (minecraft, parent) -> new ConfigurationScreen(container, parent,
                         (screen, type, config, title) -> new BossMusicConfigScreen(screen, type, config, title)));
         container.getEventBus().addListener(AcceleratorTorchModelHandler::onModifyBakingResult);
+        container.getEventBus().addListener(DawnSpearModelHandler::registerAdditionalModel);
     }
 
     @SubscribeEvent
@@ -107,7 +109,8 @@ public class EndboundEmberClient {
             for (var item : java.util.List.of(EndboundEmber.LIFE_STAR.get(), EndboundEmber.ENHANCED_LIFE_STAR.get(),
                     EndboundEmber.END_STAR.get(),
                     EndboundEmber.OCEAN_STAR.get(), EndboundEmber.STARLIGHT_STAR.get(),
-                    EndboundEmber.DAWN_STAR.get(), EndboundEmber.VOID_STAR.get(), EndboundEmber.DAWN_ARROW.get(), dawnBow)) {
+                    EndboundEmber.DAWN_STAR.get(), EndboundEmber.VOID_STAR.get(), EndboundEmber.DAWN_ARROW.get(),
+                    dawnBow, com.emberstar.endbounember.compat.SpearCompat.DAWN_SPEAR.get())) {
                 ItemProperties.register(item, highResolution,
                         (stack, level, entity, seed) -> Config.HIGH_RESOLUTION_FLAME_PARTICLES.get() ? 1.0F : 0.0F);
             }

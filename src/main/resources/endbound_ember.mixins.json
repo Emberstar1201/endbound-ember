@@ -72,6 +72,7 @@
     "SwordBlockingMovementMixin",
     "SwordBlockingRenderMixin",
     "KiloSnatchItemRendererMixin",
+    "DawnSpearItemModelShaperMixin",
     "SoundManagerAccessor",
     "SoundEngineAccessor",
     "ChannelResumeMixin",

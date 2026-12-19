@@ -9,6 +9,19 @@
         "spears:in_gui": 0
       },
       "model": "endbound_ember:item/dawn_spear_in_hand"
+    },
+    {
+      "predicate": {
+        "endbound_ember:high_resolution": 1
+      },
+      "model": "endbound_ember:item/dawn_spear_x64"
+    },
+    {
+      "predicate": {
+        "endbound_ember:high_resolution": 1,
+        "spears:in_gui": 0
+      },
+      "model": "endbound_ember:item/dawn_spear_in_hand_x64"
     }
   ]
 }
