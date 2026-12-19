@@ -54,6 +54,11 @@
       "type": "patchouli:text",
       "title": "Third Win and Beyond",
       "text": "Third win: Illumination Sonnet and 300,000 XP; this is the Sonnet's only survival source.$(br2)Fourth win onward: 300,000 XP and a random rare enchanted book: Hope Bloom I, Dawn Bloom I, Eternal Spark (random I–III), or Dawn Growth 1. Each type is equally likely."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Anahita's Amulet and Dawn Forging",
+      "text": "Anahita's Amulet can stand in for the Dawn Amulet in every Dawn Set and Dawn Spear smithing recipe.$(br2)Dawn armor: Dawn Template + matching netherite armor + Anahita's Amulet, once for each of the helmet, chestplate, leggings and boots.$(br2)Dawn Spear: Dawn Template + Netherite Spear + Anahita's Amulet.$(br2)After forging, the amulet is retained in the addition slot and is not consumed."
     }
   ]
 }

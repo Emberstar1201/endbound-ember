@@ -8,6 +8,7 @@
     "LevelChunkLightMixin",
     "EnderDragonExperienceMixin",
     "PlayerDawnSweepMixin",
+    "DawnSpearKineticMixin",
     "EnchantmentCompatibilityMixin",
     "EnchantmentMenuMixin",
     "DisplayInfoAccessor",

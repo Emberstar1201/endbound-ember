@@ -74,7 +74,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
+import com.emberstar.endbounember.compat.TaczCompat;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
@@ -140,6 +144,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     };
     protected final HandCrankWorkGoal handCrankWork = new HandCrankWorkGoal(this);
     private int tridentCooldown;
+    private ItemStack drawnGun = ItemStack.EMPTY;
     private boolean handlingSleepingDamage;
     /** 生命值已在加入世界时随机化（25~50）的标记，避免重复随机。 */
     public static final String HEALTH_ROLLED_TAG = "EndboundHealthRolled";
@@ -176,6 +181,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.goalSelector.addGoal(2, new TamedFollowOwnerGoal(this, 1.15D));
         this.goalSelector.addGoal(2, new ArrowRecoveryGoal(this));
         this.goalSelector.addGoal(3, new ConditionalMeleeAttackGoal(this));
+        this.goalSelector.addGoal(3, new GunAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryCrossbowAttackGoal(this));
         this.goalSelector.addGoal(3, new TridentAttackGoal(this));
@@ -389,18 +395,30 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.setSkinVariant(this.random.nextInt(19) + 1);
         // 野生少女初始武器：铁剑、钻石剑、弓或弩；弓手与弩手额外在伙伴背包放入 16 支箭供射击消耗。
         // 主手已有武器时（如实体转换、存档读取）不覆盖。溺尸娘子类会因此把三叉戟收进背包。
+        boolean spawnReasonAllowsGun = reason == net.minecraft.world.entity.MobSpawnType.NATURAL
+                || reason == net.minecraft.world.entity.MobSpawnType.EVENT
+                || reason == net.minecraft.world.entity.MobSpawnType.STRUCTURE
+                || reason == net.minecraft.world.entity.MobSpawnType.SPAWN_EGG;
         if (this.getMainHandItem().isEmpty()) {
-            float roll = this.random.nextFloat();
-            if (roll < 0.40F) {
-                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            } else if (roll < 0.55F) {
-                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-            } else if (roll < 0.75F) {
+            if (this instanceof DrownedGirl) {
+                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
+            } else {
+                boolean gunPoolAvailable = spawnReasonAllowsGun && TaczCompat.hasSpawnGunPool();
+            int category = this.random.nextInt(gunPoolAvailable ? 5 : 4);
+            if (category == 0) {
+                Item item = this.random.nextInt(4) == 0 ? Items.DIAMOND_SWORD : Items.IRON_SWORD;
+                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+            } else if (category == 1) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
                 storeCompanionStack(new ItemStack(Items.ARROW, 16));
-            } else {
+            } else if (category == 2) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
                 storeCompanionStack(new ItemStack(Items.ARROW, 16));
+            } else if (category == 3) {
+                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
+            } else if (!TaczCompat.equipRandomSpawnGun(this)) {
+                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            }
             }
         }
         // 盔甲：九成个体穿齐四件，最低铁质；每件约一成概率升级为钻石件。
@@ -420,7 +438,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     /** 把物品放入伙伴背包的第一个空位。 */
-    private void storeCompanionStack(ItemStack stack) {
+    protected void storeCompanionStack(ItemStack stack) {
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
             if (this.companionInventory.getStackInSlot(i).isEmpty()) {
                 this.companionInventory.setStackInSlot(i, stack);
@@ -498,6 +516,13 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     @Override
     public void tick() {
+        if (!level().isClientSide) {
+            ItemStack gun = TaczCompat.isGun(getMainHandItem()) ? getMainHandItem() : ItemStack.EMPTY;
+            if (gun != drawnGun) {
+                drawnGun = gun;
+                TaczCompat.draw(this);
+            }
+        }
         if (!level().isClientSide && isSleeping() && isTamed() && !level().isNight()) stopSleeping();
         // 睡眠时每 tick 清除寻路和速度，并回到原版记录的床头坐标，避免 AI 或残余惯性带走实体。
         if (isSleeping()) lockSleepingPosition();
@@ -996,7 +1021,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     public boolean isRangedWeapon(ItemStack stack) {
-        return stack.getItem() instanceof BowItem || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT);
+        return stack.getItem() instanceof BowItem || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT) || TaczCompat.isGun(stack);
     }
 
     /** 是否处于三叉戟远程姿态，背包中取出三叉戟时也算。 */
@@ -1007,6 +1032,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private boolean hasUsableRangedWeapon() {
         ItemStack weapon = getWeaponForCombat();
         if (!isRangedWeapon(weapon)) return false;
+        if (TaczCompat.isGun(weapon)) return TaczCompat.canUse(this, weapon);
         if (weapon.is(Items.TRIDENT) || (weapon.is(Items.CROSSBOW) && CrossbowItem.isCharged(weapon))) return true;
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
             ItemStack stack = this.companionInventory.getStackInSlot(i);
@@ -1021,6 +1047,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (!getSensing().hasLineOfSight(target)) return false;
         double distance = distanceToSqr(target);
         if (hasUsableRangedWeapon()) {
+            if (TaczCompat.isGun(getMainHandItem())) return distance <= TaczCompat.rangeSquared(getMainHandItem());
             return distance <= (isWieldingTrident() ? 18.0D * 18.0D : 16.0D * 16.0D);
         }
         return isWithinMeleeAttackRange(target)
@@ -1037,6 +1064,12 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     /** 背包中的三叉戟，供子类覆盖。 */
     public ItemStack findCompanionTrident() {
         return ItemStack.EMPTY;
+    }
+
+    public static void registerGunInventory(RegisterCapabilitiesEvent event) {
+        event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.ZOMBIE_GIRL.get(), (girl, side) -> side == null ? girl.companionInventory : null);
+        event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.DROWNED_GIRL.get(), (girl, side) -> side == null ? girl.companionInventory : null);
+        event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.HUMAN_GIRL.get(), (girl, side) -> side == null ? girl.companionInventory : null);
     }
 
     public long getCompanionInventoryRevision() {
@@ -1636,6 +1669,48 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         @Override public void stop() {
             path = null;
             mob.getNavigation().stop();
+        }
+    }
+
+    protected static final class GunAttackGoal extends Goal {
+        private final ZombieGirl mob;
+        private final CombatPursuit pursuit;
+        private int cooldown;
+
+        GunAttackGoal(ZombieGirl mob) {
+            this.mob = mob;
+            this.pursuit = new CombatPursuit(mob);
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override public boolean canUse() {
+            LivingEntity target = mob.getTarget();
+            return target != null && target.isAlive() && !mob.isSleeping()
+                    && TaczCompat.isGun(mob.getMainHandItem()) && mob.hasUsableRangedWeapon();
+        }
+
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null || !TaczCompat.isGun(mob.getMainHandItem())) return;
+            mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (cooldown > 0) cooldown--;
+            if (!mob.isInAttackPosition(target)) {
+                TaczCompat.stopAim(mob);
+                pursuit.tick(target, 1.2D);
+                return;
+            }
+            mob.getNavigation().stop();
+            pursuit.reset();
+            if (cooldown == 0) cooldown = TaczCompat.attack(mob, target);
+        }
+
+        @Override public void stop() {
+            TaczCompat.stopAim(mob);
+            pursuit.reset();
+            mob.getNavigation().stop();
+            cooldown = 0;
         }
     }
 

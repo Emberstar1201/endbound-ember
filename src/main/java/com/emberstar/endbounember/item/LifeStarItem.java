@@ -63,21 +63,28 @@ public class LifeStarItem extends Item {
         // 右键实体的交互路径不经过原版物品冷却检查，必须在这里自行拦截，
         // 否则治愈流程结束后仍能立刻治愈另一只少女。
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResult.SUCCESS;
-        if (HEALING.containsKey(target.getUUID())
-                || target.getPersistentData().contains(HEALING_UNTIL)) {
-            return InteractionResult.SUCCESS;
+        int duration = beginHealing(target);
+        if (duration > 0 && !player.getAbilities().instabuild) {
+            player.getCooldowns().addCooldown(this, duration + USE_COOLDOWN_TICKS);
         }
-        long start = target.level().getGameTime();
-        long until = start + STAGE1_MIN_TICKS
+        return InteractionResult.SUCCESS;
+    }
+
+    public static int beginHealing(LivingEntity target) {
+        if (!(target.level() instanceof ServerLevel) || !target.isAlive()
+                || !(target instanceof ZombieGirl) || target instanceof HumanGirl
+                || HEALING.containsKey(target.getUUID())
+                || target.getPersistentData().contains(HEALING_UNTIL)) {
+            return 0;
+        }
+        int duration = STAGE1_MIN_TICKS
                 + target.getRandom().nextInt(STAGE1_RANDOM_TICKS + 1) + STAGE2_TICKS;
+        long until = target.level().getGameTime() + duration;
         HEALING.put(target.getUUID(), until);
         target.getPersistentData().putLong(HEALING_UNTIL, until);
         target.level().playSound(null, target.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CURE,
                 target.getSoundSource(), 1.0F, 1.0F);
-        if (!player.getAbilities().instabuild) {
-            player.getCooldowns().addCooldown(this, (int) (until - start) + USE_COOLDOWN_TICKS);
-        }
-        return InteractionResult.SUCCESS;
+        return duration;
     }
 
     @Override

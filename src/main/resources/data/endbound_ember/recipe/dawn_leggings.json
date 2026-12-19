@@ -7,7 +7,7 @@
     "item": "minecraft:netherite_leggings"
   },
   "addition": {
-    "item": "endbound_ember:dawn_amulet"
+    "tag": "endbound_ember:dawn_amulets"
   },
   "result": {
     "id": "endbound_ember:dawn_leggings",

@@ -1,0 +1,20 @@
+{
+  "name": "晨曦长矛",
+  "category": "endbound_ember:weapons",
+  "icon": "endbound_ember:dawn_spear",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:dawn_spear",
+      "title": "晨曦长矛",
+      "text": "§l合成：§r 锻造台：晨曦模板 + 下界合金矛 + 晨曦护符或阿娜希塔护符（保留在添加物槽，不消耗）。需要安装长矛回溯模组，否则没有长矛可以锻造。$(br2)§l数值：§r 攻击伤害 12，攻击速度 1.2；攻击范围最大 7 格，比所有长矛多 2.5 格，最小距离与其他长矛相同。$(br2)§l自带附魔：§r 锋利 XII、亡灵杀手 XII、抢夺 XII、击退 II、拂晓、星火不灭。$(br2)矛体行为沿用下界合金矛：蓄力突刺、冲刺伤害与击退、将骑乘者击落、防火。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "endbound_ember:dawn_spear",
+      "title": "锻造",
+      "text": "模板槽：晨曦模板$(br)底材槽：下界合金矛$(br)添加物槽：晨曦护符或阿娜希塔护符（保留在添加物槽，不消耗）"
+    }
+  ]
+}

@@ -12,21 +12,15 @@
     },
     {
       "type": "patchouli:spotlight",
-      "item": "endbound_ember:sword_of_the_free_will",
-      "title": "Step 1: Add the Base Sword",
-      "text": "Place the Sword of the Free Will in the left anvil slot.$(br2)Once upgraded, each effective melee hit you land with the sword on a monster bearing L2Hostility traits strips one trait unit and drops its existing corresponding trait symbol. Repeated blows can strip the rest, even without an immunity accessory. Starfire cuts its chains, but cannot swing the blade for you."
-    },
-    {
-      "type": "patchouli:spotlight",
-      "item": "endbound_ember:dawn_star",
-      "title": "Step 2: Add the Dawn Star",
-      "text": "Place 1 Dawn Star in the right anvil slot. The upgrade costs 5 experience levels."
-    },
-    {
-      "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will_enhanced",
-      "title": "Step 3: Upgrade Complete",
-      "text": "With the Sword of the Free Will on the left and the Dawn Star on the right, the anvil outputs the Eternal Starfire variant. §c§lImportant: all accumulated Dawn levels on the sword are cleared after the upgrade!§r"
+      "title": "L2Hostility Trait Stripping",
+      "text": "Each effective melee hit you land with the upgraded sword on a monster bearing L2Hostility traits strips one trait unit and drops its existing corresponding trait symbol. Repeated blows can strip the rest, even without an immunity accessory. Starfire cuts its chains, but cannot swing the blade for you."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "endbound_ember:sword_of_the_free_will_enhanced",
+      "title": "Forging",
+      "text": "Template slot: Dawn Template$(br)Base slot: Sword of the Free Will$(br)Addition slot: Dawn Star"
     }
   ]
 }

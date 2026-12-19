@@ -6,6 +6,7 @@
     "minecraft:trident",
     "minecraft:mace",
     "minecraft:bow",
-    "minecraft:crossbow"
+    "minecraft:crossbow",
+    { "id": "endbound_ember:dawn_spear", "required": false }
   ]
 }

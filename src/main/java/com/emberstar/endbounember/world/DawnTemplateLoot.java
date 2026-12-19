@@ -5,7 +5,12 @@ import com.emberstar.endbounember.EndboundEmber;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
@@ -38,6 +43,17 @@ public final class DawnTemplateLoot {
         // 跳过自己，否则会给模板表注入它自己，生成时无限递归
         if (event.getName().equals(DAWN_TEMPLATE_TABLE.location())) return;
         if (!event.getName().getPath().startsWith(CHEST_PATH_PREFIX)) return;
+
+        if (event.getName().equals(ResourceLocation.withDefaultNamespace("chests/nether_bridge"))) {
+            event.getTable().addPool(LootPool.lootPool()
+                    .setRolls(ConstantValue.exactly(1))
+                    .add(LootItem.lootTableItem(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE).setWeight(3)
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(2, 3))))
+                    .add(LootItem.lootTableItem(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE).setWeight(6)
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2))))
+                    .add(EmptyLootItem.emptyItem().setWeight(1))
+                    .build());
+        }
 
         LootPool pool = LootPool.lootPool()
                 .setRolls(ConstantValue.exactly(1.0F))

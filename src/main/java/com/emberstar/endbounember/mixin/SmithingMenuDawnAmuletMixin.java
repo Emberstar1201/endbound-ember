@@ -33,16 +33,17 @@ public abstract class SmithingMenuDawnAmuletMixin {
             return;
         }
         // 记录本次锻造应保留在添加物槽的护符类型，未命中的配方不保留。
-        Item expected = switch (id.getPath()) {
-            case "dawn_helmet", "dawn_chestplate", "dawn_leggings", "dawn_boots" ->
-                    EndboundEmber.DAWN_AMULET.get();
-            case "dawn_break" -> EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get();
-            default -> null;
-        };
+        if (!switch (id.getPath()) {
+            case "dawn_helmet", "dawn_chestplate", "dawn_leggings", "dawn_boots", "dawn_spear", "dawn_break" -> true;
+            default -> false;
+        }) {
+            return;
+        }
+        Item addition = ((SmithingMenu) (Object) this).getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getItem();
         // Capture before consuming inputs: each consumption can refresh selectedRecipe.
-        if (expected != null
-                && ((SmithingMenu) (Object) this).getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().is(expected)) {
-            this.endboundEmber$preservedAddition = expected;
+        if (addition == EndboundEmber.DAWN_AMULET.get()
+                || addition == EndboundEmber.ANAHITA_FIRSTLIGHT_LIDDELL.get()) {
+            this.endboundEmber$preservedAddition = addition;
         }
     }
 

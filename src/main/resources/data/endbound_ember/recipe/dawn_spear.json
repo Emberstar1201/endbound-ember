@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:smithing_transform",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "spears"
+    }
+  ],
+  "template": {
+    "item": "endbound_ember:dawn_template"
+  },
+  "base": {
+    "item": "minecraft:netherite_spear"
+  },
+  "addition": {
+    "tag": "endbound_ember:dawn_amulets"
+  },
+  "result": {
+    "id": "endbound_ember:dawn_spear",
+    "count": 1
+  }
+}

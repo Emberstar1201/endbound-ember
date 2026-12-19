@@ -620,44 +620,34 @@ public final class EmberStarSorceressEvents {
         return base;
     }
 
-    /** 试炼奖励：一件核心奖励 + 3~5 份材料 + 1~2 本附魔书，种类和数量都随机。 */
+    /** 试炼奖励：一份核心奖励、2~3 种不同材料和一本附魔书。 */
     private static List<ItemStack> buildTrialLoot(ServerLevel level) {
         List<ItemStack> loot = new ArrayList<>();
         loot.add(coreReward(level));
-        int bonus = 3 + level.random.nextInt(3);
+        List<ItemStack> materials = new ArrayList<>(List.of(
+                new ItemStack(Items.GOLD_INGOT, 3 + level.random.nextInt(4)),
+                new ItemStack(Items.EXPERIENCE_BOTTLE, 4 + level.random.nextInt(5)),
+                new ItemStack(Items.LAPIS_LAZULI, 4 + level.random.nextInt(5)),
+                new ItemStack(Items.ENDER_PEARL, 1 + level.random.nextInt(2)),
+                new ItemStack(Items.AMETHYST_SHARD, 4 + level.random.nextInt(5)),
+                new ItemStack(Items.BLAZE_POWDER, 2 + level.random.nextInt(3)),
+                new ItemStack(Items.ECHO_SHARD)));
+        int bonus = 2 + level.random.nextInt(2);
         for (int i = 0; i < bonus; i++) {
-            loot.add(bonusReward(level));
+            loot.add(materials.remove(level.random.nextInt(materials.size())));
         }
-        int books = 1 + level.random.nextInt(2);
-        for (int i = 0; i < books; i++) {
-            loot.add(randomEnchantedBook(level));
-        }
+        loot.add(randomEnchantedBook(level));
         return loot;
     }
 
     private static ItemStack coreReward(ServerLevel level) {
-        return switch (level.random.nextInt(6)) {
-            case 0 -> new ItemStack(Items.DIAMOND_BLOCK, 1 + level.random.nextInt(2));
-            case 1 -> new ItemStack(Items.NETHERITE_INGOT, 1 + level.random.nextInt(2));
-            case 2 -> randomStardust(level, 2 + level.random.nextInt(3));
-            case 3 -> new ItemStack(EndboundEmber.STARLIGHT_STAR.get());
-            case 4 -> new ItemStack(EndboundEmber.UNOWNED_STARDUST.get());
-            default -> new ItemStack(EndboundEmber.VOID_EMBERSTAR.get());
-        };
-    }
-
-    private static ItemStack bonusReward(ServerLevel level) {
-        return switch (level.random.nextInt(9)) {
-            case 0 -> new ItemStack(Items.DIAMOND, 3 + level.random.nextInt(6));
-            case 1 -> new ItemStack(Items.GOLD_INGOT, 6 + level.random.nextInt(7));
-            case 2 -> new ItemStack(Items.EXPERIENCE_BOTTLE, 8 + level.random.nextInt(9));
-            case 3 -> new ItemStack(Items.LAPIS_LAZULI, 8 + level.random.nextInt(9));
-            case 4 -> new ItemStack(Items.ENDER_PEARL, 2 + level.random.nextInt(3));
-            case 5 -> new ItemStack(Items.AMETHYST_SHARD, 8 + level.random.nextInt(9));
-            case 6 -> new ItemStack(Items.BLAZE_POWDER, 6 + level.random.nextInt(7));
-            case 7 -> randomStardust(level, 1 + level.random.nextInt(2));
-            default -> new ItemStack(Items.ECHO_SHARD, 1 + level.random.nextInt(2));
-        };
+        int roll = level.random.nextInt(100);
+        if (roll < 35) return new ItemStack(Items.DIAMOND, 2 + level.random.nextInt(3));
+        if (roll < 65) return randomStardust(level, 1 + level.random.nextInt(2));
+        if (roll < 80) return new ItemStack(EndboundEmber.STARLIGHT_STAR.get());
+        if (roll < 90) return new ItemStack(EndboundEmber.UNOWNED_STARDUST.get());
+        if (roll < 95) return new ItemStack(Items.NETHERITE_INGOT);
+        return new ItemStack(EndboundEmber.VOID_EMBERSTAR.get());
     }
 
     private static ItemStack randomStardust(ServerLevel level, int count) {

@@ -1,0 +1,20 @@
+{
+  "name": "Dawn Spear",
+  "category": "endbound_ember:weapons",
+  "icon": "endbound_ember:dawn_spear",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:dawn_spear",
+      "title": "Dawn Spear",
+      "text": "§lCrafting: §r Smithing Table: Dawn Template + Netherite Spear + Dawn Amulet or Anahita's Amulet (retained in the addition slot; not consumed). Requires the Spear Backport mod.$(br2)§lStats: §r Attack damage 12, attack speed 1.2; maximum attack range 7 blocks — 2.5 blocks beyond every other spear, with the same minimum reach.$(br2)§lBuilt-in enchantments: §r Sharpness XII, Smite XII, Looting XII, Knockback II, Dawn, Eternal Spark.$(br2)Spear behavior carries over from the Netherite Spear: charged lunge, charge damage and knockback, dismounting riders, and fire resistance."
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "endbound_ember:dawn_spear",
+      "title": "Forging",
+      "text": "Template slot: Dawn Template$(br)Base slot: Netherite Spear$(br)Addition slot: Dawn Amulet or Anahita's Amulet (retained in the addition slot; not consumed)"
+    }
+  ]
+}

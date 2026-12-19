@@ -8,25 +8,19 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will_enhanced",
       "title": "人权剑·星火永燃",
-      "text": "§l武器效果：§r$(br)护甲 +100、盔甲韧性 +25、伤害减免 25%，内置锋利 XII、亡灵杀手 XII、抢夺 XII、击退 II、拂晓 I。$(br2)§l被动「星火不灭」：§r$(br)抵挡一次致命伤害，冷却时间 300 秒。$(br2)§l技能「人的意志」：§r$(br)攻击命中目标时斩出蓝色火焰剑气；再次攻击同一目标时，伤害提高 100%。"
-    },
-    {
-      "type": "patchouli:spotlight",
-      "item": "endbound_ember:sword_of_the_free_will",
-      "title": "铁砧左槽：人权剑",
-      "text": "将人权剑放入铁砧左侧。$(br2)当升级后的剑由你挥出并有效近战命中带有L2Hostility词条的怪物，每击只剥夺它一个词条单位，并掉落对应的现有词条符号；可反复挥剑直至剥完，无需佩戴免疫饰品。星火斩断枷锁，而非隔空替你挥剑。"
-    },
-    {
-      "type": "patchouli:spotlight",
-      "item": "endbound_ember:dawn_star",
-      "title": "铁砧右槽：晨曦之星",
-      "text": "将 1 个晨曦之星放入铁砧右侧。消耗 5 级经验。"
+      "text": "§l武器效果：§r护甲 +100、盔甲韧性 +25、伤害减免 25%，内置锋利 XII、亡灵杀手 XII、抢夺 XII、击退 II、拂晓 I。$(br2)§l被动「星火不灭」：§r抵挡一次致命伤害，冷却时间 300 秒。$(br2)§l技能「人的意志」：§r攻击命中目标时斩出蓝色火焰剑气；再次攻击同一目标时，伤害提高 100%。"
     },
     {
       "type": "patchouli:spotlight",
       "item": "endbound_ember:sword_of_the_free_will_enhanced",
-      "title": "铁砧输出：人权剑·星火永燃",
-      "text": "满足左人权剑、右晨曦之星的顺序后，铁砧会输出人权剑·星火永燃。"
+      "title": "L2Hostility 词条剥夺",
+      "text": "升级后的剑由你挥出并有效近战命中带有 L2Hostility 词条的怪物，每击只剥夺它一个词条单位，并掉落对应的现有词条符号；可反复挥剑直至剥完，无需佩戴免疫饰品。星火斩断枷锁，而非隔空替你挥剑。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "endbound_ember:sword_of_the_free_will_enhanced",
+      "title": "锻造",
+      "text": "模板槽：晨曦模板$(br)底材槽：人权剑$(br)添加物槽：晨曦之星"
     }
   ]
 }

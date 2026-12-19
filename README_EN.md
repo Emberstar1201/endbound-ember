@@ -15,7 +15,7 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.3.3** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.4.0 beta-1.0** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## ⚠️ Special Notice
 
@@ -28,6 +28,16 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 <span style="color:orange">**😴 Why is it like this?** Because I'm too lazy to install a pile of extra mods, so I bundled every mechanic I wanted into this one. 🧩</span>
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
+
+### 1.4.0 beta-1.0 Changelog
+
+- **Talent Web:** Combat, Survival, Gathering, and Exploration each have a straight main path, with more space between the redesigned diagonal branches. Each loadout can unlock up to two capstones. The Combat, Survival, and Gathering capstones are balanced by a bonus damage cap, a cooldown, and a limit on extra drops, respectively.
+- **Last Stand:** This former advancement is now the Exploration capstone. Iron Bones stores up to eight dashes, restores one charge every five seconds, and extends dash range to 22.5 blocks on the ground and 45 in the air.
+- **Companion integrations:** With TaCZ installed, equip a gun in a companion's main-hand slot and put matching ammo in her backpack so she can shoot and reload automatically. With Create installed, use the backpack screen to assign her to a nearby hand crank.
+- **Tax-Free Anvil:** Combining and repairing still cost experience levels, but the vanilla “Too Expensive!” cutoff no longer blocks the operation. The default cap is 30 levels per operation and can be changed in the server config with `anvilMaxLevelCost`.
+- **Villager restocking:** Better Villager Trading keeps faster restocking without replacing the entire vanilla restock check, reducing the chance of mod conflicts.
+
+> This is a beta release. The TaCZ integration compiles but has not yet been tested in-game. Back up your world before updating.
 
 ### 1.3.3 Changelog
 
@@ -301,7 +311,7 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 ### Better Anvil Mechanics (`anvilMechanicsEnabled`, on by default)
 
 - Renaming items costs no experience.
-- The "Too Expensive!" limit is removed.
+- Tax-free anvil: the "Too Expensive!" limit is removed, and the maximum level required for one operation is set by the server config `anvilMaxLevelCost` (default 30). If the cost exceeds that value, both the displayed cost and the amount charged are capped to it.
 - Anvil damage chance after use is greatly reduced (about 5% of the original chance).
 
 ### Disenchantment Table

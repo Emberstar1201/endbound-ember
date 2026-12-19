@@ -72,9 +72,18 @@ public abstract class AnvilMechanicsMixin {
     private void endboundEmber$makeRenameFree(CallbackInfo ci) {
         if (!Config.ANVIL_MECHANICS_ENABLED.get()) return;
         AnvilMenu menu = (AnvilMenu) (Object) this;
-        if (!menu.getSlot(2).getItem().isEmpty() && endboundEmber$isRenameOnly(menu)) {
-            menu.setMaximumCost(0);
-            menu.broadcastChanges();
+        if (!menu.getSlot(2).getItem().isEmpty()) {
+            if (endboundEmber$isRenameOnly(menu)) {
+                menu.setMaximumCost(0);
+                menu.broadcastChanges();
+                return;
+            }
+            // 免税铁砧：解除过于昂贵限制后，把界面费用与实际扣费一起封顶到服务器配置值。
+            int maxCost = Config.ANVIL_MAX_LEVEL_COST.get();
+            if (menu.getCost() > maxCost) {
+                menu.setMaximumCost(maxCost);
+                menu.broadcastChanges();
+            }
         }
     }
 

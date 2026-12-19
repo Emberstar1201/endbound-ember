@@ -1,7 +1,9 @@
 package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.TaczCompat;
 import com.emberstar.endbounember.compat.ysm.SorceressYsmRenderer;
+import net.minecraft.util.Mth;
 import net.neoforged.fml.ModList;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.Anahita;
@@ -253,7 +255,20 @@ public class ModClientEvents {
                 float ageInTicks, float netHeadYaw, float headPitch) {
             this.young = entity.isBaby();
             super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            if (!(entity instanceof HumanGirl)
+            if (TaczCompat.isGun(entity.getMainHandItem())) {
+                boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
+                if (TaczCompat.isReloading(entity)) {
+                    AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, entity, rightHanded);
+                    // 枪械换弹不推进原版使用物品计时，单独驱动上弩姿势的辅助臂。
+                    ModelPart supportArm = rightHanded ? this.leftArm : this.rightArm;
+                    float progress = 0.5F - 0.5F * Mth.cos(ageInTicks * Mth.TWO_PI / 20.0F);
+                    supportArm.yRot = Mth.lerp(progress, 0.4F, 0.85F) * (rightHanded ? 1.0F : -1.0F);
+                    ModelPart gunArm = rightHanded ? this.rightArm : this.leftArm;
+                    supportArm.xRot = Mth.lerp(progress, gunArm.xRot, -Mth.HALF_PI);
+                } else {
+                    AnimationUtils.animateCrossbowHold(this.rightArm, this.leftArm, this.head, rightHanded);
+                }
+            } else if (!(entity instanceof HumanGirl)
                     && this.leftArmPose == HumanoidModel.ArmPose.EMPTY
                     && this.rightArmPose == HumanoidModel.ArmPose.EMPTY) {
                 AnimationUtils.animateZombieArms(this.leftArm, this.rightArm,

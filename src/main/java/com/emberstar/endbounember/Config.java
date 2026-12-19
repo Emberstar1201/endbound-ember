@@ -217,8 +217,14 @@ public class Config {
 
     /** 更好的铁砧机制总开关。 */
     public static final ModConfigSpec.BooleanValue ANVIL_MECHANICS_ENABLED = BUILDER
-            .comment("启用免费改名、移除铁砧过于昂贵限制并大幅降低铁砧损耗概率。")
+            .comment("启用免费改名、免税铁砧（解除过于昂贵限制并把费用封顶到 anvilMaxLevelCost）并大幅降低铁砧损耗概率。")
             .define("anvilMechanicsEnabled", true);
+
+    /** 免税铁砧：更好的铁砧机制开启时，铁砧单次操作的费用与扣费封顶为该经验等级；仅服务器配置。 */
+    public static final ModConfigSpec.IntValue ANVIL_MAX_LEVEL_COST = SERVER_BUILDER
+            .comment("铁砧单次操作的最高要求经验等级（1-100，默认 30）。",
+                    "开启更好的铁砧机制后不再受原版 40 级过于昂贵限制；所需费用超过该值时，界面显示与实际扣费都按该值计算。仅服务器配置生效。")
+            .defineInRange("anvilMaxLevelCost", 30, 1, 100);
 
     /** 原版矿脉扩张总开关：在原有生成之外追加额外矿脉，并让浅层钻石、下界远古残骸更容易遇到。 */
     public static final ModConfigSpec.BooleanValue ORE_VEIN_EXPANSION_ENABLED = BUILDER

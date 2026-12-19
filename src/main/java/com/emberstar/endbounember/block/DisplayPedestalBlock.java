@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.entity.Herobrine;
 import com.emberstar.endbounember.entity.ModEntities;
+import com.emberstar.endbounember.item.LifeStarItem;
 import com.emberstar.endbounember.util.ExperienceUtil;
 
 import net.minecraft.core.BlockPos;
@@ -20,6 +21,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +31,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
@@ -39,19 +43,22 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 展示台：台面中心可放置任意物品并悬浮旋转展示，右键可取回。
  * <p>
  * 当周围的展示台摆成祭坛形状、且台面上放着星尘手绳时，右键中间的展示台
- * 会消耗 12 万点经验值，播放 30 秒的终幕仪式，最后把手绳替换为星尘光环。
+ * 会消耗 12 万点经验值，播放 40 秒的终幕仪式，最后把手绳替换为星尘光环。
  */
 public class DisplayPedestalBlock extends BaseEntityBlock {
     public static final MapCodec<DisplayPedestalBlock> CODEC = simpleCodec(DisplayPedestalBlock::new);
@@ -152,6 +159,7 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                 ANIMATION_RANGE, false) != null) {
             pedestal.advanceAnimation();
             if (pedestal.isRitualActive()
+                    && pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HALO
                     && pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
                 spawnItemRitualParticles(level, pos, pedestal);
             }
@@ -174,6 +182,10 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         int elapsed = pedestal.getRitualElapsed(0);
         int swap = pedestal.getRitualType().swapTick();
         if (elapsed < 0 || elapsed >= pedestal.getRitualDuration() || (elapsed & 1) != 0) return;
+        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+            spawnLifeHaloRitualParticles(level, pos, pedestal, elapsed);
+            return;
+        }
         double cx = pos.getX() + 0.5D;
         double cz = pos.getZ() + 0.5D;
         if (elapsed >= swap) {
@@ -192,9 +204,8 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         double charge = Math.min(1.0D, elapsed / (double) (swap - 20));
         double focusY = pos.getY() + 1.35D + 1.65D * charge * charge * (3 - 2 * charge);
         List<BlockPos> sources = pedestal.getAltarPedestals();
-        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_STAR
-                || type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
-            // 生命之星与生命光环共用八方向藤脉、叶冠和 320～480 tick 收束时序。
+        if (type == DisplayPedestalBlockEntity.RitualType.LIFE_STAR) {
+            // 生命之星保留八方向藤脉、叶冠和 320～480 tick 收束时序。
             double convergeProgress = Math.max(0.0D, Math.min(1.0D,
                     (elapsed - EndboundEmber.LIFE_STAR_RITUAL_CONVERGE_TICK)
                             / (double) (EndboundEmber.LIFE_STAR_RITUAL_QUIET_TICK - 20
@@ -262,6 +273,47 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         }
     }
 
+    private static void spawnLifeHaloRitualParticles(Level level, BlockPos pos,
+            DisplayPedestalBlockEntity pedestal, int elapsed) {
+        if (elapsed >= 500 && elapsed < 520) return;
+        double cx = pos.getX() + 0.5D;
+        double cz = pos.getZ() + 0.5D;
+        if (elapsed >= 520) {
+            double progress = (elapsed - 520) / 80.0D;
+            int count = (int) Math.ceil(8.0D * (1.0D - progress));
+            for (int i = 0; i < count; i++) {
+                double angle = elapsed * 0.07D + i * Math.PI * 2.0D / count;
+                double radius = 0.8D + progress * 8.2D;
+                level.addParticle(new DustParticleOptions(LIFE_STAR_DUST_COLOR,
+                                (float) (0.65D * (1.0D - progress))),
+                        cx + Math.cos(angle) * radius, pos.getY() + 0.25D + progress * 0.7D,
+                        cz + Math.sin(angle) * radius, Math.cos(angle) * 0.015D,
+                        0.008D, Math.sin(angle) * 0.015D);
+            }
+            return;
+        }
+        if (elapsed < 80) {
+            for (int i = 0; i < 3; i++) {
+                double angle = elapsed * 0.13D + i * Math.PI * 2.0D / 3.0D;
+                double radius = 3.8D + 0.6D * Math.sin(elapsed * 0.09D + i);
+                level.addParticle(new DustParticleOptions(
+                                (i & 1) == 0 ? LIFE_STAR_DARK_DUST_COLOR : LIFE_STAR_DUST_COLOR, 0.55F),
+                        cx + Math.cos(angle) * radius, pos.getY() + 0.12D + (elapsed % 20) * 0.008D,
+                        cz + Math.sin(angle) * radius, 0, 0.006D, 0);
+            }
+            return;
+        }
+        double fade = elapsed < 440 ? 1.0D : (500 - elapsed) / 60.0D;
+        int spores = (int) Math.ceil(4.0D * fade);
+        for (int i = 0; i < spores; i++) {
+            double angle = elapsed * 0.035D + i * Math.PI * 0.5D;
+            double radius = (4.6D + 0.4D * Math.sin(elapsed * 0.045D + i)) * fade;
+            level.addParticle(new DustParticleOptions(LIFE_STAR_DUST_COLOR, (float) (0.6D * fade)),
+                    cx + Math.cos(angle) * radius, pos.getY() + 0.25D + Math.floorMod(elapsed + i * 23, 80) * 0.012D,
+                    cz + Math.sin(angle) * radius, 0, 0.012D, 0);
+        }
+    }
+
     /** 服务端负责仪式结算与关键音效；光环的连续演出由客户端按同步时钟绘制。 */
     private static void serverTick(Level level, BlockPos pos, BlockState state, DisplayPedestalBlockEntity pedestal) {
         if (!pedestal.isRitualActive()) {
@@ -279,6 +331,8 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                 }
             } else if (type == DisplayPedestalBlockEntity.RitualType.HALO) {
                 playHaloRitualSounds(serverLevel, pos, elapsed);
+            } else if (type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+                tickLifeHaloRitual(serverLevel, pos, elapsed);
             }
             // 产物仪式的连续粒子已统一交给客户端，避免重复绘制和逐粒子网络广播。
         }
@@ -297,14 +351,8 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                 consumeAltarMaterials(level, pedestal);
                 if (level instanceof ServerLevel serverLevel) {
                     if (type == DisplayPedestalBlockEntity.RitualType.HALO) {
-                        // 光环诞生不用爆炸烟团遮挡产物，保留一次闪光和向外绽开的星点。
-                        serverLevel.sendParticles(ParticleTypes.FLASH, pos.getX() + 0.5D,
-                                pos.getY() + 3.0D, pos.getZ() + 0.5D, 1, 0, 0, 0, 0);
-                        serverLevel.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D,
-                                pos.getY() + 3.0D, pos.getZ() + 0.5D, 36, 0.1D, 0.1D, 0.1D, 0.12D);
-                        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2F, 0.7F);
-                        serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.4F, 0.65F);
-                    } else {
+                        serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.4F, 0.78F);
+                    } else if (type != DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
                         // 让主题星盘的诞生环保持可见，避免通用爆炸烟团遮住产物。
                         serverLevel.sendParticles(new DustParticleOptions(dustColor(type), 1.2F),
                                 pos.getX() + 0.5D, pos.getY() + 3.0D, pos.getZ() + 0.5D,
@@ -319,19 +367,123 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         }
     }
 
+    private static void tickLifeHaloRitual(ServerLevel level, BlockPos pos, long elapsed) {
+        if ((elapsed >= 80 && elapsed <= 440 && elapsed % 40 == 0) || elapsed == 520) {
+            Vec3 center = Vec3.atCenterOf(pos);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(center, center).inflate(9.0D),
+                    entity -> entity.isAlive() && !entity.isSpectator()
+                            && entity.distanceToSqr(center) <= 81.0D)) {
+                if (target.getHealth() < target.getMaxHealth()) {
+                    target.heal(2.0F);
+                    level.sendParticles(ParticleTypes.HEART, target.getX(), target.getY(0.65D), target.getZ(),
+                            2, 0.2D, 0.15D, 0.2D, 0.0D);
+                }
+                LifeStarItem.beginHealing(target);
+            }
+            growLifeHaloPlants(level, pos, elapsed == 520);
+        }
+        if (elapsed == 80 || elapsed == 200 || elapsed == 320) {
+            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.35F, 0.9F);
+        } else if (elapsed == 460) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.35F, 1.15F);
+        } else if (elapsed == 520) {
+            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.55F, 1.2F);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.45F, 1.35F);
+        }
+    }
+
+    private static void growLifeHaloPlants(ServerLevel level, BlockPos center, boolean bloom) {
+        List<BlockPos> candidates = new ArrayList<>();
+        for (int dx = -9; dx <= 9; dx++) {
+            for (int dz = -9; dz <= 9; dz++) {
+                if (dx * dx + dz * dz > 81 || (Math.abs(dx) <= 3 && Math.abs(dz) <= 3)) continue;
+                for (int dy = -1; dy <= 1; dy++) {
+                    candidates.add(center.offset(dx, dy, dz));
+                }
+            }
+        }
+        for (int i = candidates.size() - 1; i > 0; i--) {
+            int other = level.random.nextInt(i + 1);
+            BlockPos saved = candidates.get(i);
+            candidates.set(i, candidates.get(other));
+            candidates.set(other, saved);
+        }
+        int changed = 0;
+        int planted = 0;
+        int changeLimit = bloom ? 24 : 12;
+        int plantLimit = bloom ? 6 : 3;
+        for (BlockPos target : candidates) {
+            if (changed >= changeLimit) break;
+            if (isLifeHaloPlantProtected(level, target)) continue;
+            BlockState state = level.getBlockState(target);
+            if (state.hasBlockEntity() || level.getBlockEntity(target) != null) continue;
+            BlockState replacement;
+            boolean newPlant = false;
+            if (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
+                    || state.is(Blocks.POTATOES) || state.is(Blocks.BEETROOTS)) {
+                CropBlock crop = (CropBlock) state.getBlock();
+                if (crop.isMaxAge(state)) continue;
+                replacement = crop.getStateForAge(crop.getAge(state) + 1);
+            } else {
+                if (planted >= plantLimit || !state.isAir() || !state.getFluidState().isEmpty()
+                        || level.random.nextInt(20) != 0) continue;
+                BlockPos above = target.above();
+                BlockPos below = target.below();
+                BlockState ground = level.getBlockState(below);
+                if (!level.getBlockState(above).isAir() || !level.getFluidState(above).isEmpty()
+                        || !(ground.is(Blocks.DIRT) || ground.is(Blocks.GRASS_BLOCK))
+                        || ground.hasBlockEntity() || level.getBlockEntity(below) != null
+                        || level.getMaxLocalRawBrightness(target) < 8) continue;
+                replacement = switch (level.random.nextInt(5)) {
+                    case 0 -> Blocks.DANDELION.defaultBlockState();
+                    case 1 -> Blocks.POPPY.defaultBlockState();
+                    case 2 -> Blocks.AZURE_BLUET.defaultBlockState();
+                    default -> Blocks.SHORT_GRASS.defaultBlockState();
+                };
+                if (!replacement.canSurvive(level, target)) continue;
+                newPlant = true;
+            }
+            if (level.setBlock(target, replacement, Block.UPDATE_CLIENTS)) {
+                changed++;
+                if (newPlant) planted++;
+                level.sendParticles(newPlant ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.COMPOSTER,
+                        target.getX() + 0.5D, target.getY() + 0.45D, target.getZ() + 0.5D,
+                        2, 0.18D, 0.15D, 0.18D, 0.0D);
+            }
+        }
+    }
+
+    private static boolean isLifeHaloPlantProtected(ServerLevel level, BlockPos target) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos column = target.offset(dx, 0, dz);
+                if (!level.hasChunkAt(column)) return true;
+                for (int dy = -2; dy <= 2; dy++) {
+                    if (level.getBlockState(column.offset(0, dy, 0)).getBlock() instanceof DisplayPedestalBlock) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** 音效覆盖完整的星图展开与终幕收束，最后 40 tick 不再叠加新节拍。 */
     private static void playHaloRitualSounds(ServerLevel level, BlockPos pos, long elapsed) {
-        int swap = EndboundEmber.HALO_RITUAL_SWAP_TICK;
-        float pitch = 0.65F + 0.7F * elapsed / (float) swap;
-        // 星图每展开一层便提高一次音阶，后半段不再停留于旧版 260 tick 的收尾。
-        if (elapsed == 40 || (elapsed >= 120 && elapsed <= swap - 80 && (elapsed - 120) % 80 == 0)) {
-            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.65F, pitch);
-        }
-        if (elapsed >= 40 && elapsed < swap - 40 && elapsed % 40 == 0) {
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, pitch);
-        }
-        if (elapsed == swap - 40) {
-            level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.85F, 1.3F);
+        if (elapsed >= 16 && elapsed <= 112 && (elapsed - 16) % 12 == 0) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS,
+                    0.42F, 0.7F + (elapsed - 16) * 0.0075F);
+        } else if (elapsed == 140 || elapsed == 220 || elapsed == 300) {
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                    0.75F, 0.8F + (elapsed - 140) / 300F);
+        } else if (elapsed == 410 || elapsed == 480) {
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS,
+                    0.8F, elapsed == 410 ? 0.8F : 1.15F);
+        } else if (elapsed == 510 || elapsed == 550 || elapsed == 590) {
+            float fade = (elapsed - 510) / 120F;
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                    0.8F * (1 - fade), 1.35F - fade);
         }
     }
 
@@ -650,8 +802,10 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             consumeExperience(player, EndboundEmber.HALO_RITUAL_EXPERIENCE_COST);
         }
         pedestal.startRitual(level.getGameTime(), altar, type);
-        level.playSound(null, pos, EndboundEmber.HALO_RITUAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        if (level instanceof ServerLevel serverLevel) {
+        if (type != DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+            level.playSound(null, pos, EndboundEmber.HALO_RITUAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        }
+        if (type != DisplayPedestalBlockEntity.RitualType.LIFE_HALO && level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     type == DisplayPedestalBlockEntity.RitualType.HEROBRINE
                             ? ParticleTypes.SOUL_FIRE_FLAME

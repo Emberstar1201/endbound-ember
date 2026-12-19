@@ -1,0 +1,20 @@
+{
+  "name": "晨曦長矛",
+  "category": "endbound_ember:weapons",
+  "icon": "endbound_ember:dawn_spear",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:dawn_spear",
+      "title": "晨曦長矛",
+      "text": "§l合成：§r 鍛造台：晨曦模板 + 獄髓矛 + 晨曦護符或阿娜希塔護符（保留喺添加物欄，唔會消耗）。需要安裝長矛回溯模組，否則冇長矛可以鍛造。$(br2)§l數值：§r 攻擊傷害 12，攻擊速度 1.2；攻擊範圍最大 7 格，比所有長矛多 2.5 格，最小距離同其他長矛一樣。$(br2)§l自帶附魔：§r 鋒利 XII、亡靈殺手 XII、掠奪 XII、擊退 II、拂曉、星火不滅。$(br2)矛體行為沿用獄髓矛：蓄力突刺、衝刺傷害與擊退、將騎乘者擊落、防火。"
+    },
+    {
+      "type": "patchouli:smithing",
+      "recipe": "endbound_ember:dawn_spear",
+      "title": "鍛造",
+      "text": "模板欄：晨曦模板$(br)底材欄：獄髓矛$(br)添加物欄：晨曦護符或阿娜希塔護符（保留喺添加物欄，唔會消耗）"
+    }
+  ]
+}

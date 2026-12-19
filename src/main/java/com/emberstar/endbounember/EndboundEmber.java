@@ -941,10 +941,10 @@ public class EndboundEmber {
 
     /** 星尘光环的获取仪式：需要消耗的经验值总量 */
     public static final int HALO_RITUAL_EXPERIENCE_COST = 120_000;
-    /** 星尘光环的获取仪式：26 秒凝聚与终幕收束 + 4 秒诞生余辉，共 30 秒。 */
-    public static final int HALO_RITUAL_DURATION = 600;
-    /** 星尘光环的获取仪式：第 520 tick 结算，剩余时间用于产物展示。 */
-    public static final int HALO_RITUAL_SWAP_TICK = 520;
+    /** 星尘光环的获取仪式：34 秒凝聚与终幕收束 + 6 秒诞生余辉，共 40 秒。 */
+    public static final int HALO_RITUAL_DURATION = 800;
+    /** 星尘光环的获取仪式：第 680 tick 结算，剩余时间用于产物展示。 */
+    public static final int HALO_RITUAL_SWAP_TICK = 680;
     /** 星尘光环的获取仪式：祭坛方块（守神的展示台）周围环绕的展示台数量要求 */
     public static final int HALO_RITUAL_PEDESTAL_COUNT = 8;
     /** 星尘光环的获取仪式：底座必须是用末地石铺成的 7×7 正方形 */
@@ -962,14 +962,14 @@ public class EndboundEmber {
     /** 阿娜希塔·晨曦·莉德尔护符的获取仪式：动画结束前多少 tick 完成护符替换 */
     public static final int ANAHITA_RITUAL_SWAP_TICK = 280;
 
-    /** 生命之星与星尘光环共用 30 秒时序：26 秒凝聚与收束，4 秒诞生余辉。 */
-    public static final int LIFE_STAR_RITUAL_DURATION = HALO_RITUAL_DURATION;
-    /** 第 520 tick 与星尘光环同步结算产物及材料。 */
-    public static final int LIFE_STAR_RITUAL_SWAP_TICK = HALO_RITUAL_SWAP_TICK;
-    /** 第 320 tick 开始收束八芒星与叶冠，与光环终幕一致。 */
-    public static final int LIFE_STAR_RITUAL_CONVERGE_TICK = HALO_RITUAL_SWAP_TICK - 200;
+    /** 生命之星沿用 30 秒时序：26 秒凝聚与收束，4 秒诞生余辉，不随星尘光环延长。 */
+    public static final int LIFE_STAR_RITUAL_DURATION = 600;
+    /** 第 520 tick 结算产物及材料。 */
+    public static final int LIFE_STAR_RITUAL_SWAP_TICK = 520;
+    /** 第 320 tick 开始收束八芒星与叶冠。 */
+    public static final int LIFE_STAR_RITUAL_CONVERGE_TICK = LIFE_STAR_RITUAL_SWAP_TICK - 200;
     /** 第 500 tick 法阵和叶片淡尽，留出诞生前的静默。 */
-    public static final int LIFE_STAR_RITUAL_QUIET_TICK = HALO_RITUAL_SWAP_TICK - 20;
+    public static final int LIFE_STAR_RITUAL_QUIET_TICK = LIFE_STAR_RITUAL_SWAP_TICK - 20;
 
     /** Herobrine 召唤仪式：动画总时长（tick），15 秒 */
     public static final int HEROBRINE_RITUAL_DURATION = 300;
@@ -1292,6 +1292,9 @@ public class EndboundEmber {
                         output.accept(EMBERSTAR_3.get());
                         output.accept(VOID_EMBERSTAR.get());
                         output.accept(SWORD_OF_THE_FREE_WILL.get());
+                        if (ModList.get().isLoaded("spears")) {
+                            output.accept(com.emberstar.endbounember.compat.SpearCompat.DAWN_SPEAR.get());
+                        }
                         output.accept(SWORD_OF_THE_FREE_WILL_ENHANCED.get());
                         output.accept(DawnBreakBowItem.applyDefaultEnchantments(new ItemStack(DAWN_BREAK.get()), parameters.holders()));
                         output.accept(DAWN_ARROW.get());
@@ -1559,6 +1562,16 @@ public class EndboundEmber {
     public EndboundEmber(IEventBus modEventBus, ModContainer modContainer) {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
+        // 无论长矛回溯模组是否加载，都需要先触发 SpearCompat 类加载，
+        // 让 DAWN_SPEAR 这个 DeferredItem 提前挂到 ITEMS 上；
+        // 否则长矛未装时该物品根本不存在，Patchouli 条目会因为找不到物品而崩溃。
+        com.emberstar.endbounember.compat.SpearCompat.DAWN_SPEAR.toString();
+        if (ModList.get().isLoaded("spears")) {
+            com.emberstar.endbounember.compat.SpearCompat.register(modEventBus);
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("tacz")) {
+            modEventBus.addListener(com.emberstar.endbounember.entity.ZombieGirl::registerGunInventory);
+        }
         modEventBus.addListener(this::addCreativeTabContents);
         modEventBus.addListener(com.emberstar.endbounember.compat.ElytraCurio::register);
         // 原版矿脉扩张：注册受配置控制的生物群系修改器

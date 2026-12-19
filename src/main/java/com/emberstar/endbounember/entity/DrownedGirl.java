@@ -1,5 +1,6 @@
 package com.emberstar.endbounember.entity;
 
+import com.emberstar.endbounember.compat.TaczCompat;
 import java.util.EnumSet;
 
 import javax.annotation.Nullable;
@@ -74,7 +75,7 @@ public class DrownedGirl extends ZombieGirl {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
         ItemStack trident = new ItemStack(Items.TRIDENT);
         if (this.getMainHandItem().isEmpty()) this.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, trident);
-        else this.setCompanionStack(0, trident);
+        else this.storeCompanionStack(trident);
         return data;
     }
 

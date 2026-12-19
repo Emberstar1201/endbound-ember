@@ -162,6 +162,13 @@ dependencies {
     // 帕秋莉：软依赖，仅开发运行时加载，用于验证图鉴与创造模式分区里的《终界之书》
     localRuntime "maven.modrinth:patchouli:BIogJv2D"
 
+    // TaCZ 1.2.0-hotfix2：弱网环境可通过 -PtaczJar 指向启动器中的本地文件。
+    def spearJar = providers.gradleProperty('spearJar').orElse('D:/PCL/.minecraft/versions/1.21.1-NeoForge_21.1.268/mods/spear-backport-neoforge-1.8.1-1.21.1.jar').get()
+    compileOnly files(spearJar)
+
+    def taczJar = providers.gradleProperty('taczJar').orNull
+    compileOnly(taczJar ? files(taczJar) : 'maven.modrinth:SzzJttH8:ynVt8gti')
+
     // 车万女仆：软依赖，仅用于编译期实现女仆饰品扩展；未安装时相关类不会被加载
     compileOnly "maven.modrinth:touhou-little-maid:tXG1TkGx"
     localRuntime "maven.modrinth:touhou-little-maid:tXG1TkGx"

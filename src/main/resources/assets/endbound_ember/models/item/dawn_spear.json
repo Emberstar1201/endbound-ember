@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "endbound_ember:item/dawn_spear"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "spears:in_gui": 0
+      },
+      "model": "endbound_ember:item/dawn_spear_in_hand"
+    }
+  ]
+}

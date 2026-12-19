@@ -238,9 +238,10 @@ public final class DawnEnchantment {
         return book;
     }
 
-    /** 三叉戟仍走近战成长，但和弓弩一样不走通用剑气入口。 */
+    /** 专属武器技能不走通用剑气入口。 */
     private static boolean canCastSwordQi(ItemStack weapon) {
-        return !DawnRangedSkill.isRanged(weapon) && !DawnTridentSkill.isTrident(weapon) && levelOf(weapon) > 0;
+        return !DawnRangedSkill.isRanged(weapon) && !DawnTridentSkill.isTrident(weapon)
+                && !DawnSpearSkill.isSpear(weapon) && levelOf(weapon) > 0;
     }
 
     public static boolean hasFullEnergy(Player player) {
@@ -293,19 +294,30 @@ public final class DawnEnchantment {
 
     /** 快捷键或自动触发的入口：只有满能量时才会真正释放。 */
     public static void tryCast(ServerPlayer player) {
-        if (!canCastSwordQi(player.getMainHandItem())) return;
+        boolean spear = DawnSpearSkill.isSpear(player.getMainHandItem()) && levelOf(player) > 0;
+        if (!spear && !canCastSwordQi(player.getMainHandItem())) return;
+        if (spear && !DawnSpearSkill.ready(player)) {
+            DawnSpearSkill.tryCast(player);
+            return;
+        }
         if (energy(player) < MAX_ENERGY) {
             player.displayClientMessage(Component.translatable("endbound_ember.dawn.not_ready",
                     String.valueOf(energy(player)), String.valueOf(MAX_ENERGY)), true);
             return;
         }
-        cast(player);
+        if (spear) DawnSpearSkill.tryCast(player);
+        else cast(player);
     }
 
-    /** 右键释放入口：主手带拂晓且能量已满时射出剑气，返回是否拦截了这次右键。 */
+    /** 返回是否拦截右键；长矛激活后继续执行 Backport 的举矛动作。 */
     private static boolean tryCastFromMainHand(Player entity, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return false;
-        if (!(entity instanceof ServerPlayer player) || !hasFullEnergy(player)) return false;
+        if (!(entity instanceof ServerPlayer player)) return false;
+        if (DawnSpearSkill.isSpear(player.getMainHandItem())) {
+            if (energy(player) >= MAX_ENERGY && DawnSpearSkill.ready(player)) DawnSpearSkill.tryCast(player);
+            return false;
+        }
+        if (!hasFullEnergy(player)) return false;
         cast(player);
         return true;
     }
@@ -415,12 +427,15 @@ public final class DawnEnchantment {
 
             if (level <= 0 && !DawnRangedSkill.eligible(player.getMainHandItem())) return;
             if (DawnRangedSkill.isRanged(player.getMainHandItem())) return;
+            if (DawnSpearSkill.isSpear(player.getMainHandItem()) && !DawnSpearSkill.ready(player)) return;
 
             if (energy(player) >= MAX_ENERGY) {
                 if (player.tickCount % 4 == 0) spawnHalo(player);
                 if (player.tickCount % 20 == 0) {
-                    String readyKey = DawnTridentSkill.isTrident(player.getMainHandItem())
-                            ? "endbound_ember.dawn.trident_ready" : "endbound_ember.dawn.ready";
+                    String readyKey = DawnSpearSkill.isSpear(player.getMainHandItem())
+                            ? "endbound_ember.dawn.spear_ready"
+                            : DawnTridentSkill.isTrident(player.getMainHandItem())
+                                    ? "endbound_ember.dawn.trident_ready" : "endbound_ember.dawn.ready";
                     player.displayClientMessage(Component.translatable(readyKey), true);
                 }
             }
@@ -489,6 +504,7 @@ public final class DawnEnchantment {
                     multiplier *= 1.25D;
                 }
             }
+            multiplier *= DawnSpearSkill.damageMultiplier(source, event.getEntity());
             event.setAmount((float) (event.getAmount() * multiplier));
 
             if (!ranged && !trident && attacker instanceof ServerPlayer player) addEnergy(player, ENERGY_PER_HIT);
@@ -600,6 +616,11 @@ public final class DawnEnchantment {
                     String.format(java.util.Locale.ROOT, "%.1f", rangeBonus(level))));
             tooltip.add(insertAt + 5, stat("endbound_ember.dawn.energy",
                     String.valueOf(DawnEnergyClient.energy()), String.valueOf(MAX_ENERGY)));
+            if (DawnSpearSkill.isSpear(stack)) {
+                tooltip.add(insertAt + 6, Component.translatable("endbound_ember.dawn.spear_skill")
+                        .withStyle(style -> style.withColor(SKILL_COLOR)));
+                return;
+            }
             if (DawnTridentSkill.isTrident(stack)) {
                 tooltip.add(insertAt + 6, Component.translatable("endbound_ember.dawn.trident_skill")
                         .withStyle(style -> style.withColor(SKILL_COLOR)));

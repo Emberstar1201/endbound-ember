@@ -133,6 +133,10 @@ public class SwordOfTheFreeWillItem extends Item {
      */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        applyBuiltInEnchantments(stack, level);
+    }
+
+    public static void applyBuiltInEnchantments(ItemStack stack, Level level) {
         if (level.isClientSide) return;
         ItemEnchantments current = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (current.isEmpty()) {
