@@ -2,6 +2,8 @@ package com.emberstar.endbounember.client;
 
 import java.util.function.Function;
 
+import com.emberstar.endbounember.entity.AnahitaSwordQiEntity;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -43,14 +45,17 @@ public class DawnSwordQiRenderer<T extends Entity> extends EntityRenderer<T> {
         VertexConsumer vertices = buffers.getBuffer(BLADE);
 
         pose.pushPose();
+        boolean danmaku = entity instanceof AnahitaSwordQiEntity qi && qi.isDanmaku();
+        if (danmaku) pose.scale(0.4F, 0.4F, 0.4F);
+        int segments = danmaku ? 16 : SEGMENTS;
         pose.mulPose(Axis.YP.rotation((float) Math.atan2(direction.x, direction.z)));
         pose.mulPose(Axis.XP.rotation((float) -Math.asin(direction.y)));
         // 绕飞行轴倾斜，不把月牙前缘转离运动方向。
         pose.mulPose(Axis.ZP.rotationDegrees(-25.0F));
         PoseStack.Pose matrix = pose.last();
-        for (int i = 0; i < SEGMENTS; i++) {
-            float t0 = i / (float) SEGMENTS;
-            float t1 = (i + 1) / (float) SEGMENTS;
+        for (int i = 0; i < segments; i++) {
+            float t0 = i / (float) segments;
+            float t1 = (i + 1) / (float) segments;
             // 相邻带共享边界：细亮刃口、渐隐主体和短尾是一片连续曲面，不叠放完整月牙。
             strip(vertices, matrix, t0, t1, 0.0F, 0.025F, 0.96F, 0.85F, tint, appear);
             strip(vertices, matrix, t0, t1, 0.025F, 0.23F, 0.85F, 0.16F, tint, appear);

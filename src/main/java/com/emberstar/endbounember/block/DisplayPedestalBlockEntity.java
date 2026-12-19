@@ -38,6 +38,8 @@ public class DisplayPedestalBlockEntity extends BlockEntity {
         ANAHITA(EndboundEmber.ANAHITA_RITUAL_DURATION, EndboundEmber.ANAHITA_RITUAL_SWAP_TICK),
         /** 生命之星：可种植底座 + 附魔金苹果 / 任意花朵 / 闪烁的西瓜片。 */
         LIFE_STAR(EndboundEmber.LIFE_STAR_RITUAL_DURATION, EndboundEmber.LIFE_STAR_RITUAL_SWAP_TICK),
+        /** 强化生命之星：生命之星由八份树叶强化。 */
+        ENHANCED_LIFE_STAR(EndboundEmber.LIFE_STAR_RITUAL_DURATION, EndboundEmber.LIFE_STAR_RITUAL_SWAP_TICK),
         /** 生命光环：复用生命系演出，600 tick 总时长、520 tick 替换产物。 */
         LIFE_HALO(EndboundEmber.LIFE_STAR_RITUAL_DURATION, EndboundEmber.LIFE_STAR_RITUAL_SWAP_TICK),
         /** 海洋之星：海晶石系列底座 + 潮涌核心 / 海晶碎片 / 鹦鹉螺壳。 */

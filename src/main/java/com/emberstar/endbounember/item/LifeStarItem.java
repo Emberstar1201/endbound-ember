@@ -7,6 +7,8 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.compat.CuriosCompat;
+import com.emberstar.endbounember.compat.TrinketEffects;
 import com.emberstar.endbounember.entity.DrownedGirl;
 import com.emberstar.endbounember.entity.HumanGirl;
 import com.emberstar.endbounember.entity.ModEntities;
@@ -42,10 +44,17 @@ public class LifeStarItem extends Item {
     /** 治愈过程结束后的使用冷却，避免立刻再次右键触发同一段流程。 */
     private static final int USE_COOLDOWN_TICKS = 2400;
     private static final String HEALING_UNTIL = "EndboundEmberHealingUntil";
+    private static final String HEALING_MULTIPLIER = "EndboundEmberHealingMultiplier";
     private static final Map<UUID, Long> HEALING = new HashMap<>();
+    private final int multiplier;
 
     public LifeStarItem(Properties properties) {
+        this(properties, 1);
+    }
+
+    public LifeStarItem(Properties properties, int multiplier) {
         super(properties);
+        this.multiplier = multiplier;
     }
 
     @Override
@@ -62,49 +71,82 @@ public class LifeStarItem extends Item {
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         // 右键实体的交互路径不经过原版物品冷却检查，必须在这里自行拦截，
         // 否则治愈流程结束后仍能立刻治愈另一只少女。
-        if (player.getCooldowns().isOnCooldown(this)) return InteractionResult.SUCCESS;
-        int duration = beginHealing(target);
+        if (player.getCooldowns().isOnCooldown(EndboundEmber.LIFE_STAR.get())
+                || player.getCooldowns().isOnCooldown(EndboundEmber.ENHANCED_LIFE_STAR.get())) {
+            return InteractionResult.SUCCESS;
+        }
+        int duration = beginHealing(target, multiplier);
         if (duration > 0 && !player.getAbilities().instabuild) {
-            player.getCooldowns().addCooldown(this, duration + USE_COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(EndboundEmber.LIFE_STAR.get(), duration + USE_COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(EndboundEmber.ENHANCED_LIFE_STAR.get(), duration + USE_COOLDOWN_TICKS);
         }
         return InteractionResult.SUCCESS;
     }
 
     public static int beginHealing(LivingEntity target) {
+        return beginHealing(target, 1);
+    }
+
+    public static int beginHealing(LivingEntity target, int multiplier) {
         if (!(target.level() instanceof ServerLevel) || !target.isAlive()
-                || !(target instanceof ZombieGirl) || target instanceof HumanGirl
-                || HEALING.containsKey(target.getUUID())
-                || target.getPersistentData().contains(HEALING_UNTIL)) {
+                || !(target instanceof ZombieGirl) || target instanceof HumanGirl) {
             return 0;
         }
-        int duration = STAGE1_MIN_TICKS
-                + target.getRandom().nextInt(STAGE1_RANDOM_TICKS + 1) + STAGE2_TICKS;
-        long until = target.level().getGameTime() + duration;
+        var data = target.getPersistentData();
+        long now = target.level().getGameTime();
+        Long previousUntil = HEALING.get(target.getUUID());
+        if (previousUntil == null && data.contains(HEALING_UNTIL)) {
+            previousUntil = data.getLong(HEALING_UNTIL);
+        }
+        int duration;
+        if (previousUntil != null) {
+            int previousMultiplier = Math.max(1, data.getInt(HEALING_MULTIPLIER));
+            if (multiplier <= previousMultiplier || previousUntil <= now) return 0;
+            duration = (int) (((previousUntil - now) * previousMultiplier + multiplier - 1) / multiplier);
+        } else {
+            int normalDuration = STAGE1_MIN_TICKS
+                    + target.getRandom().nextInt(STAGE1_RANDOM_TICKS + 1) + STAGE2_TICKS;
+            duration = (normalDuration + multiplier - 1) / multiplier;
+        }
+        long until = now + duration;
         HEALING.put(target.getUUID(), until);
-        target.getPersistentData().putLong(HEALING_UNTIL, until);
-        target.level().playSound(null, target.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CURE,
-                target.getSoundSource(), 1.0F, 1.0F);
+        data.putLong(HEALING_UNTIL, until);
+        data.putInt(HEALING_MULTIPLIER, multiplier);
+        if (previousUntil == null) {
+            target.level().playSound(null, target.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CURE,
+                    target.getSoundSource(), 1.0F, 1.0F);
+        }
         return duration;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip,
             net.minecraft.world.item.TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.condition").withStyle(style -> style.withColor(0x9EE5A2)));
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.breath").withStyle(style -> style.withColor(0x9EE5A2)));
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.morning_dew").withStyle(style -> style.withColor(0x9EE5A2)));
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.revival").withStyle(style -> style.withColor(0x9EE5A2)));
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.camellia").withStyle(style -> style.withColor(0x9EE5A2)));
-        tooltip.add(Component.translatable("item.endbound_ember.life_star.rain_dew").withStyle(style -> style.withColor(0x9EE5A2)));
+        String key = "item.endbound_ember." + (multiplier > 1 ? "enhanced_life_star" : "life_star");
+        tooltip.add(Component.translatable(key + ".condition").withStyle(style -> style.withColor(0x9EE5A2)));
+        tooltip.add(Component.translatable(key + ".breath").withStyle(style -> style.withColor(0x9EE5A2)));
+        tooltip.add(Component.translatable(key + ".morning_dew").withStyle(style -> style.withColor(0x9EE5A2)));
+        tooltip.add(Component.translatable(key + ".revival").withStyle(style -> style.withColor(0x9EE5A2)));
+        tooltip.add(Component.translatable(key + ".camellia").withStyle(style -> style.withColor(0x9EE5A2)));
+        tooltip.add(Component.translatable(key + ".rain_dew").withStyle(style -> style.withColor(0x9EE5A2)));
     }
 
     /** 玩家手持 / 副手 / Curios 的原有佩戴规则，供生命环生命加成切换时复用。 */
     public static boolean isEquipped(Player player) {
-        return player.getMainHandItem().is(EndboundEmber.LIFE_STAR.get())
-                || player.getOffhandItem().is(EndboundEmber.LIFE_STAR.get())
+        return effectMultiplier(player) > 0;
+    }
+
+    public static int effectMultiplier(LivingEntity wearer) {
+        if (hasItem(wearer, EndboundEmber.ENHANCED_LIFE_STAR.get())) return 2;
+        return hasItem(wearer, EndboundEmber.LIFE_STAR.get()) ? 1 : 0;
+    }
+
+    private static boolean hasItem(LivingEntity wearer, Item item) {
+        return wearer.getMainHandItem().is(item)
+                || wearer.getOffhandItem().is(item)
                 || (net.neoforged.fml.ModList.get().isLoaded("curios")
-                        && com.emberstar.endbounember.compat.CuriosCompat.isEquipped(
-                                player, EndboundEmber.LIFE_STAR.get()));
+                        && CuriosCompat.isEquipped(wearer, item))
+                || (!(wearer instanceof Player) && TrinketEffects.wears(wearer, item));
     }
 
     @EventBusSubscriber(modid = EndboundEmber.MODID)
@@ -113,21 +155,22 @@ public class LifeStarItem extends Item {
         public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
             Player player = event.getEntity();
             if (player.level().isClientSide) return;
-            boolean active = hasLifeStar(player);
-            updateMaxHealth(player, active);
-            if (!active) return;
-            // 生命环接管同一档基础回血，生命星的绽放、雨露、复苏等被动仍照常结算。
-            if (!StardustWitchHaloEvents.wearingLifeHalo(player)
-                    && player.tickCount % 8 == 0 && player.getHealth() < player.getMaxHealth()) player.heal(1.0F);
+            int multiplier = effectMultiplier(player);
+            updateMaxHealth(player, multiplier > 0);
+            if (multiplier == 0) return;
+            // 生命环接管一档基础回血；强化生命星仅补足剩余一档，避免叠加。
+            int regularHealing = multiplier - (StardustWitchHaloEvents.wearingLifeHalo(player) ? 1 : 0);
+            if (regularHealing > 0 && player.tickCount % 8 == 0
+                    && player.getHealth() < player.getMaxHealth()) player.heal(1.0F * regularHealing);
             player.getFoodData().setExhaustion(0.0F);
             if (player.getHealth() < player.getMaxHealth() * 0.5F
                     && player.getPersistentData().getLong(BLOOM_COOLDOWN) <= player.level().getGameTime()) {
-                player.heal(player.getMaxHealth() * 0.33F);
+                player.heal(player.getMaxHealth() * 0.33F * multiplier);
                 player.getPersistentData().putLong(
                         BLOOM_COOLDOWN,
                         player.level().getGameTime() + BLOOM_COOLDOWN_TICKS);
             }
-            if (player.level().isRainingAt(player.blockPosition()) && player.tickCount % 60 == 0) player.heal(1.5F);
+            if (player.level().isRainingAt(player.blockPosition()) && player.tickCount % 60 == 0) player.heal(1.5F * multiplier);
         }
 
         @SubscribeEvent
@@ -141,7 +184,7 @@ public class LifeStarItem extends Item {
                     || animal.tickCount % 60 != 0) {
                 return;
             }
-            animal.heal(1.5F);
+            animal.heal(1.5F * effectMultiplier(owner));
         }
 
         private static boolean hasLifeStar(Player player) {
@@ -167,6 +210,7 @@ public class LifeStarItem extends Item {
                     if (remaining <= 0L) {
                         HEALING.remove(girl.getUUID());
                         girl.getPersistentData().remove(HEALING_UNTIL);
+                        girl.getPersistentData().remove(HEALING_MULTIPLIER);
                         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, girl.getX(), girl.getY(0.5D), girl.getZ(),
                                 1, 0.0D, 0.0D, 0.0D, 0.0D);
                         level.sendParticles(ParticleTypes.LARGE_SMOKE, girl.getX(), girl.getY(0.5D), girl.getZ(),
@@ -176,7 +220,8 @@ public class LifeStarItem extends Item {
                         level.playSound(null, girl.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED,
                                 girl.getSoundSource(), 1.0F, 1.0F);
                         replaceWithHuman(level, girl);
-                    } else if (remaining <= STAGE2_TICKS) {
+                    } else if (remaining <= STAGE2_TICKS
+                            / Math.max(1, girl.getPersistentData().getInt(HEALING_MULTIPLIER))) {
                         if (girl.tickCount % 3 == 0) {
                             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, girl.getRandomX(1.0D), girl.getRandomY(), girl.getRandomZ(1.0D),
                                     4, 0.3D, 0.5D, 0.3D, 0.0D);

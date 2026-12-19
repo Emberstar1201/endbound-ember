@@ -87,8 +87,7 @@ public final class LifeHaloEvents {
     private static void updatePassives(LivingEntity wearer, boolean heal) {
         if (wearer.level().isClientSide) return;
         boolean halo = wearer.isAlive() && StardustWitchHaloEvents.wearingLifeHalo(wearer);
-        boolean star = wearer instanceof Player player ? LifeStarItem.isEquipped(player)
-                : TrinketEffects.wears(wearer, EndboundEmber.LIFE_STAR.get());
+        boolean star = LifeStarItem.effectMultiplier(wearer) > 0;
         updateHealthBonuses(wearer, star && wearer.isAlive());
         if (!halo) return;
         // 先清存量有害效果；前后各维护一次，覆盖刚戴上光环和强行写入效果的模组。

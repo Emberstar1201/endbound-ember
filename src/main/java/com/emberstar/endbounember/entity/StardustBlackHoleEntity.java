@@ -30,6 +30,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 public class StardustBlackHoleEntity extends Entity {
     public static final int LIFETIME_TICKS = 20 * 20;
     public static final double EFFECT_RADIUS = 10.0D;
+    public static final double VISUAL_DISTANCE = 64.0D;
     private static final double PULL_PER_TICK = 5.0D / 20.0D;
     private static final float PULSE_DAMAGE = 20.0F;
     private static final float COLLAPSE_DAMAGE = 100.0F;
@@ -159,6 +160,13 @@ public class StardustBlackHoleEntity extends Entity {
             return zombieGirl.getOwnerUUID();
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        // 实体碰撞体很小，需留出完整视觉淡出范围，不能沿用按碰撞体计算的默认裁剪距离。
+        double range = VISUAL_DISTANCE + 2.0D;
+        return distance < range * range;
     }
 
     @Override

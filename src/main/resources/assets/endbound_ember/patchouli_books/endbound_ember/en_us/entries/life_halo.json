@@ -13,8 +13,18 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Stage 1: Enhanced Life Star",
+      "text": "Use the Life Star's full 7×7 natural base and pedestal layout. Place 1 Life Star in the center and 1 leaf block on each of the eight outer pedestals. Right-click any pedestal to start; completion consumes these materials and produces 1 Enhanced Life Star.$(br2)Leaves use BlockTags.LEAVES (minecraft:leaves), including tagged modded leaf blocks. The Life Star entry retains its original acquisition method and full instructions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stage 2: Life Halo",
+      "text": "On the same base, place 1 Enhanced Life Star in the center, 1 flower at each corner (except Wither Rose), and 1 leaf block at each edge midpoint. Right-click any pedestal; completion consumes all materials and produces 1 Life Halo.$(br2)Flowers accept ItemTags.FLOWERS or BlockTags.FLOWERS (minecraft:flowers), including tagged modded items or blocks. Only item healing improves; ritual range, pulses and base rules stay unchanged. Stars use only the strongest effect, without stacking."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Life's Sanctuary",
-      "text": "Grants +180 max health, passive healing, and no hunger or saturation drain. Health and base healing do not stack with the Life Star.$(br2)Players gain creative-style flight. The halo blocks harmful effects and mining and movement penalties. Mobs usually leave you alone unless you hurt them."
+      "text": "Grants +180 max health, passive healing, and no hunger or saturation drain. Health and base healing do not stack with the Life Star or Enhanced Life Star.$(br2)Players gain creative-style flight. The halo blocks harmful effects and mining and movement penalties. Mobs usually leave you alone unless you hurt them."
     },
     {
       "type": "patchouli:text",

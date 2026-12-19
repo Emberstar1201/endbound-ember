@@ -1425,6 +1425,7 @@ public class Herobrine extends Monster implements RangedAttackMob {
                 || stack.is(EndboundEmber.LIFE_HALO.get())
                 || stack.is(EndboundEmber.DAWN_AMULET.get())
                 || stack.is(EndboundEmber.LIFE_STAR.get())
+                || stack.is(EndboundEmber.ENHANCED_LIFE_STAR.get())
                 || stack.is(EndboundEmber.DAWN_HELMET.get())
                 || stack.is(EndboundEmber.DAWN_CHESTPLATE.get())
                 || stack.is(EndboundEmber.DAWN_LEGGINGS.get())
@@ -1446,7 +1447,8 @@ public class Herobrine extends Monster implements RangedAttackMob {
     /** 万灵之主会盯上的饰品：终界之星、生命之星（两个光环与晨曦护符不在剥夺范围内） */
     private static boolean isAccessory(ItemStack stack) {
         return stack.is(EndboundEmber.END_STAR.get())
-                || stack.is(EndboundEmber.LIFE_STAR.get());
+                || stack.is(EndboundEmber.LIFE_STAR.get())
+                || stack.is(EndboundEmber.ENHANCED_LIFE_STAR.get());
     }
 
     @Override

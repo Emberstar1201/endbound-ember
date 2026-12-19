@@ -21,6 +21,7 @@ public final class EndboundMaidExtension implements ILittleMaid {
     @Override
     public void bindMaidBauble(BaubleManager manager) {
         bind(manager, EndboundEmber.LIFE_STAR.get());
+        bind(manager, EndboundEmber.ENHANCED_LIFE_STAR.get());
         bind(manager, EndboundEmber.END_STAR.get());
         bind(manager, EndboundEmber.OCEAN_STAR.get());
         bind(manager, EndboundEmber.STARLIGHT_STAR.get());

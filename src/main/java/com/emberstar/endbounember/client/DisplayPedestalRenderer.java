@@ -2,6 +2,8 @@ package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.block.DisplayPedestalBlockEntity;
+import com.emberstar.endbounember.compat.IrisCompat;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -18,17 +21,28 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 展示台渲染器：把展示中的物品悬浮在台面中心上方，缓慢自转并上下浮动。
  * <p>
  * 产物仪式使用主题法阵、星轨、收束与诞生演出，按服务端同步的仪式起始时间计算。
  */
+@EventBusSubscriber(modid = EndboundEmber.MODID, value = Dist.CLIENT)
 public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedestalBlockEntity> {
     /** 物品悬浮高度（台面顶部 1.0 格之上再抬高） */
     private static final float HOVER_HEIGHT = 1.35F;
@@ -77,25 +91,63 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             case HALO -> HALO_THEME;
             case AMULET -> AMULET_THEME;
             case ANAHITA -> ANAHITA_THEME;
-            case LIFE_STAR, LIFE_HALO -> LIFE_THEME;
+            case LIFE_STAR, ENHANCED_LIFE_STAR, LIFE_HALO -> LIFE_THEME;
             case OCEAN_STAR -> OCEAN_THEME;
             case VOID_STAR -> VOID_THEME;
             case HEROBRINE -> null;
         };
     }
 
-    // Iris 会将闪电着色器映射到专用光影通道；无纹理环带使用基础位置颜色管线。
-    // 透明四边形按距离排序，保留场景遮挡但不写深度，避免环带互相截断。
-    private static final RenderType RITUAL_LIGHT = RenderType.create("endbound_ember_halo_ritual",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
+    // 透明光效使用粒子着色器和对应顶点格式，避免被光影解释为实体材质 G-buffer。
+    private static final RenderType RITUAL_LIGHT = RenderType.create(
+            "endbound_ember_ritual_light", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS,
+            65536, false, true,
             RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader))
+                    .setTextureState(new RenderStateShard.TextureStateShard(
+                            ResourceLocation.withDefaultNamespace("textures/misc/white.png"), false, false))
                     .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                     .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
                     .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setOutputState(RenderStateShard.MAIN_TARGET)
                     .createCompositeState(false));
+    private static final Map<DisplayPedestalBlockEntity, Float> RITUALS = new LinkedHashMap<>();
+
+    @SubscribeEvent
+    public static void beforeFrame(RenderFrameEvent.Pre event) {
+        RITUALS.clear();
+    }
+
+    @SubscribeEvent
+    public static void renderRituals(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES
+                || RITUALS.isEmpty() || IrisCompat.isRenderingShadowPass()) return;
+        // 此阶段仍绑定原版粒子目标（或光影自己的透明目标），不能手动切回主帧缓冲。
+        try (ByteBufferBuilder geometry = new ByteBufferBuilder(65536);
+                ByteBufferBuilder text = new ByteBufferBuilder(4096)) {
+            var fixed = new LinkedHashMap<RenderType, ByteBufferBuilder>();
+            fixed.put(RITUAL_LIGHT, geometry);
+            var buffers = MultiBufferSource.immediateWithBuffers(fixed, text);
+            Vec3 camera = event.getCamera().getPosition();
+            PoseStack pose = new PoseStack();
+            for (var entry : RITUALS.entrySet()) {
+                DisplayPedestalBlockEntity pedestal = entry.getKey();
+                if (pedestal.isRemoved() || pedestal.getLevel() != Minecraft.getInstance().level
+                        || !pedestal.isRitualActive()) continue;
+                RitualTheme theme = ritualTheme(pedestal.getRitualType());
+                if (theme == null) continue;
+                BlockPos pos = pedestal.getBlockPos();
+                pose.pushPose();
+                pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+                renderProductRitual(pedestal, entry.getValue(), theme, pose, buffers);
+                pose.popPose();
+            }
+            buffers.endBatch();
+        } finally {
+            RITUALS.clear();
+        }
+    }
 
     @Override
     public void render(DisplayPedestalBlockEntity pedestal, float partialTick, PoseStack pose,
@@ -105,7 +157,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         RitualTheme theme = pedestal.isRitualActive() ? ritualTheme(pedestal.getRitualType()) : null;
         // 先读取整数 tick 再叠加插值，星盘与所有产物核心共用这一个同步时刻。
         float elapsed = pedestal.isRitualActive() ? Math.max(0, pedestal.getRitualElapsed(0) + partialTick) : -1;
-        if (theme != null) renderProductRitual(pedestal, elapsed, theme, pose, buffers);
+        if (theme != null && !IrisCompat.isRenderingShadowPass()) RITUALS.put(pedestal, elapsed);
 
         ItemStack stack = pedestal.getStoredItem();
         if (stack.isEmpty()) return;
@@ -140,6 +192,9 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             }
             tilt = 0;
         }
+        float displayWeight = pedestal.isRitualActive()
+                ? smooth((elapsed - pedestal.getRitualDuration() + 40) / 40) : 1;
+        HaloRitualPost.submitDisplay(pedestal, height, displayWeight);
         pose.pushPose();
         pose.translate(0.5D, height, 0.5D);
         pose.mulPose(Axis.YP.rotationDegrees(spin % 360));
@@ -184,7 +239,8 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         VertexConsumer light = buffers.getBuffer(RITUAL_LIGHT);
         pose.pushPose();
         pose.translate(0.5D, 0.055D, 0.5D);
-        boolean lifeStar = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR;
+        boolean lifeStar = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR
+                || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.ENHANCED_LIFE_STAR;
         boolean octagram = lifeStar || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO;
         float groundAlpha = fade * (1 - hush * 0.8F);
         if (theme == HALO_THEME) groundAlpha *= 1 - smooth((elapsed - swap + 100) / 70);
@@ -269,6 +325,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             if (theme == HALO_THEME) {
                 renderStarRibbon(pose, light, dx, dz, source.getY() - center.getY() + 1.35F,
                         HOVER_HEIGHT + 1.65F * charge - 0.055F, elapsed, sourceIndex, wake);
+                continue;
             } else if (lifeStar) {
                 float stemGrowth = smooth((elapsed - 12 - sourceIndex * 3) / 64.0F);
                 renderLifeStem(pose, light, dx, dz, stemGrowth, theme, 0.72F * wake);
@@ -292,7 +349,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             } else {
                 ring(pose, light, 0.38F, 0.022F, -spin * 3, 1, theme.accent(), 0.65F * wake);
             }
-            if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR) {
+            if (lifeStar) {
                 for (int leaf = 0; leaf < 4; leaf++) {
                     float angle = leaf * TAU / 4 + Mth.PI / 4;
                     renderLifeLeaf(pose, light, Mth.cos(angle) * 0.04F, Mth.sin(angle) * 0.04F,
@@ -839,17 +896,14 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         if (sceneAlpha <= 0.001F) return;
         float starRadius = size * 0.82F * spread;
 
-        // 八枚主星等半径分布，固定指向四边与四角的展示台。
-        for (int i = 0; i < 8; i++) {
-            float angle = i * TAU / 8 - Mth.PI / 2;
-            float x = Mth.cos(angle) * starRadius;
-            float z = Mth.sin(angle) * starRadius;
-            float wake = theme == HALO_THEME ? smooth((elapsed - i * 14) / 28)
-                    : smooth((elapsed - i * 18) / 28);
-            float starSize = 0.16F * (1 - 0.45F * closing);
-            if (theme == HALO_THEME) {
-                fourPointStar(pose, light, x, z, starSize, theme.accent(), 0.9F * sceneAlpha * wake);
-            } else {
+        // 非光环主题的八枚主星等半径分布，固定指向四边与四角的展示台。
+        if (theme != HALO_THEME) {
+            for (int i = 0; i < 8; i++) {
+                float angle = i * TAU / 8 - Mth.PI / 2;
+                float x = Mth.cos(angle) * starRadius;
+                float z = Mth.sin(angle) * starRadius;
+                float wake = smooth((elapsed - i * 18) / 28);
+                float starSize = 0.16F * (1 - 0.45F * closing);
                 star(pose, light, x, z, starSize, theme.accent(), 0.9F * sceneAlpha * wake);
                 float diagonal = starSize * 0.58F;
                 line(pose, light, x - diagonal, z - diagonal, x + diagonal, z + diagonal,
@@ -1063,10 +1117,10 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             float cosA = Mth.cos(a), sinA = Mth.sin(a);
             float cosB = Mth.cos(b), sinB = Mth.sin(b);
             // 相邻扇段共享完全相同的边界顶点，避免逐段独立画线留下细缝，使完整星轨视觉上闭合。
-            vertex(light, matrix, cosA * outer, sinA * outer, color, alpha);
-            vertex(light, matrix, cosB * outer, sinB * outer, color, alpha);
-            vertex(light, matrix, cosB * inner, sinB * inner, color, alpha);
-            vertex(light, matrix, cosA * inner, sinA * inner, color, alpha);
+            vertex(light, matrix, cosA * outer, sinA * outer, 0, 0, color, alpha);
+            vertex(light, matrix, cosA * inner, sinA * inner, 0, 1, color, alpha);
+            vertex(light, matrix, cosB * inner, sinB * inner, 1, 1, color, alpha);
+            vertex(light, matrix, cosB * outer, sinB * outer, 1, 0, color, alpha);
             // NO_CULL 已保证双面可见，不再提交重合的反面，避免重复混合影响透明排序。
         }
     }
@@ -1084,28 +1138,28 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float waist = size * 0.2F;
         PoseStack.Pose matrix = pose.last();
         // 四个象限各由一个四边形拼合：中心 → 轴尖 → 斜向内腰 → 相邻轴尖。
-        vertex(light, matrix, x, z, color, alpha);
-        vertex(light, matrix, x + size, z, color, alpha);
-        vertex(light, matrix, x + waist, z + waist, color, alpha);
-        vertex(light, matrix, x, z + size, color, alpha);
+        vertex(light, matrix, x, z, 0, 0, color, alpha);
+        vertex(light, matrix, x, z + size, 0, 1, color, alpha);
+        vertex(light, matrix, x + waist, z + waist, 1, 1, color, alpha);
+        vertex(light, matrix, x + size, z, 1, 0, color, alpha);
 
-        vertex(light, matrix, x, z, color, alpha);
-        vertex(light, matrix, x, z + size, color, alpha);
-        vertex(light, matrix, x - waist, z + waist, color, alpha);
-        vertex(light, matrix, x - size, z, color, alpha);
+        vertex(light, matrix, x, z, 0, 0, color, alpha);
+        vertex(light, matrix, x - size, z, 0, 1, color, alpha);
+        vertex(light, matrix, x - waist, z + waist, 1, 1, color, alpha);
+        vertex(light, matrix, x, z + size, 1, 0, color, alpha);
 
-        vertex(light, matrix, x, z, color, alpha);
-        vertex(light, matrix, x - size, z, color, alpha);
-        vertex(light, matrix, x - waist, z - waist, color, alpha);
-        vertex(light, matrix, x, z - size, color, alpha);
+        vertex(light, matrix, x, z, 0, 0, color, alpha);
+        vertex(light, matrix, x, z - size, 0, 1, color, alpha);
+        vertex(light, matrix, x - waist, z - waist, 1, 1, color, alpha);
+        vertex(light, matrix, x - size, z, 1, 0, color, alpha);
 
-        vertex(light, matrix, x, z, color, alpha);
-        vertex(light, matrix, x, z - size, color, alpha);
-        vertex(light, matrix, x + waist, z - waist, color, alpha);
-        vertex(light, matrix, x + size, z, color, alpha);
+        vertex(light, matrix, x, z, 0, 0, color, alpha);
+        vertex(light, matrix, x + size, z, 0, 1, color, alpha);
+        vertex(light, matrix, x + waist, z - waist, 1, 1, color, alpha);
+        vertex(light, matrix, x, z - size, 1, 0, color, alpha);
     }
 
-    /** 使用关闭背面剔除的 POSITION_COLOR 四边形，俯视、平视和仰视均可见。 */
+    /** 双面粒子四边形保留线宽，不依赖实体法线与材质编码。 */
     private static void line(PoseStack pose, VertexConsumer light, float x0, float z0, float x1, float z1,
             float width, int color, float alpha) {
         if (alpha <= 0.001F) return;
@@ -1116,15 +1170,19 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float nx = -dz / length * width * 0.5F;
         float nz = dx / length * width * 0.5F;
         PoseStack.Pose matrix = pose.last();
-        vertex(light, matrix, x0 + nx, z0 + nz, color, alpha);
-        vertex(light, matrix, x1 + nx, z1 + nz, color, alpha);
-        vertex(light, matrix, x1 - nx, z1 - nz, color, alpha);
-        vertex(light, matrix, x0 - nx, z0 - nz, color, alpha);
+        vertex(light, matrix, x0 + nx, z0 + nz, 0, 0, color, alpha);
+        vertex(light, matrix, x1 + nx, z1 + nz, 1, 0, color, alpha);
+        vertex(light, matrix, x1 - nx, z1 - nz, 1, 1, color, alpha);
+        vertex(light, matrix, x0 - nx, z0 - nz, 0, 1, color, alpha);
     }
 
-    private static void vertex(VertexConsumer light, PoseStack.Pose pose, float x, float z, int color, float alpha) {
-        light.addVertex(pose, x, 0, z).setColor((color >> 16) & 255, (color >> 8) & 255, color & 255,
-                (int) (Mth.clamp(alpha, 0, 1) * 255));
+    private static void vertex(VertexConsumer light, PoseStack.Pose pose, float x, float z,
+            float u, float v, int color, float alpha) {
+        light.addVertex(pose, x, 0, z)
+                .setColor((color >> 16) & 255, (color >> 8) & 255, color & 255,
+                        (int) (Mth.clamp(alpha, 0, 1) * 255))
+                .setUv(u, v)
+                .setLight(LightTexture.FULL_BRIGHT);
     }
 
     @Override
@@ -1133,6 +1191,10 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         if (pedestal.isRitualActive() && ritualTheme(pedestal.getRitualType()) != null) {
             int radius = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO ? 10 : 8;
             return new AABB(pedestal.getBlockPos()).inflate(radius, 7, radius);
+        }
+        ItemStack stack = pedestal.getStoredItem();
+        if (stack.is(EndboundEmber.STARDUST_WITCH_HALO.get()) || stack.is(EndboundEmber.LIFE_HALO.get())) {
+            return new AABB(pedestal.getBlockPos()).inflate(4.0D);
         }
         return new AABB(pedestal.getBlockPos()).inflate(0.3D, 1.0D, 0.3D);
     }

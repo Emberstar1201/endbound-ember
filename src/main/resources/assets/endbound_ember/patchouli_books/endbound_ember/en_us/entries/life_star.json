@@ -46,6 +46,27 @@
     {
       "type": "patchouli:text",
       "text": "§lPlacement:§r$(br2)Center: Enchanted Golden Apple$(br)Four corners: any flower (Wither Rose excluded)$(br)Midpoints of the four edges: Glistering Melon Slice$(br2)Once placed, right-click any display pedestal to begin the ritual."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "endbound_ember:enhanced_life_star",
+      "title": "Stage 1: Enhanced Life Star",
+      "text": "Keep the full 7×7 natural base and pedestal layout shown earlier.$(br2)Center pedestal: 1 Life Star.$(br)Each of the eight outer pedestals: 1 leaf block.$(br2)Right-click any pedestal to start. Completion consumes the central Life Star and all eight leaf blocks, producing 1 Enhanced Life Star."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stage 2: Life Halo",
+      "text": "Use the same full 7×7 natural base and pedestal layout.$(br2)Center: 1 Enhanced Life Star.$(br)Each corner: 1 flower (except Wither Rose).$(br)Each edge midpoint: 1 leaf block.$(br2)Right-click any pedestal to start. Completion consumes the central Enhanced Life Star, four flowers and four leaf blocks, producing 1 Life Halo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Enhanced Effects",
+      "text": "The same equip rules apply. Base healing rises from 1 to 2 health every 8 ticks; rain healing for you and your tamed creatures rises from 1.5 to 3 every 60 ticks. Below 50% health, revival heals 66% instead of 33% of max health, still on a 3-minute cooldown.$(br2)Girl curing takes half as long; use cooldown is unchanged. Max health, Morning Dew and lethal protection are unchanged. Only the strongest star applies; no stacking. Only item healing improves, not ritual range or pulse rate."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Leaves and Flowers",
+      "text": "Leaves use the shared BlockTags.LEAVES block tag (minecraft:leaves), including tagged modded leaf blocks.$(br2)Flowers accept ItemTags.FLOWERS or BlockTags.FLOWERS (minecraft:flowers), including appropriately tagged modded items or blocks. Wither Rose is always excluded.$(br2)Neither upgrade stage changes the natural base requirements, ritual range or pulses."
     }
   ]
 }

@@ -121,9 +121,15 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final double SHOCKWAVE_RADIUS = 10.0D;
     private static final double SHOCKWAVE_HORIZONTAL_IMPULSE = 1.4D;
     private static final double SHOCKWAVE_VERTICAL_IMPULSE = 0.45D;
-    private static final int SKILL_CROSS = 1, SKILL_ECHO = 2, SKILL_PRAYER = 3, SKILL_CAGE = 4;
+    private static final int SKILL_CROSS = 1, SKILL_ECHO = 2, SKILL_PRAYER = 3, SKILL_CAGE = 4,
+            SKILL_DANMAKU = 5;
     private static final int SKILL_WARNING = 1, SKILL_EXECUTE = 2, SKILL_RECOVER = 3;
-    private static final int[] SKILL_COOLDOWNS = {0, 240, 220, 260, 280};
+    private static final int[] SKILL_COOLDOWNS = {0, 240, 220, 260, 280, 360};
+    private static final int DANMAKU_WARNING_TICKS = 30;
+    private static final int DANMAKU_RECOVERY_TICKS = 80;
+    private static final int[] DANMAKU_LANE_ANGLES = {-48, -24, 24, 48};
+    private static final net.minecraft.core.particles.DustParticleOptions DANMAKU_WARNING_PARTICLE =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.35F, 0.9F, 1.0F), 0.7F);
     private static final double SKILL_HEIGHT = 2.0D;
 
     private static final String STATE_TAG = "AnahitaState";
@@ -165,6 +171,13 @@ public class Anahita extends PathfinderMob implements Enemy {
             .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_IN_BATTLE = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
+
+    private static final EntityDataAccessor<Boolean> DATA_DANMAKU_WARNING = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_DANMAKU_DIRECTION = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_DANMAKU_ORIGIN = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.VECTOR3);
 
     private static final EntityDataAccessor<Boolean> DATA_EMPOWERED = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
@@ -271,8 +284,9 @@ public class Anahita extends PathfinderMob implements Enemy {
     private Vec3 shockwaveOrigin;
     private int shockwaveTicks;
     private int shockwaveCooldown;
-    private int skill, skillPhase, skillTicks, skillStep, skillInterval = 60, nextSkill = SKILL_CROSS;
-    private final int[] skillCooldowns = new int[5];
+    private int skill, skillPhase, skillTicks, skillStep, skillInterval = 60, nextSkill = SKILL_DANMAKU;
+    private int danmakuWaves;
+    private final int[] skillCooldowns = new int[SKILL_COOLDOWNS.length];
     private final List<Vec3> positionHistory = new ArrayList<>();
     private final List<Vec3> echoPositions = new ArrayList<>();
     @Nullable private Vec3 skillOrigin, skillDirection;
@@ -394,6 +408,9 @@ public class Anahita extends PathfinderMob implements Enemy {
         builder.define(DATA_RANGED_STANCE, false);
         builder.define(DATA_CHARGING, false);
         builder.define(DATA_SWORD_QI_CHARGING, false);
+        builder.define(DATA_DANMAKU_WARNING, false);
+        builder.define(DATA_DANMAKU_DIRECTION, new org.joml.Vector3f());
+        builder.define(DATA_DANMAKU_ORIGIN, new org.joml.Vector3f());
         builder.define(DATA_IN_BATTLE, false);
         builder.define(DATA_NPC_COMBAT, false);
         builder.define(DATA_EMPOWERED, false);
@@ -803,6 +820,9 @@ public class Anahita extends PathfinderMob implements Enemy {
             else if (this.state == STATE_IDLE) this.tickNpcCombat();
         }
         super.tick();
+        if (this.level().isClientSide && this.entityData.get(DATA_DANMAKU_WARNING)) {
+            this.showDanmakuWarning();
+        }
     }
 
     private void latchEmpowered() {
@@ -818,6 +838,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private boolean disciplinesAffectChallenger() {
+        if (this.skill == SKILL_DANMAKU) return false;
         if (this.npcTarget != null && this.isCombatTarget(this.npcTarget)) return true;
         ServerPlayer challenger = this.getChallenger();
         return challenger != null && this.isActiveChallenger(challenger) && !isDisciplineImmune(challenger);
@@ -877,7 +898,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
-    /** 四招只在有效单挑期间推进；粒子和判伤共用锁定的几何位置。 */
+    /** 主动招式仅对有效战斗目标推进，预警与执行使用同一组锁定方向。 */
     private void tickSkills(LivingEntity player) {
         if (!this.isCombatTarget(player)) {
             this.clearSkills();
@@ -887,15 +908,17 @@ public class Anahita extends PathfinderMob implements Enemy {
             this.positionHistory.add(player.position());
             if (this.positionHistory.size() > 30) this.positionHistory.remove(0);
         }
-        for (int i = 1; i <= 4; i++) if (this.skillCooldowns[i] > 0) this.skillCooldowns[i]--;
+        for (int i = 1; i < this.skillCooldowns.length; i++) {
+            if (this.skillCooldowns[i] > 0) this.skillCooldowns[i]--;
+        }
         if (this.skillInterval > 0) this.skillInterval--;
         if (this.skill == 0) {
             if (this.skillInterval > 0 || this.shockwaveOrigin != null || this.isCharging()
                     || this.swordQiDirection != null || !this.getSensing().hasLineOfSight(player)
                     || this.distanceToSqr(player) > 20.0D * 20.0D) return;
-            for (int attempt = 0; attempt < 4; attempt++) {
+            for (int attempt = 1; attempt < this.skillCooldowns.length; attempt++) {
                 int candidate = this.nextSkill;
-                this.nextSkill = candidate % 4 + 1;
+                this.nextSkill = candidate % (this.skillCooldowns.length - 1) + 1;
                 if (this.skillCooldowns[candidate] == 0 && this.startSkill(candidate, player)) break;
             }
             return;
@@ -907,6 +930,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             case SKILL_ECHO -> this.tickEcho(player);
             case SKILL_PRAYER -> this.tickPrayer(player);
             case SKILL_CAGE -> this.tickCage(player);
+            case SKILL_DANMAKU -> this.tickDanmaku(player);
             default -> this.finishSkill();
         }
     }
@@ -931,10 +955,23 @@ public class Anahita extends PathfinderMob implements Enemy {
             if (!this.safePath(level, origin, safe) || !this.safeFloor(level, safe)) return false;
             this.skillOrigin = origin;
             this.skillDirection = safe;
-        } else {
+        } else if (candidate == SKILL_CAGE) {
             Vec3 gap = origin.add(5.8D, 0.0D, 0.0D);
             if (!this.safePath(level, origin, gap)) return false;
             this.skillOrigin = origin;
+        } else if (candidate == SKILL_DANMAKU) {
+            Vec3 toward = player.getBoundingBox().getCenter().subtract(this.danmakuOrigin());
+            double horizontal = toward.horizontalDistanceSqr();
+            if (!this.isActiveChallenger(player) || !this.onGround() || horizontal < 64.0D
+                    || horizontal > 324.0D || Math.abs(toward.y) > 3.0D
+                    || this.passiveMark != null || this.counterTicks > 0 || this.sidestepPosition != null
+                    || this.destroyingCross != null) return false;
+            Vec3 side = new Vec3(-toward.z, 0.0D, toward.x).normalize().scale(2.5D);
+            if (!this.safePath(level, origin, origin.add(side))
+                    || !this.safePath(level, origin, origin.subtract(side))) return false;
+            this.skillOrigin = this.danmakuOrigin();
+            this.skillDirection = toward.normalize();
+            this.danmakuWaves = this.isEmpowered() ? 3 : 2;
         }
         this.skill = candidate;
         this.skillPhase = SKILL_WARNING;
@@ -944,6 +981,11 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.skillCooldowns[candidate] = SKILL_COOLDOWNS[candidate];
         this.skillInterval = 80;
         this.cancelCharge();
+        if (candidate == SKILL_DANMAKU) {
+            this.suspendPassive();
+            this.discardLaunchedAttacks();
+            this.updateDanmakuWarning();
+        }
         level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                 this.getSoundSource(), 1.0F, 1.2F);
         return true;
@@ -1095,6 +1137,63 @@ public class Anahita extends PathfinderMob implements Enemy {
         } else if (this.skillTicks >= 16) this.finishSkill();
     }
 
+    private Vec3 danmakuOrigin() {
+        return this.position().add(0.0D, 1.0D, 0.0D);
+    }
+
+    private void updateDanmakuWarning() {
+        double offset = this.skillStep == 0 ? 0.0D : this.skillStep == 1 ? 24.0D : -24.0D;
+        Vec3 direction = this.skillDirection.yRot((float) Math.toRadians(offset));
+        this.entityData.set(DATA_DANMAKU_DIRECTION, direction.toVector3f());
+        this.entityData.set(DATA_DANMAKU_ORIGIN, this.skillOrigin.toVector3f());
+        this.entityData.set(DATA_DANMAKU_WARNING, true);
+    }
+
+    private void showDanmakuWarning() {
+        if (this.tickCount % 5 != 0) return;
+        Vec3 origin = new Vec3(this.entityData.get(DATA_DANMAKU_ORIGIN));
+        Vec3 direction = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION)).normalize();
+        for (int angle : DANMAKU_LANE_ANGLES) {
+            Vec3 lane = direction.yRot((float) Math.toRadians(angle));
+            Vec3 last = origin;
+            for (int distance = 2; distance <= 18; distance += 2) {
+                Vec3 at = origin.add(lane.scale(distance));
+                if (!this.level().hasChunkAt(BlockPos.containing(at))
+                        || this.level().clip(new ClipContext(last, at, ClipContext.Block.COLLIDER,
+                                ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.BLOCK) break;
+                this.level().addParticle(DANMAKU_WARNING_PARTICLE, at.x, at.y, at.z, 0, 0, 0);
+                last = at;
+            }
+        }
+    }
+
+    private void tickDanmaku(LivingEntity player) {
+        if (this.skillPhase == SKILL_WARNING) {
+            if (this.skillTicks < DANMAKU_WARNING_TICKS) return;
+            this.entityData.set(DATA_DANMAKU_WARNING, false);
+            Vec3 origin = this.skillOrigin;
+            Vec3 direction = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION)).normalize();
+            ServerLevel level = (ServerLevel) this.level();
+            for (int angle : DANMAKU_LANE_ANGLES) {
+                this.trackAttack(AnahitaSwordQiEntity.launchDanmaku(level, this, player.getUUID(), origin,
+                        direction.yRot((float) Math.toRadians(angle))));
+            }
+            level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                    this.getSoundSource(), 0.8F, 1.5F);
+            this.skillStep++;
+            this.skillTicks = 0;
+            if (this.skillStep < this.danmakuWaves) this.updateDanmakuWarning();
+            else this.recoverSkill();
+        } else if (this.skillTicks >= DANMAKU_RECOVERY_TICKS) {
+            this.discardLaunchedAttacks();
+            this.finishSkill();
+        }
+    }
+
+    boolean canDanmakuHit(LivingEntity target) {
+        return this.skill == SKILL_DANMAKU && this.isActiveChallenger(target);
+    }
+
     private static void showCage(ServerLevel level, Vec3 origin, double radius) {
         for (int i = 0; i < 48; i++) {
             double angle = 2.0D * Math.PI * i / 48;
@@ -1138,6 +1237,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     private void finishSkill() {
         if (this.skill != 0) this.skillInterval = 80;
         this.skill = 0;
+        this.entityData.set(DATA_DANMAKU_WARNING, false);
         this.skillPhase = 0;
         this.skillTicks = 0;
         this.skillStep = 0;
@@ -1152,7 +1252,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         this.positionHistory.clear();
         java.util.Arrays.fill(this.skillCooldowns, 0);
         this.skillInterval = 60;
-        this.nextSkill = SKILL_CROSS;
+        this.nextSkill = SKILL_DANMAKU;
     }
 
     private void tickShockwave(LivingEntity challenger) {
@@ -1227,6 +1327,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (!(this.level() instanceof ServerLevel level)) return;
         boolean protectedNow = this.isInsideCrossField(challenger);
         this.entityData.set(DATA_CROSS_IMMUNITY, protectedNow);
+        if (this.skill == SKILL_DANMAKU) return;
         if (protectedNow != this.crossImmuneLastTick) {
             if (protectedNow) this.clearDisciplineEffects();
             else this.showPassive(challenger);
@@ -1481,6 +1582,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void showPassive(LivingEntity player) {
+        if (this.skill == SKILL_DANMAKU) return;
         this.entityData.set(DATA_ACTIVE_DISCIPLINES, this.disciplineMask);
         this.entityData.set(DATA_ATTACK_LOCK, this.hasDiscipline(5));
         this.updateBossName();
@@ -1504,7 +1606,10 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void tickPassive(LivingEntity player) {
-        if (!this.isCombatTarget(player) || this.disciplineMask == 0) return;
+        if (!this.isCombatTarget(player) || this.disciplineMask == 0 || this.skill == SKILL_DANMAKU) return;
+        if (this.disciplinesAffectChallenger() && this.entityData.get(DATA_ACTIVE_DISCIPLINES) != this.disciplineMask) {
+            this.showPassive(player);
+        }
         this.disciplineElapsed++;
         if (this.disciplinesAffectChallenger()) {
             this.updatePlayerControls(player);

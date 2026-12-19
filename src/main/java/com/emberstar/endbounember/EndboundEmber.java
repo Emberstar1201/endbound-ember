@@ -1041,6 +1041,8 @@ public class EndboundEmber {
 
     public static final DeferredItem<Item> LIFE_STAR = ITEMS.register("life_star",
             () -> new LifeStarItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> ENHANCED_LIFE_STAR = ITEMS.register("enhanced_life_star",
+            () -> new LifeStarItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 2));
 
     public static final DeferredItem<Item> END_STAR = ITEMS.register("end_star",
             () -> new EndStarItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
@@ -1275,6 +1277,7 @@ public class EndboundEmber {
                         output.accept(createDawnArmorStack(DAWN_LEGGINGS.get(), parameters.holders()));
                         output.accept(createDawnArmorStack(DAWN_BOOTS.get(), parameters.holders()));
                         output.accept(LIFE_STAR.get());
+                        output.accept(ENHANCED_LIFE_STAR.get());
                         output.accept(END_STAR.get());
                         output.accept(OCEAN_STAR.get());
                         output.accept(STARLIGHT_STAR.get());

@@ -104,7 +104,8 @@ public class EndboundEmberClient {
                             ? Math.min(1.0F, (float) entity.getTicksUsingItem() / DawnBreakBowItem.FULL_DRAW_TICKS) : 0.0F);
             // 「模组高清化」开关：开启时已接入的物品改用 64×64 贴图，每帧按配置读取，无需重载资源。
             var highResolution = ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "high_resolution");
-            for (var item : java.util.List.of(EndboundEmber.LIFE_STAR.get(), EndboundEmber.END_STAR.get(),
+            for (var item : java.util.List.of(EndboundEmber.LIFE_STAR.get(), EndboundEmber.ENHANCED_LIFE_STAR.get(),
+                    EndboundEmber.END_STAR.get(),
                     EndboundEmber.OCEAN_STAR.get(), EndboundEmber.STARLIGHT_STAR.get(),
                     EndboundEmber.DAWN_STAR.get(), EndboundEmber.VOID_STAR.get(), EndboundEmber.DAWN_ARROW.get(), dawnBow)) {
                 ItemProperties.register(item, highResolution,

@@ -4,6 +4,7 @@ import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.tlm.TouhouMaidCompat;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.item.LifeHaloEvents;
+import com.emberstar.endbounember.item.LifeStarItem;
 import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 
 import net.minecraft.resources.ResourceLocation;
@@ -61,6 +62,7 @@ public final class TrinketEffects {
 
     private static final String LIFE_BLOOM_COOLDOWN = "EndboundEmberTrinketLifeBloomCooldown";
     private static final String LIFE_REVIVAL_COOLDOWN = "EndboundEmberTrinketLifeRevivalCooldown";
+    private static final String LIFE_LAST_TICK = "EndboundEmberTrinketLifeLastTick";
     private static final String BRACELET_INVULNERABLE_UNTIL = "EndboundEmberTrinketBraceletInvulnerableUntil";
     private static final long LIFE_BLOOM_COOLDOWN_TICKS = 3600L;
     private static final long LIFE_REVIVAL_COOLDOWN_TICKS = 12000L;
@@ -121,9 +123,10 @@ public final class TrinketEffects {
         if (wearer.level().isClientSide) return;
         boolean worn = wears(wearer, item);
 
-        if (item == EndboundEmber.LIFE_STAR.get()) {
-            updateMaxHealth(wearer, worn);
-            if (worn) tickLifeStar(wearer);
+        if (item == EndboundEmber.LIFE_STAR.get() || item == EndboundEmber.ENHANCED_LIFE_STAR.get()) {
+            int multiplier = LifeStarItem.effectMultiplier(wearer);
+            updateMaxHealth(wearer, multiplier > 0);
+            if (multiplier > 0) tickLifeStar(wearer, multiplier);
         } else if (item == EndboundEmber.STARLIGHT_STAR.get()) {
             tickStarlightStar(wearer, worn);
         } else if (item == EndboundEmber.OCEAN_STAR.get()) {
@@ -231,7 +234,7 @@ public final class TrinketEffects {
             }
             return true;
         }
-        if (wears(wearer, EndboundEmber.LIFE_STAR.get())
+        if (LifeStarItem.effectMultiplier(wearer) > 0
                 && wearer.getPersistentData().getLong(LIFE_REVIVAL_COOLDOWN) <= now) {
             for (var effect : new java.util.ArrayList<>(wearer.getActiveEffects())) {
                 if (!effect.getEffect().value().isBeneficial()) wearer.removeEffect(effect.getEffect());
@@ -298,17 +301,21 @@ public final class TrinketEffects {
         return entity instanceof Guardian;
     }
 
-    private static void tickLifeStar(LivingEntity wearer) {
+    private static void tickLifeStar(LivingEntity wearer, int multiplier) {
         long now = wearer.level().getGameTime();
-        // 少女与女仆也只取一次生命环 / 生命星的基础回血，其他生命星被动保留。
-        if (!StardustWitchHaloEvents.wearingLifeHalo(wearer)
-                && wearer.tickCount % 8 == 0 && wearer.getHealth() < wearer.getMaxHealth()) wearer.heal(1.0F);
+        var data = wearer.getPersistentData();
+        if (data.contains(LIFE_LAST_TICK) && data.getLong(LIFE_LAST_TICK) == now) return;
+        data.putLong(LIFE_LAST_TICK, now);
+        // 少女统一入口及女仆逐件回调都只结算一次，优先使用强化版倍率。
+        int regularHealing = multiplier - (StardustWitchHaloEvents.wearingLifeHalo(wearer) ? 1 : 0);
+        if (regularHealing > 0 && wearer.tickCount % 8 == 0
+                && wearer.getHealth() < wearer.getMaxHealth()) wearer.heal(1.0F * regularHealing);
         if (wearer.getHealth() < wearer.getMaxHealth() * 0.5F
-                && wearer.getPersistentData().getLong(LIFE_BLOOM_COOLDOWN) <= now) {
-            wearer.heal(wearer.getMaxHealth() * 0.33F);
-            wearer.getPersistentData().putLong(LIFE_BLOOM_COOLDOWN, now + LIFE_BLOOM_COOLDOWN_TICKS);
+                && data.getLong(LIFE_BLOOM_COOLDOWN) <= now) {
+            wearer.heal(wearer.getMaxHealth() * 0.33F * multiplier);
+            data.putLong(LIFE_BLOOM_COOLDOWN, now + LIFE_BLOOM_COOLDOWN_TICKS);
         }
-        if (wearer.level().isRainingAt(wearer.blockPosition()) && wearer.tickCount % 60 == 0) wearer.heal(1.5F);
+        if (wearer.level().isRainingAt(wearer.blockPosition()) && wearer.tickCount % 60 == 0) wearer.heal(1.5F * multiplier);
     }
 
     private static void tickStarlightStar(LivingEntity wearer, boolean worn) {

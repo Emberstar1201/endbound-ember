@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
 /** 星尘光环引力黑洞的球形客户端渲染器。 */
 public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleEntity> {
@@ -35,8 +36,12 @@ public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleE
         float progress = entity.lifeProgress(partialTick);
         float appear = Math.min(1.0F, (entity.getAgeTicks() + partialTick) / 4.0F);
         float fade = progress > 0.92F ? Math.max(0.0F, (1.0F - progress) / 0.08F) : 1.0F;
-        float radius = RADIUS * appear * fade;
+        Vec3 center = entity.getPosition(partialTick).add(0.0D, 1.0D, 0.0D);
+        float distanceFade = HaloRitualPost.blackHoleDistanceWeight(
+                center.distanceTo(this.entityRenderDispatcher.camera.getPosition()));
+        float radius = RADIUS * appear * fade * distanceFade;
         if (radius <= 0.001F) return;
+        HaloRitualPost.submitBlackHole(center, radius, appear * fade);
 
         pose.pushPose();
         pose.translate(0.0D, 1.0D, 0.0D);
@@ -44,7 +49,7 @@ public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleE
         drawBlackSphere(pose, buffers.getBuffer(RenderType.entitySolid(TEXTURE)), radius);
 
         float time = (entity.getAgeTicks() + partialTick) * 0.035F;
-        drawLensRings(pose, buffers, radius, fade, time);
+        drawLensRings(pose, buffers, radius, appear * fade * distanceFade, time);
         pose.popPose();
     }
 

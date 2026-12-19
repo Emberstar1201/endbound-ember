@@ -59,7 +59,13 @@ public final class RitualAltar {
             stack -> stack.is(Items.ENCHANTED_GOLDEN_APPLE);
     /** 任意花朵，凋零玫瑰除外 */
     private static final Predicate<ItemStack> ANY_FLOWER =
-            stack -> stack.is(ItemTags.FLOWERS) && !stack.is(Items.WITHER_ROSE);
+            stack -> !stack.is(Items.WITHER_ROSE) && (stack.is(ItemTags.FLOWERS)
+                    || stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock().defaultBlockState().is(BlockTags.FLOWERS));
+    private static final Predicate<ItemStack> ANY_LEAVES =
+            stack -> stack.is(ItemTags.LEAVES)
+                    || stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock().defaultBlockState().is(BlockTags.LEAVES);
     private static final Predicate<ItemStack> MELON_SLICE =
             stack -> stack.is(Items.GLISTERING_MELON_SLICE);
 
@@ -159,14 +165,16 @@ public final class RitualAltar {
                     || state.is(BlockTags.NYLIUM),
             false, 3, "block.endbound_ember.display_pedestal.base_plant");
 
-    /**
-     * 生命光环：中心放生命之星，四角放任意花朵，四正放附魔金苹果。
-     * 复用生命之星的完整 7×7 自然底座规则，环的半径仍允许 1～3。
-     */
+    private static final Definition ENHANCED_LIFE_STAR = new Definition(
+            RitualType.ENHANCED_LIFE_STAR, stack -> stack.is(EndboundEmber.LIFE_STAR.get()), 1, 3, SlotMode.RING,
+            ANY_LEAVES, "message.endbound_ember.ritual.item_any_leaves",
+            ANY_LEAVES, "message.endbound_ember.ritual.item_any_leaves",
+            LIFE_STAR.base(), LIFE_STAR.baseFollowsRadius(), LIFE_STAR.baseRadius(), LIFE_STAR.baseKey());
+
     private static final Definition LIFE_HALO = new Definition(
-            RitualType.LIFE_HALO, stack -> stack.is(EndboundEmber.LIFE_STAR.get()), 1, 3, SlotMode.RING,
+            RitualType.LIFE_HALO, stack -> stack.is(EndboundEmber.ENHANCED_LIFE_STAR.get()), 1, 3, SlotMode.RING,
             ANY_FLOWER, "block.endbound_ember.display_pedestal.item_any_flower",
-            ENCHANTED_APPLE, "item.minecraft.enchanted_golden_apple",
+            ANY_LEAVES, "message.endbound_ember.ritual.item_any_leaves",
             LIFE_STAR.base(), LIFE_STAR.baseFollowsRadius(), LIFE_STAR.baseRadius(), LIFE_STAR.baseKey());
 
     /**
@@ -201,7 +209,7 @@ public final class RitualAltar {
             false, 3, "block.minecraft.end_stone");
 
     private static final List<Definition> DEFINITIONS = List.of(
-            HALO, AMULET, ANAHITA, LIFE_STAR, LIFE_HALO, OCEAN_STAR, VOID_STAR, HEROBRINE);
+            HALO, AMULET, ANAHITA, LIFE_STAR, ENHANCED_LIFE_STAR, LIFE_HALO, OCEAN_STAR, VOID_STAR, HEROBRINE);
 
     private RitualAltar() {
     }
