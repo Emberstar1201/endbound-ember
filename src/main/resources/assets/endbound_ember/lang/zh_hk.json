@@ -670,6 +670,8 @@
   "gui.endbound_ember.girl.crank.incompatible": "目前的機械動力版本不支援少女操作手搖曲柄。",
   "endbound_ember.time_turbulence.dragged_in": "§5時空裂隙：§r維度間的縫隙把你捲進了時間亂流……",
   "key.endbound_ember.girl_interaction": "少女互動",
+  "key.endbound_ember.girl_chat": "少女聊天",
+  "gui.endbound_ember.ai.input_hint": "同 %s 傾偈（Enter 傳送，Esc 取消）",
   "gui.endbound_ember.girl.title": "少女互動",
   "gui.endbound_ember.girl.dialogue": "AI 對話",
   "gui.endbound_ember.girl.events": "事件簿",

@@ -641,6 +641,8 @@
   "commands.endbound_ember.ysm_halo.enabled": "YSM halo rendering enabled",
   "commands.endbound_ember.ysm_halo.disabled": "YSM halo rendering disabled",
   "key.endbound_ember.girl_interaction": "Girl Interaction",
+  "key.endbound_ember.girl_chat": "Girl Chat",
+  "gui.endbound_ember.ai.input_hint": "Talk to %s (Enter to send, Esc to cancel)",
   "key.categories.endbound_ember": "Endbound Ember",
   "key.endbound_ember.wind_ripple": "Toggle Wind Ripple",
   "gui.endbound_ember.girl.title": "Girl Interaction",

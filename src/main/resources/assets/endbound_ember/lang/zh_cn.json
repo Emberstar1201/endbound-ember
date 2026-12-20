@@ -677,6 +677,8 @@
     "commands.endbound_ember.ysm_halo.enabled":  "已开启 YSM 光环渲染",
     "commands.endbound_ember.ysm_halo.disabled":  "已关闭 YSM 光环渲染",
     "key.endbound_ember.girl_interaction":  "少女互动",
+    "key.endbound_ember.girl_chat":  "少女聊天",
+    "gui.endbound_ember.ai.input_hint":  "与 %s 对话（回车发送，Esc 取消）",
     "key.categories.endbound_ember":  "终界之烬",
     "key.endbound_ember.wind_ripple":  "切换风踏涟漪",
     "gui.endbound_ember.girl.title":  "少女互动",

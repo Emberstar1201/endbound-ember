@@ -26,14 +26,11 @@ public final class GirlInteractionScreen extends Screen {
     protected void init() {
         clearWidgets();
         int x = Math.max(8, width - 178);
-        int y = height / 2 - (expanded ? 104 : 76);
+        int y = height / 2 - (expanded ? 92 : 64);
         addRenderableWidget(Button.builder(Component.literal(expanded ? "-" : "+"), button -> {
             expanded = !expanded;
             rebuildWidgets();
         }).bounds(x - 24, y, 20, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.girl.dialogue"),
-                button -> minecraft.setScreen(new AiDialogueScreen(this, entityId))).bounds(x, y, 160, 20).build());
-        y += 24;
         if (expanded) {
             addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.girl.events"),
                     button -> minecraft.setScreen(new AiMemoryScreen(this, entityId))).bounds(x + 10, y, 150, 20).build());
@@ -91,7 +88,7 @@ public final class GirlInteractionScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = Math.max(8, width - 178);
-        int y = height / 2 - (expanded ? 128 : 100);
+        int y = height / 2 - (expanded ? 116 : 88);
         graphics.drawString(font, title, x, y, 0xFFFFFF);
         ZombieGirl girl = currentGirl();
         if (girl != null) {
