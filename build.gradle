@@ -162,10 +162,12 @@ dependencies {
     // 帕秋莉：软依赖，仅开发运行时加载，用于验证图鉴与创造模式分区里的《终界之书》
     localRuntime "maven.modrinth:patchouli:BIogJv2D"
 
-    // TaCZ 1.2.0-hotfix2：弱网环境可通过 -PtaczJar 指向启动器中的本地文件。
-    def spearJar = providers.gradleProperty('spearJar').orElse('D:/PCL/.minecraft/versions/1.21.1-NeoForge_21.1.268/mods/spear-backport-neoforge-1.8.1-1.21.1.jar').get()
-    compileOnly files(spearJar)
+    // 长矛回溯 1.8.1：默认从 Modrinth Maven 解析，GitHub Actions 和其他 Fork 可直接构建；
+    // 弱网环境可通过 -PspearJar=路径 指向启动器中的本地文件。
+    def spearJar = providers.gradleProperty('spearJar').orNull
+    compileOnly(spearJar ? files(spearJar) : 'maven.modrinth:backported-spears:XmobtMNK')
 
+    // TaCZ 1.2.0-hotfix2：弱网环境可通过 -PtaczJar 指向启动器中的本地文件。
     def taczJar = providers.gradleProperty('taczJar').orNull
     compileOnly(taczJar ? files(taczJar) : 'maven.modrinth:SzzJttH8:ynVt8gti')
 
