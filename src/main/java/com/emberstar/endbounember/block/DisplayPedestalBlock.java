@@ -67,14 +67,6 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
     /** 碰撞箱：底座与台面均为整格宽，高度到台面顶部 16 像素 */
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
 
-    /** Herobrine 召唤法阵的外圈半径（格） */
-    private static final double NECRO_RING_OUTER = 2.75D;
-    /** Herobrine 召唤法阵的内圈半径（格） */
-    private static final double NECRO_RING_INNER = 1.85D;
-    /** 外圈 / 内圈一次绘制使用的魂火粒子数 */
-    private static final int NECRO_RING_OUTER_POINTS = 14;
-    private static final int NECRO_RING_INNER_POINTS = 10;
-
     /** 悬浮动画的生效距离：玩家在此范围内才推进动画，超出后动画冻结 */
     private static final double ANIMATION_RANGE = 48.0D;
 
@@ -158,10 +150,15 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         if (level.getNearestPlayer(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                 ANIMATION_RANGE, false) != null) {
             pedestal.advanceAnimation();
-            if (pedestal.isRitualActive()
-                    && pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HALO
-                    && pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
-                spawnItemRitualParticles(level, pos, pedestal);
+            if (pedestal.isRitualActive()) {
+                if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
+                    long elapsed = pedestal.getRitualElapsed(0);
+                    if (elapsed >= 0 && elapsed < pedestal.getRitualDuration()) {
+                        spawnNecroAmbience(level, pos, elapsed);
+                    }
+                } else if (pedestal.getRitualType() != DisplayPedestalBlockEntity.RitualType.HALO) {
+                    spawnItemRitualParticles(level, pos, pedestal);
+                }
             }
         }
     }
@@ -324,8 +321,6 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
         long elapsed = level.getGameTime() - pedestal.getRitualStartTime();
         if (level instanceof ServerLevel serverLevel) {
             if (type == DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
-                // 亡灵法阵一直铺在地上，四角下界之星的能量在召唤前持续流向中心
-                spawnNecroCircle(serverLevel, pos, elapsed);
                 if (elapsed < type.swapTick()) {
                     spawnSoulStreams(serverLevel, pos, pedestal, elapsed);
                     spawnSummonCharge(serverLevel, pos, elapsed, type.swapTick());
@@ -575,41 +570,26 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
                 cx, cy, cz, 90, 0.4D, 0.4D, 0.4D, 0.25D);
     }
 
-    /**
-     * 亡灵风魔法阵：铺在底座表面上、随时间缓慢旋转的两圈魂火符文环，
-     * 外加四道斜向刻纹与中心升腾的灵魂、灰烬。
-     */
-    private static void spawnNecroCircle(ServerLevel level, BlockPos pos, long elapsed) {
+    /** 法阵底纹交给客户端矢量渲染，此处仅按同步时钟每 4 tick 补充少量中央氛围粒子。 */
+    private static void spawnNecroAmbience(Level level, BlockPos pos, long elapsed) {
+        if (elapsed % 4 != 0) return;
         double cx = pos.getX() + 0.5D;
         double cz = pos.getZ() + 0.5D;
-        // 贴在底座顶面（展示台摆在底座上，底座顶面即展示台所在层的地面）
-        double y = pos.getY() + 0.06D;
-        double spin = elapsed * 0.06D;
-        drawRing(level, cx, y, cz, NECRO_RING_OUTER, NECRO_RING_OUTER_POINTS, spin, ParticleTypes.SOUL_FIRE_FLAME);
-        drawRing(level, cx, y, cz, NECRO_RING_INNER, NECRO_RING_INNER_POINTS, -spin * 1.4D, ParticleTypes.SOUL);
-        // 四个斜角的刻纹，与外圈一起反向旋转
-        for (int i = 0; i < 4; i++) {
-            double angle = Math.PI * 0.25D + i * Math.PI * 0.5D - spin * 0.6D;
-            for (int k = 1; k <= 3; k++) {
-                double r = 0.8D + k * 0.32D;
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        cx + Math.cos(angle) * r, y, cz + Math.sin(angle) * r,
-                        1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
-        }
-        // 中心的黑烟柱与飘散的灰烬
-        level.sendParticles(ParticleTypes.SOUL, cx, pos.getY() + 1.1D, cz, 2, 0.12D, 0.25D, 0.12D, 0.01D);
-        level.sendParticles(ParticleTypes.ASH, cx, pos.getY() + 0.35D, cz, 2, 0.85D, 0.05D, 0.85D, 0.01D);
-    }
-
-    /** 在地面上画一圈粒子 */
-    private static void drawRing(ServerLevel level, double cx, double y, double cz, double radius,
-            int points, double rotation, net.minecraft.core.particles.SimpleParticleType particle) {
-        double step = Math.PI * 2.0D / points;
-        for (int i = 0; i < points; i++) {
-            double angle = rotation + i * step;
-            level.sendParticles(particle, cx + Math.cos(angle) * radius, y, cz + Math.sin(angle) * radius,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+        for (int i = 0; i < 2; i++) {
+            level.addParticle(ParticleTypes.SOUL,
+                    cx + level.random.nextGaussian() * 0.12D,
+                    pos.getY() + 1.1D + level.random.nextGaussian() * 0.25D,
+                    cz + level.random.nextGaussian() * 0.12D,
+                    level.random.nextGaussian() * 0.01D,
+                    level.random.nextGaussian() * 0.01D,
+                    level.random.nextGaussian() * 0.01D);
+            level.addParticle(ParticleTypes.ASH,
+                    cx + level.random.nextGaussian() * 0.85D,
+                    pos.getY() + 0.35D + level.random.nextGaussian() * 0.05D,
+                    cz + level.random.nextGaussian() * 0.85D,
+                    level.random.nextGaussian() * 0.01D,
+                    level.random.nextGaussian() * 0.01D,
+                    level.random.nextGaussian() * 0.01D);
         }
     }
 
@@ -780,6 +760,12 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             return false;
         }
         RitualAltar.Match match = result.match();
+        if (match.definition().type() == DisplayPedestalBlockEntity.RitualType.HALO
+                && !RitualAltar.haloLocationValid(level, match.center())) {
+            player.displayClientMessage(
+                    Component.translatable("block.endbound_ember.display_pedestal.halo_location_requirement"), true);
+            return false;
+        }
         if (!(level.getBlockEntity(match.center()) instanceof DisplayPedestalBlockEntity centerPedestal)) {
             return false;
         }

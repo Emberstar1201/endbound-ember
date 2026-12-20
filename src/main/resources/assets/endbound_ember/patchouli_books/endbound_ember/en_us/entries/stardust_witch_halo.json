@@ -13,6 +13,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Acquisition",
+      "text": "The ritual must be held in the End, and the altar's center pedestal must be below Y=5 (Y ≤ 4). On a 7×7 End Stone base, place 12 display pedestals: the Stardust Cord Bracelet in the center, one Void Stardust on each of the eight ring positions at radius 3, and one Emberstar at each of the four outer cardinal positions at radius 4. Right-click any pedestal to begin, consuming 120,000 experience points and all 12 materials.$(br2)Each world rolls once when first opened: with a 10% chance, an altar ruin generates around the origin (0,0,0) on the End's lowest layer, its bottom floor centered on the origin and all 12 pedestals empty."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Stardust Protection",
       "text": "Reduces damage by 99%, prevents lethal damage, and blocks true damage and harmful effects. Falling into the void returns players to a respawn point.$(br2)Most mobs leave you alone unless provoked. With L2Hostility installed, Ragnarok cannot seal your equipment."
     }

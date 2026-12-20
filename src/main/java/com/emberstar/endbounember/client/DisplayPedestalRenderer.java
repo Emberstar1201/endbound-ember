@@ -69,6 +69,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
     private static final int LILAC = 0xC4ADFF;
     private static final int STARLIGHT = 0xA9ECFF;
     private static final int PALE_GOLD = 0xFFEBC4;
+    private static final float HALO_BEAM_HEIGHT = 128.0F;
 
     private record RitualTheme(int primary, int secondary, int accent) {}
 
@@ -84,9 +85,10 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
                     net.minecraft.resources.ResourceLocation.withDefaultNamespace("alt")));
     private static final RitualTheme OCEAN_THEME = new RitualTheme(0x387FDB, 0x67E5EC, 0xD3FCFF);
     private static final RitualTheme VOID_THEME = new RitualTheme(0x4B217F, 0xB367FF, 0xE3C4FF);
+    private static final RitualTheme NECRO_THEME = new RitualTheme(0x348C92, 0x91E8E4, 0xD4F9EC);
 
     private static RitualTheme ritualTheme(DisplayPedestalBlockEntity.RitualType type) {
-        // 召唤不产生物品，继续使用原有演出；所有产物共用星盘与诞生光效的同一套配色。
+        // 所有仪式共用代码生成的法阵材质，召唤只复用地面绘制，不套用产物动画。
         return switch (type) {
             case HALO -> HALO_THEME;
             case AMULET -> AMULET_THEME;
@@ -94,7 +96,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             case LIFE_STAR, ENHANCED_LIFE_STAR, LIFE_HALO -> LIFE_THEME;
             case OCEAN_STAR -> OCEAN_THEME;
             case VOID_STAR -> VOID_THEME;
-            case HEROBRINE -> null;
+            case HEROBRINE -> NECRO_THEME;
         };
     }
 
@@ -158,6 +160,8 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         // 先读取整数 tick 再叠加插值，星盘与所有产物核心共用这一个同步时刻。
         float elapsed = pedestal.isRitualActive() ? Math.max(0, pedestal.getRitualElapsed(0) + partialTick) : -1;
         if (theme != null && !IrisCompat.isRenderingShadowPass()) RITUALS.put(pedestal, elapsed);
+        // 召唤的末影水晶保留原悬浮演出，仅把地面法阵登记给矢量绘制阶段。
+        if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HEROBRINE) theme = null;
 
         ItemStack stack = pedestal.getStoredItem();
         if (stack.isEmpty()) return;
@@ -216,6 +220,14 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float swap = pedestal.getRitualType().swapTick();
         float duration = pedestal.getRitualDuration();
         if (elapsed >= duration) return;
+        if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO
+                || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+            renderHaloAscension(pedestal, elapsed, theme, pose, buffers.getBuffer(RITUAL_LIGHT));
+        }
+        if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HEROBRINE) {
+            renderNecroGround(pose, buffers.getBuffer(RITUAL_LIGHT), elapsed, duration);
+            return;
+        }
         if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
             renderLifeHaloRitual(pedestal, elapsed, pose, buffers);
             return;
@@ -241,30 +253,24 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         pose.translate(0.5D, 0.055D, 0.5D);
         boolean lifeStar = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_STAR
                 || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.ENHANCED_LIFE_STAR;
+        boolean amuletRite = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.AMULET
+                || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.ANAHITA;
         boolean octagram = lifeStar || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO;
         float groundAlpha = fade * (1 - hush * 0.8F);
         if (theme == HALO_THEME) groundAlpha *= 1 - smooth((elapsed - swap + 100) / 70);
         float trace = smooth(elapsed / 50);
         if (octagram) {
-            // 生命之星直接复用光环的正八芒星与三层断弧，方向叶片仍按材料台坐标独立映射。
+            // 生命之星保留光环的正八芒星，方向叶片仍按材料台坐标独立映射。
             renderHaloGround(pose, light, radius, elapsed, swap, spin, groundAlpha, theme);
+            if (theme == HALO_THEME) renderHaloCompass(pose, light, elapsed, swap, spin, groundAlpha);
         } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.OCEAN_STAR) {
             renderOceanGround(pose, light, radius, elapsed, swap, groundAlpha, theme);
         } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.VOID_STAR) {
             renderVoidGround(pose, light, radius, elapsed, swap, groundAlpha, theme);
         } else {
-            // 其他产物仪式沿用原有星盘底纹与对应主题刻线。
-            ring(pose, light, radius, 0.035F, -spin, trace, theme.primary(), 0.65F * groundAlpha);
-            ring(pose, light, radius * 0.94F, 0.014F, spin, trace, theme.secondary(), 0.55F * groundAlpha);
-            ring(pose, light, radius * 0.62F, 0.022F, spin, trace, theme.accent(), 0.45F * groundAlpha);
-            for (int i = 0; i < 24; i++) {
-                float a = i * TAU / 24 - spin;
-                float r0 = radius * 0.97F;
-                float r1 = radius * (i % 3 == 0 ? 1.055F : 1.015F);
-                float alpha = groundAlpha * smooth((elapsed - i) / 15);
-                line(pose, light, Mth.cos(a) * r0, Mth.sin(a) * r0,
-                        Mth.cos(a) * r1, Mth.sin(a) * r1, 0.022F, theme.accent(), alpha * 0.5F);
-            }
+            // 只替换外围底纹；下方八芒星的连线、转速和显现方式保持原样。
+            renderSealFrame(pose, light, radius, -spin * 0.2F, trace, theme, groundAlpha, false);
+            ring(pose, light, radius * 0.32F, 0.018F, 0, trace, theme.accent(), 0.35F * groundAlpha);
             for (int i = 0; i < 8; i++) {
                 float a = i * TAU / 8 + spin * 0.3F;
                 float b = a + 3 * TAU / 8;
@@ -319,12 +325,26 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             float dx = source.getX() - center.getX();
             float dz = source.getZ() - center.getZ();
             if (theme == HALO_THEME) {
-                wake = smooth((elapsed - 16 - sourceIndex * 11) / 16) * groundAlpha;
-                if (wake <= 0.001F) continue;
-            }
-            if (theme == HALO_THEME) {
-                renderStarRibbon(pose, light, dx, dz, source.getY() - center.getY() + 1.35F,
-                        HOVER_HEIGHT + 1.65F * charge - 0.055F, elapsed, sourceIndex, wake);
+                float sourceY = source.getY() - center.getY() + 1.35F;
+                float coreY = HOVER_HEIGHT + 1.65F * charge - 0.055F;
+                boolean outer = dx * dx + dz * dz >= 16.0F;
+                // 中心开始凝聚（swap - 100）时，材料台的光束开始慢慢熄灭。
+                float beamAlpha = 1 - smooth((elapsed - (swap - 100)) / 80);
+                if (outer) {
+                    // 外侧四方四份普通星尘先依次点亮并朝天射出光束，再沿四条引星桥汇入内圈对应的虚无星尘。
+                    int order = ringSector(dx, dz, 4);
+                    renderHaloPedestalBeam(pose, light, dx, dz, sourceY, elapsed,
+                            10 + order * 8, order, true, beamAlpha);
+                    float linkAlpha = groundAlpha * (1 - smooth((elapsed - 300 - order * 18) / 130));
+                    renderOuterStarLink(pose, light, dx, dz, sourceY, elapsed, order, linkAlpha);
+                    renderStarRibbon(pose, light, dx, dz, sourceY, coreY, elapsed, order, groundAlpha, true);
+                } else {
+                    // 内圈八份虚无星尘接住引星后依次点亮并射出光束，星流再沿各自的弧度汇入核心。
+                    int order = ringSector(dx, dz, 8);
+                    renderHaloPedestalBeam(pose, light, dx, dz, sourceY, elapsed,
+                            118 + order * 6, order, false, beamAlpha);
+                    renderStarRibbon(pose, light, dx, dz, sourceY, coreY, elapsed, order, groundAlpha, false);
+                }
                 continue;
             } else if (lifeStar) {
                 float stemGrowth = smooth((elapsed - 12 - sourceIndex * 3) / 64.0F);
@@ -339,6 +359,8 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
                 line(pose, light, dx, dz, dx * (1 - trace), dz * (1 - trace),
                         0.02F, theme.secondary(), 0.3F * wake);
             }
+            // 两种护符只保留材料台向核心汇入的输送线，不再在材料台上绘制圆环套十字的标记。
+            if (amuletRite) continue;
             pose.pushPose();
             pose.translate(dx, source.getY() - center.getY() + 1.4D, dz);
             if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.VOID_STAR) {
@@ -394,6 +416,10 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
         if (lifeStar) {
             renderLifeCrown(pose, light, height, elapsed, fade, theme);
+        } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.AMULET) {
+            renderDawnRitual(pose, light, elapsed, swap, duration, height, theme);
+        } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.ANAHITA) {
+            renderAnahitaSonnet(pose, light, buffers, elapsed, swap, duration, height, theme);
         } else {
             for (int i = 0; i < 3; i++) {
                 pose.pushPose();
@@ -419,6 +445,237 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
+    /** 晨曦护符仪式：暖金地平线、三层朝阳弧与扇形晨光，另有四张发光书页绕核心翻飞。 */
+    private static void renderDawnRitual(PoseStack pose, VertexConsumer light,
+            float elapsed, float swap, float duration, float height, RitualTheme theme) {
+        float afterglow = Math.max(1F, duration - swap);
+        float appear = smooth(elapsed / 55);
+        float charge = smooth(elapsed / (swap - 20));
+        // 晨日在材料替换前后收拢，余辉阶段只剩扩散的日光与书页淡出。
+        float dawn = appear * (1 - smooth((elapsed - swap + 4) / Math.min(44F, afterglow)));
+        float release = elapsed < swap ? 0
+                : smooth((elapsed - swap + 2) / 12)
+                        * (1 - smooth((elapsed - swap - 6) / Math.max(1F, afterglow - 6)));
+        float horizonAlpha = 0.6F * dawn + 0.7F * release;
+        pose.pushPose();
+        pose.translate(0.5D, height - 0.32D, 0.5D);
+        faceCamera(pose);
+        if (horizonAlpha > 0.004F) {
+            line(pose, light, -1.55F, 0F, 1.55F, 0F, 0.085F, theme.primary(), 0.12F * horizonAlpha);
+            line(pose, light, -1.35F, 0F, 1.35F, 0F, 0.026F, theme.secondary(), 0.8F * horizonAlpha);
+            float opening = smooth((elapsed - 12) / Math.max(1F, swap - 70));
+            for (int layer = 0; layer < 3; layer++) {
+                // 每层左右两段四分之一弧从地平线两端向天顶合拢，连成一轮初升的朝阳。
+                float fraction = 0.25F * opening * (1F - layer * 0.16F);
+                if (fraction <= 0.002F) continue;
+                float radius = 0.74F + layer * 0.21F + release * 0.3F;
+                float brightness = 1F - layer * 0.2F;
+                float leftRotation = Mth.PI - TAU * fraction;
+                ring(pose, light, radius, 0.05F, 0F, fraction, theme.primary(), 0.12F * dawn * brightness);
+                ring(pose, light, radius, 0.05F, leftRotation, fraction,
+                        theme.primary(), 0.12F * dawn * brightness);
+                ring(pose, light, radius, 0.022F, 0F, fraction, theme.accent(), 0.78F * dawn * brightness);
+                ring(pose, light, radius, 0.022F, leftRotation, fraction,
+                        theme.accent(), 0.78F * dawn * brightness);
+            }
+            // 九道扇形晨光从晨日边缘向天空舒展，随蓄力伸长、随余辉扩散。
+            float rayAlpha = dawn * (0.4F + 0.32F * charge) + 0.55F * release;
+            float reach = 0.18F + 0.2F * charge + 0.45F * release;
+            for (int ray = 0; ray < 9; ray++) {
+                float a = Mth.PI * (0.14F + ray * 0.72F / 8F);
+                float root = 0.78F + 0.03F * (ray & 1) + release * 0.28F;
+                float tip = root + reach * ((ray & 1) == 0 ? 1F : 0.68F);
+                float dx = Mth.cos(a), dz = Mth.sin(a);
+                line(pose, light, dx * root, dz * root, dx * tip, dz * tip,
+                        0.018F, (ray & 1) == 0 ? theme.secondary() : theme.accent(), 0.5F * rayAlpha);
+            }
+        }
+        float sunRise = 0.1F * charge + 0.12F * release;
+        pose.pushPose();
+        pose.translate(0D, 0D, sunRise);
+        fourPointStar(pose, light, 0F, 0F, 0.16F + 0.14F * charge, theme.accent(),
+                0.85F * dawn + 0.7F * release);
+        ring(pose, light, 0.34F + 0.12F * charge, 0.016F, elapsed * 0.01F, 0.5F,
+                theme.secondary(), 0.52F * dawn);
+        pose.popPose();
+        pose.popPose();
+
+        // 四张晨曦书页绕核心缓慢上浮，像被晨风翻开的诗页。
+        for (int page = 0; page < 4; page++) {
+            float show = smooth((elapsed - 28 - page * 14) / 38)
+                    * (1 - smooth((elapsed - swap) / afterglow));
+            if (show <= 0.004F) continue;
+            float angle = page * TAU / 4 + elapsed * 0.011F;
+            float progress = Mth.clamp(elapsed / swap, 0, 1);
+            float lift = 0.28F + 0.5F * progress + 0.07F * Mth.sin(elapsed * 0.06F + page * 1.9F);
+            pose.pushPose();
+            pose.translate(0.5D + Mth.cos(angle) * 1.72F, height - 0.25D + lift,
+                    0.5D + Mth.sin(angle) * 1.72F);
+            pose.mulPose(Axis.YP.rotation(-angle + Mth.PI * 0.5F));
+            pose.mulPose(Axis.XP.rotation(0.35F + 0.12F * Mth.sin(elapsed * 0.045F + page)));
+            float halfW = 0.29F;
+            float halfD = 0.20F;
+            line(pose, light, -halfW, -halfD, halfW, -halfD, 0.018F, theme.secondary(), 0.72F * show);
+            line(pose, light, halfW, -halfD, halfW, halfD, 0.018F, theme.secondary(), 0.72F * show);
+            line(pose, light, halfW, halfD, -halfW, halfD, 0.018F, theme.secondary(), 0.72F * show);
+            line(pose, light, -halfW, halfD, -halfW, -halfD, 0.018F, theme.secondary(), 0.72F * show);
+            line(pose, light, 0F, -halfD, 0F, halfD, 0.014F, theme.secondary(), 0.5F * show);
+            for (int row = 0; row < 3; row++) {
+                float z = -halfD + 0.09F + row * 0.055F;
+                line(pose, light, -halfW + 0.07F, z, halfW - 0.07F - row * 0.04F, z,
+                        0.013F, theme.accent(), (0.55F - row * 0.1F) * show);
+            }
+            pose.popPose();
+        }
+    }
+
+    /** 阿娜希塔护符仪式：十四戒律化作十四行诗分两列逐行浮现，外圈十四道紫金书脊随诗行升起。 */
+    private static void renderAnahitaSonnet(PoseStack pose, VertexConsumer light, MultiBufferSource buffers,
+            float elapsed, float swap, float duration, float height, RitualTheme theme) {
+        // 诗行与书脊在替换产物前淡尽，随后由通用诞生动画接过核心。
+        float hold = 1 - smooth((elapsed - (swap - 34)) / 28);
+        if (hold <= 0.004F) return;
+        var font = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(0.5D, height + 0.12D, 0.5D);
+        pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+        pose.scale(-0.025F, -0.025F, 0.025F);
+        for (int i = 0; i < 14; i++) {
+            float appear = smooth((elapsed - 62 - i * 11) / 24);
+            float alpha = appear * hold;
+            if (alpha <= 0.004F) continue;
+            String key = "endbound_ember.anahita_disciplines."
+                    + (i == 4 ? "peace_be_with_you" : Integer.toString(i + 1)) + ".name";
+            var lineText = net.minecraft.network.chat.Component.translatable(key);
+            int column = i / 7;
+            int row = i % 7;
+            float centerX = column == 0 ? -78F : 78F;
+            float x = centerX + (column == 0 ? 1F : -1F) * (1F - appear) * 26F;
+            float y = -36F + row * 12F + (1F - appear) * 13F;
+            int baseColor = column == 0 ? theme.primary() : theme.secondary();
+            int color = baseColor | ((int) (255 * alpha) << 24);
+            font.drawInBatch(lineText, x - font.width(lineText) / 2F, y, color, true,
+                    pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL,
+                    0, LightTexture.FULL_BRIGHT);
+        }
+        float titleAlpha = smooth((elapsed - 232) / 30) * hold;
+        if (titleAlpha > 0.004F) {
+            var title = net.minecraft.network.chat.Component
+                    .translatable("endbound_ember.anahita_disciplines.title")
+                    .append(" · ")
+                    .append(net.minecraft.network.chat.Component
+                            .translatable("entity.endbound_ember.anahita.passive.sonnet"));
+            int titleColor = theme.accent() | ((int) (255 * titleAlpha) << 24);
+            font.drawInBatch(title, -font.width(title) / 2F, -62F, titleColor, true,
+                    pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL,
+                    0, LightTexture.FULL_BRIGHT);
+        }
+        pose.popPose();
+
+        // 十四根书脊光柱与诗行同步升起，紫金交替，顶端各悬一点诗光。
+        for (int i = 0; i < 14; i++) {
+            float appear = smooth((elapsed - 62 - i * 11) / 22);
+            float alpha = appear * hold;
+            if (alpha <= 0.004F) continue;
+            float angle = i * TAU / 14 - elapsed * 0.0012F + Mth.PI / 14;
+            float px = 0.5F + Mth.cos(angle) * 2.25F;
+            float pz = 0.5F + Mth.sin(angle) * 2.25F;
+            float top = 0.35F + (1.35F + 0.35F * (i & 1)) * smooth((elapsed - 62 - i * 11) / 26);
+            int spineColor = (i & 1) == 0 ? theme.primary() : theme.secondary();
+            streak(pose, light, px, 0.12F, pz, px, top, pz, 0.07F, spineColor, 0.1F * alpha);
+            streak(pose, light, px, 0.12F, pz, px, top, pz, 0.024F, theme.accent(), 0.7F * alpha);
+            pose.pushPose();
+            pose.translate(px, top, pz);
+            faceCamera(pose);
+            fourPointStar(pose, light, 0F, 0F, 0.09F + 0.05F * appear,
+                    (i & 1) == 0 ? theme.secondary() : theme.primary(), 0.75F * alpha);
+            pose.popPose();
+        }
+    }
+
+    /** 末段先收拢光环，再从核心上方向天空释放；与法阵和物品共用同步时钟。 */
+    private static void renderHaloAscension(DisplayPedestalBlockEntity pedestal, float elapsed, RitualTheme theme,
+            PoseStack pose, VertexConsumer light) {
+        float swap = pedestal.getRitualType().swapTick();
+        float age = elapsed - swap;
+        float charge = smooth((age + 100) / 100);
+        float chargeAlpha = charge * (1 - smooth(age / 8));
+        float release = pedestal.isRitualSwapped() ? smooth(age / 3) * (1 - smooth((age - 26) / 50)) : 0;
+        release *= 1 - smooth((elapsed - pedestal.getRitualDuration() + 12) / 12);
+        if (chargeAlpha < 0.004F && release < 0.004F) return;
+        float settle = smooth(age / (pedestal.getRitualDuration() - swap));
+        float coreHeight = HOVER_HEIGHT + 1.65F * smooth(elapsed / (swap - 20)) * (1 - settle);
+        pose.pushPose();
+        pose.translate(0.5D, coreHeight + 0.65D, 0.5D);
+        if (chargeAlpha > 0.004F) {
+            for (int layer = 0; layer < 3; layer++) {
+                pose.pushPose();
+                pose.translate(0, layer * 0.45F * (1 - charge), 0);
+                float radius = (0.9F + layer * 0.2F) * (1 - charge) + 0.16F;
+                ring(pose, light, radius, 0.055F, 0, 1, theme.primary(), 0.12F * chargeAlpha);
+                ring(pose, light, radius, 0.018F, 0, 1, theme.secondary(), 0.65F * chargeAlpha);
+                pose.popPose();
+            }
+            for (int strand = 0; strand < 4; strand++) {
+                float x = 0, y = 0, z = 0;
+                for (int segment = 0; segment <= 12; segment++) {
+                    float t = segment / 12F;
+                    float angle = strand * TAU / 4 + elapsed * 0.07F + t * Mth.PI;
+                    float radius = (0.65F * (1 - charge) + 0.12F) * (1 - t);
+                    float nx = Mth.cos(angle) * radius;
+                    float ny = t * (1 + charge * 1.5F);
+                    float nz = Mth.sin(angle) * radius;
+                    if (segment > 0) streak(pose, light, x, y, z, nx, ny, nz,
+                            0.025F, theme.accent(), chargeAlpha * (1 - t * 0.7F));
+                    x = nx;
+                    y = ny;
+                    z = nz;
+                }
+            }
+        }
+        if (release > 0.004F) {
+            // 三层多边形柱面与逐顶点渐隐构成光芯和柔光，不使用信标纹理或专用光束管线。
+            float rise = smooth(age / 18);
+            float height = HALO_BEAM_HEIGHT * rise;
+            float pulse = 1 + 0.045F * Mth.sin(age * 0.45F);
+            renderAscensionColumn(pose, light, height, 0.62F * pulse, theme.primary(), 0.09F * release);
+            renderAscensionColumn(pose, light, height, 0.28F * pulse, theme.secondary(), 0.28F * release);
+            renderAscensionColumn(pose, light, height, 0.085F * pulse, 0xFFFFFF, 0.75F * release);
+            for (int wave = 0; wave < 3; wave++) {
+                float travel = (age - wave * 9) / 32;
+                if (travel <= 0 || travel >= 1) continue;
+                pose.pushPose();
+                pose.translate(0, HALO_BEAM_HEIGHT * smooth(travel), 0);
+                float alpha = Mth.sin(travel * Mth.PI) * release;
+                ring(pose, light, 0.65F + travel * 0.15F, 0.035F, 0, 1, theme.secondary(), alpha * 0.65F);
+                pose.popPose();
+            }
+        }
+        pose.popPose();
+    }
+
+    private static void renderAscensionColumn(PoseStack pose, VertexConsumer light, float height,
+            float radius, int color, float alpha) {
+        if (height < 0.01F) return;
+        int bands = Math.max(1, Mth.ceil(height / 8));
+        PoseStack.Pose matrix = pose.last();
+        for (int band = 0; band < bands; band++) {
+            for (int side = 0; side < 16; side++) {
+                for (int corner = 0; corner < 4; corner++) {
+                    float t = (band + (corner < 2 ? 0 : 1)) / (float) bands;
+                    float angle = ((side + (corner == 1 || corner == 2 ? 1 : 0)) % 16) * TAU / 16;
+                    float edge = smooth((t - 0.82F) / 0.18F);
+                    float width = radius * (1 - edge * 0.35F);
+                    light.addVertex(matrix, Mth.cos(angle) * width, height * t, Mth.sin(angle) * width)
+                            .setColor((color >> 16) & 255, (color >> 8) & 255, color & 255,
+                                    (int) (255 * alpha * (1 - edge)))
+                            .setUv(0.5F, 0.5F)
+                            .setLight(LightTexture.FULL_BRIGHT);
+                }
+            }
+        }
+    }
+
     private static void renderLifeHaloRitual(DisplayPedestalBlockEntity pedestal, float elapsed,
             PoseStack pose, MultiBufferSource buffers) {
         VertexConsumer light = buffers.getBuffer(RITUAL_LIGHT);
@@ -432,8 +689,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         // 独立双层法阵取代材料台与核心之间的连线，中心展示区域保持留白。
         float trace = smooth(elapsed / 100);
         float rotation = elapsed * 0.0015F;
-        ring(pose, light, 5.35F, 0.035F, rotation, trace, LIFE_THEME.secondary(), 0.65F * alive);
-        ring(pose, light, 4.95F, 0.025F, -rotation, trace, LIFE_THEME.primary(), 0.75F * alive);
+        renderSealFrame(pose, light, 5.35F, rotation, trace, LIFE_THEME, alive, false);
         ring(pose, light, 1.05F, 0.025F, 0, trace, LIFE_THEME.secondary(), 0.4F * alive);
         float starAlpha = appear * (1 - smooth((elapsed - swap) / (pedestal.getRitualDuration() - swap)));
         // 每次跨三个顶点闭合为正八芒星，固定朝向，不恢复材料台到核心的辐射连线。
@@ -449,14 +705,6 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             float endZ = Mth.lerp(draw, z, Mth.sin(toAngle) * 4.7F);
             line(pose, light, x, z, endX, endZ, 0.075F, LIFE_THEME.primary(), 0.35F * starAlpha);
             line(pose, light, x, z, endX, endZ, 0.026F, LIFE_THEME.secondary(), 0.8F * starAlpha);
-        }
-        for (int mark = 0; mark < 48; mark++) {
-            float angle = mark * TAU / 48 + rotation;
-            float wake = smooth((trace - mark / 48.0F) * 12);
-            float inner = mark % 4 == 0 ? 5.02F : 5.17F;
-            line(pose, light, Mth.cos(angle) * inner, Mth.sin(angle) * inner,
-                    Mth.cos(angle) * 5.29F, Mth.sin(angle) * 5.29F, 0.022F,
-                    LIFE_THEME.secondary(), 0.55F * alive * wake);
         }
         for (int petal = 0; petal < 8; petal++) {
             float angle = petal * TAU / 8 + rotation;
@@ -515,7 +763,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float crown = smooth((elapsed - 160) / 140) * alive + bloom;
         pose.pushPose();
         pose.translate(0.5D, height + 0.38D, 0.5D);
-        // 开放的叶冠只画轮廓，不绘制包裹物品的实心花苞或光柱。
+        // 开放的叶冠只画轮廓，上射光柱从冠顶起步，不包裹展示物品。
         for (int leaf = 0; leaf < 12; leaf++) {
             float angle = leaf * TAU / 12 + elapsed * 0.0025F;
             float radius = 0.82F + 0.12F * Mth.sin(elapsed * 0.035F);
@@ -563,20 +811,105 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
-    private static void renderStarRibbon(PoseStack pose, VertexConsumer light, float dx, float dz,
-            float sourceY, float coreY, float tick, int index, float alpha) {
-        float growth = smooth((tick - 140 - index * 8) / 95);
-        float bend = 0.32F + 0.13F * Mth.sin(tick * 0.032F + index);
+    /** 星尘光环的四道地面弧轨位于外侧星尘之间，收束时缩短并旋入八芒星外缘。 */
+    private static void renderHaloCompass(PoseStack pose, VertexConsumer light,
+            float elapsed, float swap, float spin, float alpha) {
+        float closing = smooth((elapsed - (swap - 200)) / 160);
+        for (int order = 0; order < 4; order++) {
+            float appear = smooth((elapsed - 22 - order * 9) / 42);
+            if (appear <= 0.001F) continue;
+            float center = Mth.PI / 4 + order * Mth.PI / 2 + spin * 0.06F + closing * Mth.PI / 4;
+            float fraction = 0.25F * appear * (1 - closing * 0.72F);
+            if (fraction <= 0.002F) continue;
+            float rotation = center - fraction * Mth.PI;
+            float radius = 4.08F - closing * 0.72F;
+            ring(pose, light, radius, 0.06F, rotation, fraction, STARLIGHT, 0.12F * alpha * appear);
+            ring(pose, light, radius, 0.018F, rotation, fraction, PALE_GOLD, 0.62F * alpha * appear);
+        }
+    }
+
+    /**
+     * 材料台除中心外不再绘制圆环四角星标记，改为依次点亮并朝天空射出细长光束；
+     * 光束在中心开始凝聚后缓慢熄灭。
+     */
+    private static void renderHaloPedestalBeam(PoseStack pose, VertexConsumer light,
+            float dx, float dz, float sourceY, float elapsed, float start, int order,
+            boolean outer, float alpha) {
+        float appear = smooth((elapsed - start) / 22);
+        if (appear <= 0.002F || alpha <= 0.002F) return;
+        float rise = smooth((elapsed - start) / 34);
+        float pulse = 1.0F + 0.06F * Mth.sin(elapsed * 0.32F + order * 1.7F);
+        float height = 28.0F * rise * pulse;
+        int auraColor = outer ? PALE_GOLD : LILAC;
+        int midColor = outer ? PALE_GOLD : STARLIGHT;
+        int coreColor = outer ? 0xFFFFFF : STARLIGHT;
+        pose.pushPose();
+        pose.translate(dx, sourceY, dz);
+        renderAscensionColumn(pose, light, height, 0.30F * pulse, auraColor, 0.10F * alpha * appear);
+        renderAscensionColumn(pose, light, height, 0.15F * pulse, midColor, 0.24F * alpha * appear);
+        renderAscensionColumn(pose, light, height, 0.052F * pulse, coreColor, 0.72F * alpha * appear);
+        pose.popPose();
+    }
+
+    /** 从外侧星尘弯向内圈对应虚无星尘的引星桥，并带一颗沿桥前进的引星。 */
+    private static void renderOuterStarLink(PoseStack pose, VertexConsumer light,
+            float dx, float dz, float sourceY, float elapsed, int order, float alpha) {
+        float growth = smooth((elapsed - 48 - order * 9) / 56);
+        if (growth <= 0.002F || alpha <= 0.002F) return;
+        float targetX = dx * 0.75F, targetZ = dz * 0.75F;
         float x = dx, y = sourceY, z = dz;
-        for (int i = 1; i <= 20 && growth > 0; i++) {
-            float t = growth * i / 20;
+        for (int i = 1; i <= 14; i++) {
+            float t = growth * i / 14F;
+            float arc = 4 * t * (1 - t);
+            float nx = Mth.lerp(t, dx, targetX);
+            float nz = Mth.lerp(t, dz, targetZ);
+            float ny = sourceY + 0.42F * arc;
+            float pulse = 0.5F + 0.5F * Mth.cos(t * TAU - elapsed * 0.12F);
+            streak(pose, light, x, y, z, nx, ny, nz, 0.048F, STARLIGHT, alpha * 0.16F);
+            streak(pose, light, x, y, z, nx, ny, nz, 0.013F, PALE_GOLD, alpha * (0.35F + pulse * 0.55F));
+            x = nx;
+            y = ny;
+            z = nz;
+        }
+        float travel = (elapsed * 0.015F + order * 0.25F) % 1F * growth;
+        float arc = 4 * travel * (1 - travel);
+        float cx = Mth.lerp(travel, dx, targetX);
+        float cz = Mth.lerp(travel, dz, targetZ);
+        pose.pushPose();
+        pose.translate(cx, sourceY + 0.42F * arc, cz);
+        faceCamera(pose);
+        fourPointStar(pose, light, 0F, 0F, 0.075F, PALE_GOLD, alpha * growth);
+        pose.popPose();
+    }
+
+    /** 按方位把环绕点映射为顺时针索引，使引星、节点与星流按次序对称点亮。 */
+    private static int ringSector(float dx, float dz, int sectors) {
+        return Math.floorMod(Math.round(Math.atan2(dz, dx) / (TAU / sectors)), sectors);
+    }
+
+    private static void renderStarRibbon(PoseStack pose, VertexConsumer light, float dx, float dz,
+            float sourceY, float coreY, float tick, int index, float alpha, boolean outer) {
+        float start = outer ? 236F + index * 14F : 140F + index * 8F;
+        float growth = smooth((tick - start) / 95);
+        if (growth <= 0.002F || alpha <= 0.002F) return;
+        // 外侧星流用暖金外晕与近白内芯，与内圈虚无星尘的淡紫、星蓝双色相互交织。
+        int auraColor = outer ? PALE_GOLD : LILAC;
+        int coreColor = outer ? 0xFFFFFF : STARLIGHT;
+        float auraWidth = outer ? 0.078F : 0.065F;
+        float coreWidth = outer ? 0.018F : 0.016F;
+        float bend = (outer ? -0.4F : 0.32F)
+                + (outer ? 0.09F : 0.13F) * Mth.sin(tick * 0.032F + index);
+        float x = dx, y = sourceY, z = dz;
+        for (int i = 1; i <= 20; i++) {
+            float t = growth * i / 20F;
             float arc = 4 * t * (1 - t);
             float nx = dx * (1 - t) - dz * bend * arc;
             float nz = dz * (1 - t) + dx * bend * arc;
             float ny = Mth.lerp(t, sourceY, coreY) + 1.3F * arc;
             float pulse = 0.5F + 0.5F * Mth.cos(t * TAU - tick * 0.11F);
-            streak(pose, light, x, y, z, nx, ny, nz, 0.065F, LILAC, alpha * 0.19F);
-            streak(pose, light, x, y, z, nx, ny, nz, 0.016F, STARLIGHT, alpha * (0.25F + pulse * 0.7F));
+            streak(pose, light, x, y, z, nx, ny, nz, auraWidth, auraColor, alpha * 0.19F);
+            streak(pose, light, x, y, z, nx, ny, nz, coreWidth, coreColor,
+                    alpha * (0.25F + pulse * 0.7F));
             x = nx;
             y = ny;
             z = nz;
@@ -717,7 +1050,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
-    /** 虚空法阵由悬离的碎片、向内侵蚀的裂隙与不断坠入中心的断环构成。 */
+    /** 虚空保留断裂感，以四段双环和四道内侵裂隙形成留白清晰的封印。 */
     private static void renderVoidGround(PoseStack pose, VertexConsumer light, float radius, float elapsed,
             float swap, float alpha, RitualTheme theme) {
         if (alpha <= 0.001F) return;
@@ -726,44 +1059,19 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float closing = smooth((elapsed - swap + 44) / 44);
         float spread = 1 - 0.78F * closing;
         float spin = -elapsed * 0.004F;
-
-        // 错位的尖角碎片留出明确断口，不组成完整的星盘外框。
-        for (int shard = 0; shard < 12; shard++) {
-            float angle = shard * TAU / 12 + spin * 0.5F;
-            float offset = (shard & 1) == 0 ? 0.02F : -0.02F;
-            float outer = size * (0.94F + offset) * spread;
-            float inner = size * (0.83F - offset) * spread;
-            float leftX = Mth.cos(angle - 0.1F) * outer;
-            float leftZ = Mth.sin(angle - 0.1F) * outer;
-            float rightX = Mth.cos(angle + 0.1F) * outer;
-            float rightZ = Mth.sin(angle + 0.1F) * outer;
-            float tipX = Mth.cos(angle + 0.04F) * inner;
-            float tipZ = Mth.sin(angle + 0.04F) * inner;
-            float wake = smooth((elapsed - 10 - shard * 3) / 42) * alpha;
-            line(pose, light, leftX, leftZ, rightX, rightZ, 0.04F, theme.primary(), 0.9F * wake);
-            line(pose, light, leftX, leftZ, tipX, tipZ, 0.025F, theme.secondary(), 0.75F * wake);
-            line(pose, light, tipX, tipZ, rightX, rightZ, 0.016F, theme.accent(), 0.55F * wake);
-        }
-
-        // 裂隙与材料连线错开半个方位，从破碎外框逐节侵入中央。
-        for (int i = 0; i < 8; i++) {
-            float angle = i * TAU / 8 + Mth.PI / 8 + spin * 0.25F;
-            float r = size * 0.78F * spread;
-            float growth = smooth((elapsed - 35 - i * 4) / 80);
+        renderSealFrame(pose, light, size * spread, spin, open, theme, alpha, true);
+        for (int i = 0; i < 4; i++) {
+            float angle = i * TAU / 4 + Mth.PI / 4 + spin;
+            float r = size * 0.76F * spread;
             renderVoidRift(pose, light, Mth.cos(angle) * r, Mth.sin(angle) * r,
-                    growth, theme, 0.72F * alpha);
+                    smooth((elapsed - 35 - i * 8) / 80), theme, 0.65F * alpha);
         }
-
-        // 断环只向内坠落，进入空心裂口时隐去，与海洋向外扩散的水波相反。
-        for (int band = 0; band < 3; band++) {
-            float fall = (elapsed / 95 + band / 3.0F) % 1;
-            float r = size * (0.17F + 0.5F * (1 - fall)) * spread;
-            float fallAlpha = Mth.sin(fall * Mth.PI) * open * alpha;
-            for (int arc = 0; arc < 3; arc++) {
-                float angle = arc * TAU / 3 + band * 0.37F + spin;
-                ring(pose, light, r, 0.09F, angle, 0.16F, theme.primary(), 0.22F * fallAlpha);
-                ring(pose, light, r, 0.023F, angle, 0.16F, theme.secondary(), 0.72F * fallAlpha);
-            }
+        float fall = (elapsed / 95) % 1;
+        float r = size * (0.17F + 0.45F * (1 - fall)) * spread;
+        float fallAlpha = Mth.sin(fall * Mth.PI) * open * alpha;
+        for (int arc = 0; arc < 4; arc++) {
+            ring(pose, light, r, 0.022F, arc * TAU / 4 + spin, 0.12F,
+                    theme.secondary(), 0.6F * fallAlpha);
         }
     }
 
@@ -791,7 +1099,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
-    /** 海洋法阵以八道卷浪围合潮汐，三股螺旋海流向中央汇聚。 */
+    /** 海洋法阵以双环和四枚卷浪围合潮汐，中央仅保留一道外扩涟漪。 */
     private static void renderOceanGround(PoseStack pose, VertexConsumer light, float radius, float elapsed,
             float swap, float alpha, RitualTheme theme) {
         if (alpha <= 0.001F) return;
@@ -800,40 +1108,18 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         float closing = smooth((elapsed - swap + 36) / 36);
         float spread = 1 - 0.65F * closing;
 
-        // 水波由中心向外扩散，波头、波尾均淡出，循环时不会突然跳回中心。
-        for (int i = 0; i < 3; i++) {
-            float wave = (elapsed / 105 + i / 3.0F) % 1;
-            float r = size * (0.2F + 0.68F * wave) * spread;
-            float waveAlpha = Mth.sin(wave * Mth.PI) * open * alpha;
-            ring(pose, light, r, 0.09F, 0, 1, theme.primary(), 0.12F * waveAlpha);
-            ring(pose, light, r, 0.025F, 0, 1, theme.secondary(), 0.62F * waveAlpha);
-        }
-
-        for (int i = 0; i < 8; i++) {
-            float angle = i * TAU / 8;
-            float r = size * 0.76F * spread;
-            float growth = smooth((elapsed - 20 - i * 5) / 65);
-            renderOceanWave(pose, light, Mth.cos(angle) * r, Mth.sin(angle) * r,
-                    angle + Mth.PI / 2, size * 0.18F * spread, growth,
-                    theme, 0.82F * alpha);
-        }
-
-        for (int arm = 0; arm < 3; arm++) {
-            float extent = smooth((elapsed - 45 - arm * 10) / 80);
-            float previousX = 0, previousZ = 0;
-            for (int i = 0; i <= 40; i++) {
-                float t = Math.min(i / 40.0F, extent);
-                float angle = arm * TAU / 3 - elapsed * 0.008F + t * TAU * 0.7F;
-                float r = size * (0.64F - 0.48F * t) * spread;
-                float x = Mth.cos(angle) * r, z = Mth.sin(angle) * r;
-                if (i > 0) {
-                    line(pose, light, previousX, previousZ, x, z, 0.032F,
-                            theme.secondary(), 0.6F * alpha);
-                }
-                previousX = x;
-                previousZ = z;
-                if (t >= extent) break;
-            }
+        renderSealFrame(pose, light, size * spread, -elapsed * 0.001F, open, theme, alpha, false);
+        // 只保留一道外扩涟漪与四枚卷浪，避免螺旋和多层水环淹没法阵轮廓。
+        float wave = (elapsed / 105) % 1;
+        float r = size * (0.2F + 0.6F * wave) * spread;
+        float waveAlpha = Mth.sin(wave * Mth.PI) * open * alpha;
+        ring(pose, light, r, 0.024F, 0, 1, theme.secondary(), 0.5F * waveAlpha);
+        for (int i = 0; i < 4; i++) {
+            float angle = i * TAU / 4;
+            float waveRadius = size * 0.62F * spread;
+            renderOceanWave(pose, light, Mth.cos(angle) * waveRadius, Mth.sin(angle) * waveRadius,
+                    angle + Mth.PI / 2, size * 0.16F * spread,
+                    smooth((elapsed - 20 - i * 10) / 65), theme, 0.75F * alpha);
         }
     }
 
@@ -885,7 +1171,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
-    /** 光环与生命之星共用的终幕星图：正八芒星与三层断弧展开后，一起向核心闭合。 */
+    /** 光环与生命之星共用的终幕星图：保留正八芒星，外围几何封印随星图一起闭合。 */
     private static void renderHaloGround(PoseStack pose, VertexConsumer light, float radius, float elapsed,
             float swap, float spin, float alpha, RitualTheme theme) {
         float size = Math.min(radius, 3.15F);
@@ -931,21 +1217,9 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
                     0.026F, theme.primary(), 0.64F * sceneAlpha);
         }
 
-        // 断弧逐层展开并保持缓慢错位旋转；它们不是三个完整同心圆，而是一件正在合拢的星冠。
-        for (int layer = 0; layer < 3; layer++) {
-            float reveal = smooth((elapsed - 160 - layer * 30) / 180);
-            int arcs = 8 - layer * 2;
-            float arcFraction = (0.065F + layer * 0.045F) * reveal;
-            float r = size * (0.96F - layer * 0.23F) * spread;
-            float direction = (layer & 1) == 0 ? 1 : -1;
-            int color = layer == 0 ? theme.primary() : layer == 1 ? theme.secondary() : theme.accent();
-            for (int arc = 0; arc < arcs; arc++) {
-                float midpoint = arc * TAU / arcs + layer * 0.19F + spin * 0.35F * direction;
-                ring(pose, light, r, 0.035F - layer * 0.005F,
-                        midpoint - TAU * arcFraction * 0.5F, arcFraction,
-                        color, (0.8F - layer * 0.08F) * sceneAlpha);
-            }
-        }
+        // 外围收束为双环与八枚几何刻印，沿用原收拢时序；上方八芒星完全不变。
+        renderSealFrame(pose, light, size * 0.96F * spread, spin * 0.18F,
+                smooth((elapsed - 160) / 180), theme, sceneAlpha, false);
     }
 
     /** 两层错位叶片分别指向四边与四角，保留八方向叶冠，并跟随光环时序收束。 */
@@ -1097,6 +1371,61 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
     }
 
+    /** 简洁封印外框：双细环、八个菱形刻印和方位短线，不依赖预绘制法阵贴图。 */
+    private static void renderSealFrame(PoseStack pose, VertexConsumer light, float radius, float rotation,
+            float reveal, RitualTheme theme, float alpha, boolean broken) {
+        if (radius <= 0.001F || reveal <= 0.001F || alpha <= 0.001F) return;
+        int arcs = broken ? 4 : 1;
+        float extent = broken ? 0.20F : 1;
+        for (int arc = 0; arc < arcs; arc++) {
+            float start = rotation + arc * TAU / arcs;
+            ring(pose, light, radius, 0.028F, start, extent * reveal,
+                    theme.secondary(), 0.7F * alpha);
+            ring(pose, light, radius * 0.90F, 0.016F, start, extent * reveal,
+                    theme.primary(), 0.6F * alpha);
+        }
+        for (int mark = 0; mark < 8; mark++) {
+            float angle = rotation + (mark + 0.5F) * TAU / 8;
+            float wake = smooth(reveal * 8 - mark) * alpha;
+            float dx = Mth.cos(angle), dz = Mth.sin(angle);
+            float cx = dx * radius * 0.95F, cz = dz * radius * 0.95F;
+            float radial = radius * 0.028F, tangent = radius * 0.019F;
+            float x0 = cx + dx * radial, z0 = cz + dz * radial;
+            float x1 = cx - dz * tangent, z1 = cz + dx * tangent;
+            float x2 = cx - dx * radial, z2 = cz - dz * radial;
+            float x3 = cx + dz * tangent, z3 = cz - dx * tangent;
+            line(pose, light, x0, z0, x1, z1, 0.016F, theme.accent(), 0.65F * wake);
+            line(pose, light, x1, z1, x2, z2, 0.016F, theme.accent(), 0.65F * wake);
+            line(pose, light, x2, z2, x3, z3, 0.016F, theme.accent(), 0.65F * wake);
+            line(pose, light, x3, z3, x0, z0, 0.016F, theme.accent(), 0.65F * wake);
+            line(pose, light, dx * radius, dz * radius, dx * radius * 1.035F, dz * radius * 1.035F,
+                    0.02F, theme.secondary(), 0.6F * wake);
+        }
+    }
+
+    /** 召唤底纹改为客户端连续几何：双环、四个内向三角封印和空心核心。 */
+    private static void renderNecroGround(PoseStack pose, VertexConsumer light, float elapsed, float duration) {
+        float reveal = smooth(elapsed / 60);
+        float alpha = reveal * (1 - smooth((elapsed - duration + 30) / 30));
+        if (alpha <= 0.001F) return;
+        pose.pushPose();
+        pose.translate(0.5D, 0.06D, 0.5D);
+        renderSealFrame(pose, light, 2.75F, elapsed * 0.003F, reveal, NECRO_THEME, alpha, false);
+        ring(pose, light, 1.1F, 0.023F, 0, reveal, NECRO_THEME.secondary(), 0.5F * alpha);
+        for (int i = 0; i < 4; i++) {
+            float angle = Mth.PI / 4 + i * TAU / 4;
+            float dx = Mth.cos(angle), dz = Mth.sin(angle);
+            float ax = dx * 2.15F - dz * 0.25F, az = dz * 2.15F + dx * 0.25F;
+            float bx = dx * 2.15F + dz * 0.25F, bz = dz * 2.15F - dx * 0.25F;
+            float tx = dx * 1.45F, tz = dz * 1.45F;
+            float wake = smooth((elapsed - 25 - i * 10) / 45) * alpha;
+            line(pose, light, ax, az, bx, bz, 0.025F, NECRO_THEME.secondary(), wake);
+            line(pose, light, bx, bz, tx, tz, 0.025F, NECRO_THEME.secondary(), wake);
+            line(pose, light, tx, tz, ax, az, 0.025F, NECRO_THEME.secondary(), wake);
+        }
+        pose.popPose();
+    }
+
     private static float smooth(float value) {
         float t = Mth.clamp(value, 0, 1);
         return t * t * (3 - 2 * t);
@@ -1186,11 +1515,31 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
     }
 
     @Override
+    public boolean shouldRender(DisplayPedestalBlockEntity pedestal, Vec3 camera) {
+        if (pedestal.isRitualActive()
+                && (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO
+                || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO)) {
+            // 按相机到高柱包围盒的距离判断，抬头或飞到柱身旁时不因远离底座而消失。
+            AABB bounds = getRenderBoundingBox(pedestal);
+            double x = Mth.clamp(camera.x, bounds.minX, bounds.maxX);
+            double y = Mth.clamp(camera.y, bounds.minY, bounds.maxY);
+            double z = Mth.clamp(camera.z, bounds.minZ, bounds.maxZ);
+            return camera.distanceToSqr(x, y, z) < (double) getViewDistance() * getViewDistance();
+        }
+        return BlockEntityRenderer.super.shouldRender(pedestal, camera);
+    }
+
+    @Override
     public AABB getRenderBoundingBox(DisplayPedestalBlockEntity pedestal) {
         // 按最大波纹范围扩展裁剪盒，避免转身时仍在视野边缘的仪式突然消失。
         if (pedestal.isRitualActive() && ritualTheme(pedestal.getRitualType()) != null) {
             int radius = pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO ? 10 : 8;
-            return new AABB(pedestal.getBlockPos()).inflate(radius, 7, radius);
+            AABB bounds = new AABB(pedestal.getBlockPos()).inflate(radius, 7, radius);
+            if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.HALO
+                    || pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+                return bounds.expandTowards(0, HALO_BEAM_HEIGHT, 0);
+            }
+            return bounds;
         }
         ItemStack stack = pedestal.getStoredItem();
         if (stack.is(EndboundEmber.STARDUST_WITCH_HALO.get()) || stack.is(EndboundEmber.LIFE_HALO.get())) {

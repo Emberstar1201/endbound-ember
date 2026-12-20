@@ -34,9 +34,12 @@ import java.util.function.Predicate;
  * {@link Issue} 列表，供动作栏提示与粒子高亮使用。</p>
  */
 public final class RitualAltar {
-    /** 环绕展示台距离中心的最大半径。 */
-    public static final int MAX_RADIUS = 3;
+    /** 环绕展示台距离中心的最大半径，星尘光环的四份外侧星尘位于半径 4。 */
+    public static final int MAX_RADIUS = 4;
     private static final int AMULET_BASE_RADIUS = 3;
+    private static final int HALO_OUTER_RADIUS = 4;
+    /** 星尘光环的中心展示台必须低于 5 格高度，即最大允许 Y=4。 */
+    private static final int HALO_MAX_CENTER_Y = 4;
 
     private static final Predicate<ItemStack> CORD =
             stack -> stack.is(EndboundEmber.STARDUST_CORD_BRACELET.get());
@@ -212,6 +215,11 @@ public final class RitualAltar {
             HALO, AMULET, ANAHITA, LIFE_STAR, ENHANCED_LIFE_STAR, LIFE_HALO, OCEAN_STAR, VOID_STAR, HEROBRINE);
 
     private RitualAltar() {
+    }
+
+    /** 星尘光环只能在末地举行，且祭坛中心展示台高度必须小于 5。 */
+    public static boolean haloLocationValid(Level level, BlockPos center) {
+        return level.dimension().equals(Level.END) && center.getY() <= HALO_MAX_CENTER_Y;
     }
 
     /** 核心物品是否为仪式核心。 */
@@ -416,6 +424,13 @@ public final class RitualAltar {
                             ? new Slot(dx, dz, definition.cornerItem(), definition.cornerKey())
                             : new Slot(dx, dz, definition.edgeItem(), definition.edgeKey()));
                 }
+            }
+        }
+        // 星尘光环在内圈八份虚无星尘之外，还要求四方半径 4 各放一份普通星尘。
+        if (definition == HALO && radius == definition.maxRadius()) {
+            for (int[] dir : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                slots.add(new Slot(dir[0] * HALO_OUTER_RADIUS, dir[1] * HALO_OUTER_RADIUS,
+                        EMBERSTARS, "item.endbound_ember.emberstar"));
             }
         }
         return slots;

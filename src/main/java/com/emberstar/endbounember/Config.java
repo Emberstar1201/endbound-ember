@@ -74,6 +74,24 @@ public class Config {
                     "不影响溺尸娘、战斗增援、营地、刷怪蛋、命令或转换生成。")
             .defineInRange("zombieGirlNaturalSpawnMaxY", 100, -64, 319);
 
+    /** 亡灵少女（丧尸娘/溺尸娘）野外自动补刷总开关，仅服务器配置生效。 */
+    public static final ModConfigSpec.BooleanValue UNDEAD_GIRL_NATURAL_SPAWN_ENABLED = SERVER_BUILDER
+            .comment("Enable the natural replenishment spawner for wild zombie girls and drowned girls.",
+                    "Disabling stops natural spawning only; tamed girls, camps, combat reinforcements and spawn eggs are unaffected.")
+            .define("undeadGirlNaturalSpawnEnabled", true);
+
+    /** 补刷检查间隔（刻）：每轮检查只轮询处理一名玩家，间隔越大服务器负担越低。 */
+    public static final ModConfigSpec.IntValue UNDEAD_GIRL_SPAWN_INTERVAL_TICKS = SERVER_BUILDER
+            .comment("Ticks between natural spawn checks (40-7200, default 200).",
+                    "Each check rotates through one player, so larger values reduce server load.")
+            .defineInRange("undeadGirlSpawnIntervalTicks", 200, 40, 7200);
+
+    /** 每名玩家周围 96 格内允许存在的野生亡灵少女总数上限，0 表示关闭自然补刷。 */
+    public static final ModConfigSpec.IntValue UNDEAD_GIRL_MAX_NEARBY = SERVER_BUILDER
+            .comment("Maximum wild zombie girls and drowned girls within 96 blocks of a player (0-32, default 8).",
+                    "0 disables natural spawning. Tamed girls are not counted.")
+            .defineInRange("undeadGirlMaxNearby", 8, 0, 32);
+
     /** 加速火把总开关 */
     public static final ModConfigSpec.BooleanValue ACCELERATOR_TORCH_ENABLED = BUILDER
             .comment("Enable the accelerator torch.",

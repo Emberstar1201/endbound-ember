@@ -945,8 +945,8 @@ public class EndboundEmber {
     public static final int HALO_RITUAL_DURATION = 800;
     /** 星尘光环的获取仪式：第 680 tick 结算，剩余时间用于产物展示。 */
     public static final int HALO_RITUAL_SWAP_TICK = 680;
-    /** 星尘光环的获取仪式：祭坛方块（守神的展示台）周围环绕的展示台数量要求 */
-    public static final int HALO_RITUAL_PEDESTAL_COUNT = 8;
+    /** 星尘光环的获取仪式：祭坛周围的展示台数量，内圈八份虚无星尘与外侧四方四份星尘 */
+    public static final int HALO_RITUAL_PEDESTAL_COUNT = 12;
     /** 星尘光环的获取仪式：底座必须是用末地石铺成的 7×7 正方形 */
     public static final int ALTAR_BASE_SIZE = 7;
 
@@ -957,10 +957,10 @@ public class EndboundEmber {
     /** 晨曦护符的获取仪式：环绕展示台数量（上下左右 + 四个斜角） */
     public static final int AMULET_RITUAL_PEDESTAL_COUNT = 8;
 
-    /** 阿娜希塔·晨曦·莉德尔护符的获取仪式：动画总时长（tick），15 秒 */
-    public static final int ANAHITA_RITUAL_DURATION = 300;
+    /** 阿娜希塔·晨曦·莉德尔护符的获取仪式：动画总时长（tick），30 秒，留给十四戒律逐行涌现 */
+    public static final int ANAHITA_RITUAL_DURATION = 600;
     /** 阿娜希塔·晨曦·莉德尔护符的获取仪式：动画结束前多少 tick 完成护符替换 */
-    public static final int ANAHITA_RITUAL_SWAP_TICK = 280;
+    public static final int ANAHITA_RITUAL_SWAP_TICK = 520;
 
     /** 生命之星沿用 30 秒时序：26 秒凝聚与收束，4 秒诞生余辉，不随星尘光环延长。 */
     public static final int LIFE_STAR_RITUAL_DURATION = 600;
