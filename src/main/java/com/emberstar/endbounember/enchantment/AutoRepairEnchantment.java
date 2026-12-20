@@ -1,8 +1,7 @@
 package com.emberstar.endbounember.enchantment;
 
-import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +23,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -93,16 +94,21 @@ public final class AutoRepairEnchantment {
         if (player.level().isClientSide()) return;
 
         UUID uuid = player.getUUID();
-        Map<EquipmentSlot, Integer> timers = TIMERS.computeIfAbsent(uuid, ignored -> new HashMap<>());
-        List<EquipmentSlot> activeSlots = new ArrayList<>(REPAIR_SLOTS.length);
+        Map<EquipmentSlot, Integer> timers = TIMERS.get(uuid);
+        int activeMask = 0;
 
-        for (EquipmentSlot slot : REPAIR_SLOTS) {
+        for (int i = 0; i < REPAIR_SLOTS.length; i++) {
+            EquipmentSlot slot = REPAIR_SLOTS[i];
             ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty() || !stack.isDamaged()) continue;
             int level = levelOf(stack);
             if (level <= 0) continue;
 
-            activeSlots.add(slot);
+            activeMask |= 1 << i;
+            if (timers == null) {
+                timers = new EnumMap<>(EquipmentSlot.class);
+                TIMERS.put(uuid, timers);
+            }
             int ticks = timers.getOrDefault(slot, 0) + 1;
             if (ticks >= INTERVAL_TICKS) {
                 stack.setDamageValue(Math.max(0, stack.getDamageValue() - repairAmount(level, player.getRandom())));
@@ -112,8 +118,29 @@ public final class AutoRepairEnchantment {
         }
 
         // 清理已经卸下/满耐久的物品计时器，与旧版定期清理离线玩家数据的行为一致。
-        if (player.tickCount % 200 == 0) {
-            timers.keySet().removeIf(slot -> !activeSlots.contains(slot));
+        if (timers != null && player.tickCount % 200 == 0) {
+            if (activeMask == 0) {
+                TIMERS.remove(uuid);
+            } else {
+                for (int i = 0; i < REPAIR_SLOTS.length; i++) {
+                    if ((activeMask & (1 << i)) == 0) {
+                        timers.remove(REPAIR_SLOTS[i]);
+                    }
+                }
+                if (timers.isEmpty()) {
+                    TIMERS.remove(uuid);
+                }
+            }
         }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        TIMERS.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        TIMERS.clear();
     }
 }
