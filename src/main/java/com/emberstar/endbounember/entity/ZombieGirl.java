@@ -65,6 +65,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -156,6 +157,11 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private static final int DIARY_PAGE_COUNT = 4;
     /** 日记书只检查一次，避免每个 tick 扫描全部背包槽位；皮肤变化时重置。 */
     private boolean diaryBookChecked;
+    /** 远程武器耗弹后已把背包里的剑换到主手的标记；捡到弹药后据此换回远程武器。 */
+    private static final String SWORD_FALLBACK_TAG = "EndboundSwordFallback";
+    private boolean swordFallbackActive;
+    /** 弓/弩手的初始箭矢数量（箭、药水箭、光灵箭通用）。 */
+    private static final int SPAWN_ARROW_COUNT = 256;
 
     public ZombieGirl(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
@@ -180,6 +186,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.goalSelector.addGoal(1, new RangedThreatEscapeGoal(this));
         this.goalSelector.addGoal(2, new TamedFollowOwnerGoal(this, 1.15D));
         this.goalSelector.addGoal(2, new ArrowRecoveryGoal(this));
+        this.goalSelector.addGoal(2, new AmmoPickupGoal(this));
         this.goalSelector.addGoal(3, new ConditionalMeleeAttackGoal(this));
         this.goalSelector.addGoal(3, new GunAttackGoal(this));
         this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
@@ -228,6 +235,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             tag.putInt(CAMP_GUARD_Z_TAG, this.campGuardCenter.getZ());
         }
         tag.put(COMPANION_INVENTORY_TAG, this.companionInventory.serializeNBT(this.registryAccess()));
+        tag.putBoolean(SWORD_FALLBACK_TAG, this.swordFallbackActive);
     }
 
     @Override
@@ -242,6 +250,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.dailyAffection = tag.contains(DAILY_AFFECTION_TAG) ? tag.getInt(DAILY_AFFECTION_TAG) : 0;
         this.campGuardCenter = tag.contains(CAMP_GUARD_X_TAG) && tag.contains(CAMP_GUARD_Z_TAG)
                 ? new BlockPos(tag.getInt(CAMP_GUARD_X_TAG), 0, tag.getInt(CAMP_GUARD_Z_TAG)) : null;
+        this.swordFallbackActive = tag.contains(SWORD_FALLBACK_TAG) && tag.getBoolean(SWORD_FALLBACK_TAG);
         if (tag.contains(COMPANION_INVENTORY_TAG)) {
             this.companionInventory.deserializeNBT(this.registryAccess(), tag.getCompound(COMPANION_INVENTORY_TAG));
             // 存档迁移：旧版少女背包是 64 格，现已压缩为 27 格（3×9）。
@@ -393,7 +402,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             @Nullable SpawnGroupData spawnData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
         this.setSkinVariant(this.random.nextInt(19) + 1);
-        // 野生少女初始武器：铁剑、钻石剑、弓或弩；弓手与弩手额外在伙伴背包放入 16 支箭供射击消耗。
+        // 野生少女初始武器：铁剑、钻石剑、弓或弩；弓手、弩手与枪手在伙伴背包放入 256 支箭 / 512 发子弹，
+        // 并额外带一把备用剑：远程弹药耗尽时自动换剑近战，捡到弹药后再换回远程武器。
         // 主手已有武器时（如实体转换、存档读取）不覆盖。溺尸娘子类会因此把三叉戟收进背包。
         boolean spawnReasonAllowsGun = reason == net.minecraft.world.entity.MobSpawnType.NATURAL
                 || reason == net.minecraft.world.entity.MobSpawnType.EVENT
@@ -410,13 +420,17 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
             } else if (category == 1) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-                storeCompanionStack(new ItemStack(Items.ARROW, 16));
+                storeCompanionStack(new ItemStack(Items.ARROW, SPAWN_ARROW_COUNT));
+                storeCompanionStack(createBackupSword());
             } else if (category == 2) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
-                storeCompanionStack(new ItemStack(Items.ARROW, 16));
+                storeCompanionStack(new ItemStack(Items.ARROW, SPAWN_ARROW_COUNT));
+                storeCompanionStack(createBackupSword());
             } else if (category == 3) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
-            } else if (!TaczCompat.equipRandomSpawnGun(this)) {
+            } else if (TaczCompat.equipRandomSpawnGun(this)) {
+                storeCompanionStack(createBackupSword());
+            } else {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             }
             }
@@ -429,6 +443,11 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             equipArmorPiece(EquipmentSlot.FEET, Items.IRON_BOOTS, Items.DIAMOND_BOOTS);
         }
         return data;
+    }
+
+    /** 远程少女的备用近战剑：约四分之一概率为钻石剑，否则为铁剑。 */
+    private ItemStack createBackupSword() {
+        return new ItemStack(this.random.nextInt(4) == 0 ? Items.DIAMOND_SWORD : Items.IRON_SWORD);
     }
 
     /** 空槽位时装上盔甲；约一成概率使用钻石件，否则为铁件。 */
@@ -523,6 +542,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 TaczCompat.draw(this);
             }
         }
+        if (!level().isClientSide && this.tickCount % 4 == 0) updateWeaponFallback();
         if (!level().isClientSide && isSleeping() && isTamed() && !level().isNight()) stopSleeping();
         // 睡眠时每 tick 清除寻路和速度，并回到原版记录的床头坐标，避免 AI 或残余惯性带走实体。
         if (isSleeping()) lockSleepingPosition();
@@ -1032,15 +1052,126 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private boolean hasUsableRangedWeapon() {
         ItemStack weapon = getWeaponForCombat();
         if (!isRangedWeapon(weapon)) return false;
+        return hasUsableAmmoFor(weapon);
+    }
+
+    /** 依赖背包弹药的远程武器：弓、弩、枪械；三叉戟可回收，不在此列。 */
+    public boolean isAmmoDependentRangedWeapon(ItemStack stack) {
+        return stack.getItem() instanceof BowItem || stack.is(Items.CROSSBOW) || TaczCompat.isGun(stack);
+    }
+
+    /** 某种物品是否可作为该武器的弹药：箭矢（含药水箭、光灵箭）、破晓弓专用箭或枪械匹配的子弹/弹药箱。 */
+    public boolean isAmmoUsableByWeapon(ItemStack weapon, ItemStack ammo) {
+        if (weapon.isEmpty() || ammo.isEmpty()) return false;
+        if (TaczCompat.isGun(weapon)) return TaczCompat.isAmmoForGun(weapon, ammo);
+        if (weapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
+            return ammo.is(EndboundEmber.DAWN_ARROW.get());
+        }
+        return (weapon.getItem() instanceof BowItem || weapon.is(Items.CROSSBOW))
+                && (ammo.is(Items.ARROW) || ammo.is(Items.TIPPED_ARROW) || ammo.is(Items.SPECTRAL_ARROW));
+    }
+
+    /** 这把武器当前是否还有可用弹药（枪械同时检查弹匣与背包储备）。 */
+    public boolean hasUsableAmmoFor(ItemStack weapon) {
         if (TaczCompat.isGun(weapon)) return TaczCompat.canUse(this, weapon);
         if (weapon.is(Items.TRIDENT) || (weapon.is(Items.CROSSBOW) && CrossbowItem.isCharged(weapon))) return true;
+        if (!(weapon.getItem() instanceof BowItem)) return false;
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
-            ItemStack stack = this.companionInventory.getStackInSlot(i);
-            if (weapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem
-                    ? stack.is(EndboundEmber.DAWN_ARROW.get())
-                    : stack.is(Items.ARROW) || stack.is(Items.TIPPED_ARROW) || stack.is(Items.SPECTRAL_ARROW)) return true;
+            if (isAmmoUsableByWeapon(weapon, this.companionInventory.getStackInSlot(i))) return true;
         }
         return false;
+    }
+
+    /** 背包中该武器可用的弹药总量；枪械额外计入弹匣内余弹与弹药箱/散装子弹。 */
+    public int countUsableAmmo(ItemStack weapon) {
+        if (weapon.isEmpty()) return 0;
+        if (TaczCompat.isGun(weapon)) return TaczCompat.getGunTotalAmmo(this, weapon);
+        int total = 0;
+        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+            ItemStack stack = this.companionInventory.getStackInSlot(i);
+            if (isAmmoUsableByWeapon(weapon, stack)) total += stack.getCount();
+        }
+        return total;
+    }
+
+    /** 弹药储备目标量：弓弩 256 支，枪械 512 发；空闲时低于该值会主动捡拾地上的弹药补齐。 */
+    public int ammoReserveTarget(ItemStack weapon) {
+        return TaczCompat.isGun(weapon) ? TaczCompat.SPAWN_GUN_AMMO : SPAWN_ARROW_COUNT;
+    }
+
+    /** 每 4 tick 检查一次：远程武器弹药用尽时把背包里的剑换到主手，捡到弹药后再换回远程武器。 */
+    private void updateWeaponFallback() {
+        if (this.isSleeping() || !this.isAlive()) return;
+        ItemStack mainHand = this.getMainHandItem();
+        if (this.swordFallbackActive) {
+            if (!mainHand.is(ItemTags.SWORDS)) {
+                this.swordFallbackActive = false;
+                return;
+            }
+            for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+                ItemStack stowed = this.companionInventory.getStackInSlot(i);
+                if (!isAmmoDependentRangedWeapon(stowed) || !hasUsableAmmoFor(stowed)) continue;
+                this.stopUsingItem();
+                ItemStack sword = mainHand.copy();
+                this.setItemSlot(EquipmentSlot.MAINHAND, stowed.copy());
+                this.companionInventory.setStackInSlot(i, sword);
+                this.swordFallbackActive = false;
+                return;
+            }
+            return;
+        }
+        if (!isAmmoDependentRangedWeapon(mainHand) || hasUsableRangedWeapon()) return;
+        int swordSlot = findCompanionSwordSlot();
+        if (swordSlot < 0) return;
+        this.stopUsingItem();
+        if (TaczCompat.isGun(mainHand)) TaczCompat.stopAim(this);
+        ItemStack sword = this.companionInventory.getStackInSlot(swordSlot).copy();
+        this.companionInventory.setStackInSlot(swordSlot, mainHand.copy());
+        this.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        this.swordFallbackActive = true;
+    }
+
+    private int findCompanionSwordSlot() {
+        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+            if (this.companionInventory.getStackInSlot(i).is(ItemTags.SWORDS)) return i;
+        }
+        return -1;
+    }
+
+    /** 主动捡弹药时对应的远程武器：主手远程武器，或换剑后收进背包的那把。 */
+    public ItemStack findRangedWeaponForAmmo() {
+        ItemStack mainHand = this.getMainHandItem();
+        if (isAmmoDependentRangedWeapon(mainHand)) return mainHand;
+        if (this.swordFallbackActive) {
+            for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+                ItemStack stack = this.companionInventory.getStackInSlot(i);
+                if (isAmmoDependentRangedWeapon(stack)) return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** 背包能否接纳这份弹药（箭矢可按堆叠合并，枪械弹药含弹药箱并入逻辑）。 */
+    public boolean canAcceptAmmoItem(ItemStack candidate) {
+        ItemStack weapon = findRangedWeaponForAmmo();
+        if (weapon.isEmpty() || candidate.isEmpty() || !isAmmoUsableByWeapon(weapon, candidate)) return false;
+        return TaczCompat.isGun(weapon)
+                ? TaczCompat.canPickUpAmmo(this, weapon, candidate)
+                : canAddItemToCompanionInventory(candidate);
+    }
+
+    /** 拾取地上的弹药实体并收入伙伴背包；全部拾取后移除实体。 */
+    public boolean pickUpAmmoItem(ItemEntity itemEntity) {
+        ItemStack weapon = findRangedWeaponForAmmo();
+        if (weapon.isEmpty()) return false;
+        ItemStack stack = itemEntity.getItem();
+        if (!isAmmoUsableByWeapon(weapon, stack)) return false;
+        boolean picked = TaczCompat.isGun(weapon)
+                ? TaczCompat.pickUpAmmo(this, weapon, stack)
+                : addItemToCompanionInventory(stack);
+        if (picked || stack.isEmpty()) itemEntity.discard();
+        else itemEntity.setItem(stack);
+        return picked;
     }
 
     boolean isInAttackPosition(LivingEntity target) {
@@ -1100,24 +1231,44 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         return ItemStack.EMPTY;
     }
 
-    public void addArrowToCompanionInventory(ItemStack recovered) {
-        if (recovered.isEmpty()) return;
+    /** 背包能否接纳这份物品：可合并进同类未满堆叠，或存在空槽位。 */
+    public boolean canAddItemToCompanionInventory(ItemStack candidate) {
+        if (candidate.isEmpty()) return true;
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
             ItemStack stack = this.companionInventory.getStackInSlot(i);
-            if (ItemStack.isSameItemSameComponents(stack, recovered)
-                    && stack.getCount() < stack.getMaxStackSize()) {
-                int amount = Math.min(recovered.getCount(), stack.getMaxStackSize() - stack.getCount());
+            if (stack.isEmpty()) return true;
+            if (ItemStack.isSameItemSameComponents(stack, candidate) && stack.getCount() < stack.getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 把物品合并进伙伴背包；返回 true 表示已全部放入，未放下的余量保留在 pending 中。 */
+    public boolean addItemToCompanionInventory(ItemStack pending) {
+        if (pending.isEmpty()) return true;
+        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+            ItemStack stack = this.companionInventory.getStackInSlot(i);
+            if (stack.isEmpty()) continue;
+            if (ItemStack.isSameItemSameComponents(stack, pending) && stack.getCount() < stack.getMaxStackSize()) {
+                int amount = Math.min(pending.getCount(), stack.getMaxStackSize() - stack.getCount());
                 stack.grow(amount);
-                recovered.shrink(amount);
-                if (recovered.isEmpty()) return;
+                pending.shrink(amount);
+                if (pending.isEmpty()) return true;
             }
         }
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
             if (this.companionInventory.getStackInSlot(i).isEmpty()) {
-                this.companionInventory.setStackInSlot(i, recovered.copy());
-                return;
+                this.companionInventory.setStackInSlot(i, pending.copy());
+                pending.setCount(0);
+                return true;
             }
         }
+        return pending.isEmpty();
+    }
+
+    public void addArrowToCompanionInventory(ItemStack recovered) {
+        addItemToCompanionInventory(recovered);
     }
 
     public static boolean isAllowedEquipment(int index, ItemStack stack) {
@@ -1456,7 +1607,9 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
         @Override public boolean canUse() {
-            if (!(mob.getWeaponForCombat().getItem() instanceof BowItem) || mob.hasUsableRangedWeapon()
+            // 换剑后弓收在背包里，仍允许去回收射出的箭，捡回后由 fallback 逻辑换回弓
+            ItemStack bow = mob.findRangedWeaponForAmmo();
+            if (!(bow.getItem() instanceof BowItem) || mob.hasUsableRangedWeapon()
                     || mob.getTarget() == null || !mob.getTarget().isAlive()
                     || mob.level().getGameTime() < nextSearchTime) return false;
             nextSearchTime = mob.level().getGameTime() + 100L;
@@ -1464,7 +1617,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                     mob.getBoundingBox().inflate(16.0D), candidate -> candidate.isAlive() && !candidate.isPickable()
                             && candidate.getOwner() == mob && candidate.tickCount > 20
                             && candidate.pickup == AbstractArrow.Pickup.ALLOWED
-                            && (mob.getWeaponForCombat().getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem
+                            && (bow.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem
                                     ? candidate instanceof DawnArrowEntity : candidate instanceof Arrow)
                             && !candidate.isInWater()).stream()
                     .min((first, second) -> Double.compare(mob.distanceToSqr(first), mob.distanceToSqr(second)))
@@ -1479,7 +1632,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             mob.getNavigation().moveTo(path, 1.2D);
         }
         @Override public boolean canContinueToUse() {
-            return arrow != null && arrow.isAlive() && mob.getWeaponForCombat().getItem() instanceof BowItem
+            return arrow != null && arrow.isAlive() && mob.findRangedWeaponForAmmo().getItem() instanceof BowItem
                     && !mob.hasUsableRangedWeapon() && mob.getTarget() != null && mob.getTarget().isAlive()
                     && mob.level().getGameTime() < recoveryDeadline
                     && (mob.getNavigation().isInProgress() || mob.distanceToSqr(arrow) <= 2.25D);
@@ -1495,6 +1648,78 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         }
         @Override public void stop() {
             arrow = null;
+            path = null;
+            mob.getNavigation().stop();
+        }
+    }
+
+    /**
+     * 主动捡拾地上的弹药：弓弩对应箭矢/药水箭/光灵箭，枪械对应匹配的子弹与弹药箱。
+     * 战斗中弹药用尽时优先去捡；空闲时储备低于初始量也会补齐。
+     */
+    protected static final class AmmoPickupGoal extends Goal {
+        private final ZombieGirl mob;
+        private ItemEntity item;
+        private Path path;
+        private long nextSearchTime;
+        private long pickupDeadline;
+
+        protected AmmoPickupGoal(ZombieGirl mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        /** 是否需要补充弹药：弹药用尽随时需要；战斗中有弹药先专注战斗；空闲且储备不足初始量时补齐。 */
+        private boolean wantsAmmo(ItemStack weapon) {
+            if (weapon.isEmpty()) return false;
+            if (!mob.hasUsableAmmoFor(weapon)) return true;
+            LivingEntity target = mob.getTarget();
+            if (target != null && target.isAlive()) return false;
+            return mob.countUsableAmmo(weapon) < mob.ammoReserveTarget(weapon);
+        }
+
+        @Override public boolean canUse() {
+            if (mob.isOrderedToSit() || mob.isSleeping() || mob.isPassenger() || mob.hasHandCrankJob()) return false;
+            if (mob.level().getGameTime() < nextSearchTime) return false;
+            ItemStack weapon = mob.findRangedWeaponForAmmo();
+            if (!wantsAmmo(weapon)) return false;
+            nextSearchTime = mob.level().getGameTime() + 40L;
+            this.item = mob.level().getEntitiesOfClass(ItemEntity.class,
+                    mob.getBoundingBox().inflate(16.0D),
+                    candidate -> candidate.isAlive() && !candidate.hasPickUpDelay()
+                            && mob.canAcceptAmmoItem(candidate.getItem())
+                            && mob.isAmmoUsableByWeapon(weapon, candidate.getItem())).stream()
+                    .min((first, second) -> Double.compare(mob.distanceToSqr(first), mob.distanceToSqr(second)))
+                    .orElse(null);
+            if (item == null) return false;
+            path = mob.getNavigation().createPath(item, 0);
+            return path != null && path.canReach();
+        }
+
+        @Override public void start() {
+            pickupDeadline = mob.level().getGameTime() + 100L;
+            mob.getNavigation().stop();
+            mob.getNavigation().moveTo(path, 1.2D);
+        }
+
+        @Override public boolean canContinueToUse() {
+            if (item == null || !item.isAlive()) return false;
+            ItemStack weapon = mob.findRangedWeaponForAmmo();
+            if (!wantsAmmo(weapon) || mob.level().getGameTime() >= pickupDeadline) return false;
+            return mob.getNavigation().isInProgress() || mob.distanceToSqr(item) <= 2.25D;
+        }
+
+        @Override public void tick() {
+            if (item == null) return;
+            mob.getLookControl().setLookAt(item, 30.0F, 30.0F);
+            if (mob.distanceToSqr(item) <= 2.25D) {
+                mob.pickUpAmmoItem(item);
+                if (!item.isAlive() || !mob.canAcceptAmmoItem(item.getItem())) item = null;
+            }
+        }
+
+        @Override public void stop() {
+            item = null;
             path = null;
             mob.getNavigation().stop();
         }

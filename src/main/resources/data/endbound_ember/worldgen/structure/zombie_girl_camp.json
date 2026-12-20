@@ -3,9 +3,9 @@
   "biomes": "#minecraft:is_overworld",
   "spawn_overrides": {},
   "step": "surface_structures",
-  "terrain_adaptation": "none",
+  "terrain_adaptation": "beard_thin",
   "template": "endbound_ember:zombie_girl_camp",
-  "y_offset": -1,
+  "y_offset": -3,
   "maximum_corner_height_difference": -1,
   "overworld_surface": true
 }

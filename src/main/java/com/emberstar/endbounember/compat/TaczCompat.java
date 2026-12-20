@@ -3,8 +3,10 @@ package com.emberstar.endbounember.compat;
 import com.emberstar.endbounember.entity.ZombieGirl;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.config.sync.SyncConfig;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.api.item.gun.FireMode;
@@ -19,6 +21,8 @@ import net.neoforged.fml.ModList;
 
 public final class TaczCompat {
     private static final boolean LOADED = ModList.get().isLoaded("tacz");
+    /** 随机到枪械的少女初始携带的总弹药量，按铁弹药箱上限分箱装入伙伴背包。 */
+    public static final int SPAWN_GUN_AMMO = 512;
 
     private TaczCompat() {}
 
@@ -56,22 +60,131 @@ public final class TaczCompat {
                 .setAmmoCount(data.getAmmoAmount()).build();
         if (gun.isEmpty()) return false;
 
-        int emptySlot = -1;
-        for (int slot = 0; slot < girl.getCompanionInventorySize(); slot++) {
-            if (girl.getCompanionStack(slot).isEmpty()) {
-                emptySlot = slot;
-                break;
-            }
+        // 512 发弹药按铁弹药箱的单箱容量分箱装入：每箱装满到上限，最后一箱装余数。
+        int boxCapacity = ammoBoxCapacity(data.getAmmoId(), AmmoBoxItem.IRON_LEVEL);
+        int remaining = SPAWN_GUN_AMMO;
+        int placed = 0;
+        for (int slot = 0; slot < girl.getCompanionInventorySize() && remaining > 0; slot++) {
+            if (!girl.getCompanionStack(slot).isEmpty()) continue;
+            ItemStack box = ModItems.AMMO_BOX.get().getDefaultInstance();
+            IAmmoBox ammoBox = (IAmmoBox) box.getItem();
+            box = ammoBox.setAmmoLevel(box, AmmoBoxItem.IRON_LEVEL);
+            ammoBox.setAmmoId(box, data.getAmmoId());
+            int loaded = Math.min(boxCapacity, remaining);
+            ammoBox.setAmmoCount(box, loaded);
+            girl.setCompanionStack(slot, box);
+            remaining -= loaded;
+            placed++;
         }
-        if (emptySlot < 0) return false;
-        ItemStack box = ModItems.AMMO_BOX.get().getDefaultInstance();
-        IAmmoBox ammoBox = (IAmmoBox) box.getItem();
-        box = ammoBox.setAmmoLevel(box, AmmoBoxItem.IRON_LEVEL);
-        ammoBox.setAmmoId(box, data.getAmmoId());
-        ammoBox.setAmmoCount(box, 32);
-        girl.setCompanionStack(emptySlot, box);
+        if (placed == 0) return false;
         girl.setItemSlot(EquipmentSlot.MAINHAND, gun);
         return true;
+    }
+
+    /** 弹药箱满箱容量：弹药单组上限 × 配置的弹药箱倍率 × (等级 + 1)。 */
+    private static int ammoBoxCapacity(net.minecraft.resources.ResourceLocation ammoId, int level) {
+        int stackSize = TimelessAPI.getCommonAmmoIndex(ammoId).map(index -> index.getStackSize()).orElse(1);
+        return Math.max(1, stackSize * SyncConfig.AMMO_BOX_STACK_SIZE.get() * (level + 1));
+    }
+
+    /** 判断弹药物品（散装子弹或弹药箱）是否适配该枪械。 */
+    public static boolean isAmmoForGun(ItemStack gunStack, ItemStack ammoStack) {
+        if (!LOADED || !isGun(gunStack) || ammoStack.isEmpty()) return false;
+        if (ammoStack.getItem() instanceof IAmmo ammo) return ammo.isAmmoOfGun(gunStack, ammoStack);
+        if (ammoStack.getItem() instanceof IAmmoBox box) return box.isAmmoBoxOfGun(gunStack, ammoStack);
+        return false;
+    }
+
+    /** 枪械可用的总弹药：弹匣内余弹 + 背包里散装子弹与弹药箱内的存量。 */
+    public static int getGunTotalAmmo(ZombieGirl girl, ItemStack gunStack) {
+        if (!LOADED || !isGun(gunStack)) return 0;
+        int total = ((IGun) gunStack.getItem()).getCurrentAmmoCount(gunStack);
+        for (int slot = 0; slot < girl.getCompanionInventorySize(); slot++) {
+            ItemStack stack = girl.getCompanionStack(slot);
+            if (stack.isEmpty()) continue;
+            if (stack.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gunStack, stack)) {
+                if (box.isCreative(stack)) return Integer.MAX_VALUE / 2;
+                total += box.getAmmoCount(stack);
+            } else if (stack.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gunStack, stack)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    /** 伙伴背包能否接纳这份枪械弹药（散装子弹可合并，弹药箱可并入同类箱或放入空位）。 */
+    public static boolean canPickUpAmmo(ZombieGirl girl, ItemStack gunStack, ItemStack ammoStack) {
+        if (!isAmmoForGun(gunStack, ammoStack)) return false;
+        if (ammoStack.getItem() instanceof IAmmoBox incoming) {
+            if (!incoming.isCreative(ammoStack)) {
+                var ammoId = incoming.getAmmoId(ammoStack);
+                int level = incoming.getAmmoLevel(ammoStack);
+                int capacity = ammoBoxCapacity(ammoId, level);
+                for (int slot = 0; slot < girl.getCompanionInventorySize(); slot++) {
+                    ItemStack stack = girl.getCompanionStack(slot);
+                    if (stack.getItem() instanceof IAmmoBox existing && !existing.isCreative(stack)
+                            && existing.getAmmoId(stack).equals(ammoId)
+                            && existing.getAmmoLevel(stack) == level
+                            && existing.getAmmoCount(stack) < capacity) {
+                        return true;
+                    }
+                }
+            }
+            return findEmptySlot(girl) >= 0;
+        }
+        return girl.canAddItemToCompanionInventory(ammoStack);
+    }
+
+    /** 把地上的枪械弹药收入伙伴背包，原地扣减 ammoStack；返回 true 表示物品已全部拾取。 */
+    public static boolean pickUpAmmo(ZombieGirl girl, ItemStack gunStack, ItemStack ammoStack) {
+        if (!isAmmoForGun(gunStack, ammoStack)) return false;
+        if (ammoStack.getItem() instanceof IAmmoBox incoming) {
+            if (incoming.isCreative(ammoStack)) {
+                int emptySlot = findEmptySlot(girl);
+                if (emptySlot < 0) return false;
+                girl.setCompanionStack(emptySlot, ammoStack.copyWithCount(1));
+                ammoStack.shrink(1);
+                return ammoStack.isEmpty();
+            }
+            var ammoId = incoming.getAmmoId(ammoStack);
+            int level = incoming.getAmmoLevel(ammoStack);
+            int capacity = ammoBoxCapacity(ammoId, level);
+            int remaining = incoming.getAmmoCount(ammoStack);
+            for (int slot = 0; slot < girl.getCompanionInventorySize() && remaining > 0; slot++) {
+                ItemStack stack = girl.getCompanionStack(slot);
+                if (stack.getItem() instanceof IAmmoBox existing && !existing.isCreative(stack)
+                        && existing.getAmmoId(stack).equals(ammoId)
+                        && existing.getAmmoLevel(stack) == level) {
+                    int moved = Math.min(remaining, capacity - existing.getAmmoCount(stack));
+                    if (moved > 0) {
+                        existing.setAmmoCount(stack, existing.getAmmoCount(stack) + moved);
+                        girl.setCompanionStack(slot, stack);
+                        remaining -= moved;
+                    }
+                }
+            }
+            incoming.setAmmoCount(ammoStack, remaining);
+            if (remaining == 0) {
+                ammoStack.shrink(1);
+                return ammoStack.isEmpty();
+            }
+            int emptySlot = findEmptySlot(girl);
+            if (emptySlot >= 0) {
+                girl.setCompanionStack(emptySlot, ammoStack.copyWithCount(1));
+                ammoStack.shrink(1);
+                return ammoStack.isEmpty();
+            }
+            return false;
+        }
+        girl.addItemToCompanionInventory(ammoStack);
+        return ammoStack.isEmpty();
+    }
+
+    private static int findEmptySlot(ZombieGirl girl) {
+        for (int slot = 0; slot < girl.getCompanionInventorySize(); slot++) {
+            if (girl.getCompanionStack(slot).isEmpty()) return slot;
+        }
+        return -1;
     }
 
     public static boolean canUse(ZombieGirl girl, ItemStack stack) {
@@ -97,6 +210,8 @@ public final class TaczCompat {
     }
 
     public static void stopAim(ZombieGirl girl) {
+        // 未安装 TACZ 时不能触发 IGunOperator 类加载，否则会抛 NoClassDefFoundError
+        if (!LOADED) return;
         IGunOperator.fromLivingEntity(girl).aim(false);
     }
 

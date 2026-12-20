@@ -35,7 +35,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -64,10 +63,17 @@ public final class ZombieGirlCampEvents {
     private static final int SPAWN_CAMP_MIN_Y = 60;
     private static final int SPAWN_CAMP_RETRY_INTERVAL = 20;
     private static final int AUTOMATIC_BLOCK_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-    /** 结构第 0 层是填充泥土，第 1 层是草地/木板地面；下移 1 格后草地层正好替换原地表方块。 */
-    private static final int ORIGIN_Y_OFFSET = -1;
-    /** 结构第 2 层是室内可站立地面。 */
+    /**
+     * 模板第 0 层是导出残留的空气与 structure_block，第 1 层是泥土地基，第 2 层是草地/木板地表。
+     * 下移 3 格后第 2 层正好替换原地表方块，第 1 层泥土地基嵌入原地表下方，
+     * 第 0 层空气在放置时被跳过，不会把营地地基下方挖空。
+     */
+    private static final int ORIGIN_Y_OFFSET = -3;
+    /** 结构第 2 层是草地/木板地表（营地中心与少女站立的底面都在这一层）。 */
     private static final int CAMP_FLOOR_LAYER = 2;
+    /** 下移后位于地表以下的层数（第 0 层空气残留 + 第 1 层泥土地基）。 */
+    private static final int CAMP_BURIED_LAYERS = 2;
+
     /** 少女可站立的最高相对层。 */
     private static final int CAMP_INTERIOR_HEIGHT = 4;
     /** 营地常驻少女数量（新营地共 8 张床）。 */
@@ -158,9 +164,7 @@ public final class ZombieGirlCampEvents {
         ObstructionResult obstruction = checkObstructions(level, origin, size);
         if (obstruction == ObstructionResult.WAITING) return false;
         if (obstruction == ObstructionResult.BLOCKED) return true;
-        StructurePlaceSettings settings = new StructurePlaceSettings()
-                .setIgnoreEntities(false).setKnownShape(true)
-                .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
+        StructurePlaceSettings settings = FixedTemplateStructurePiece.campSettings();
         if (!template.placeInWorld(level, origin, origin, settings, level.getRandom(), AUTOMATIC_BLOCK_FLAGS)) {
             return false;
         }
@@ -282,13 +286,14 @@ public final class ZombieGirlCampEvents {
     }
 
     /**
-     * 被忽略的 structure_block 会在放置后留下 1 格空洞，这里用草地补回。
-     * 新营地第 1 层是整片草地，被占用的格子原本也应是草地。
+     * 模板残留的 structure_block 位于最底层（相对 Y=0），下移后已经埋入地底，不会在地表留下空洞；
+     * 若后续模板在地表及以上出现 structure_block，仍用草地补回。
      */
     private static void patchStructureBlocks(ServerLevel level, StructureTemplate template,
                                              StructurePlaceSettings settings, BlockPos origin) {
         for (StructureTemplate.StructureBlockInfo info
                 : template.filterBlocks(BlockPos.ZERO, settings, Blocks.STRUCTURE_BLOCK)) {
+            if (info.pos().getY() < FixedTemplateStructurePiece.CAMP_GROUND_LAYER) continue;
             BlockPos pos = origin.offset(info.pos());
             if (level.getBlockState(pos).isAir()) {
                 level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), AUTOMATIC_BLOCK_FLAGS);
@@ -333,12 +338,9 @@ public final class ZombieGirlCampEvents {
             return false;
         }
         Vec3i size = template.getSize();
-        // 结构原点是最小角：水平居中到指令位置，垂直按 ORIGIN_Y_OFFSET 让草地层落在脚下方块。
+        // 结构原点是最小角：水平居中到指令位置，垂直按 ORIGIN_Y_OFFSET 让草地层（相对 Y=2）落在执行者脚下方块。
         BlockPos origin = center.offset(-size.getX() / 2, ORIGIN_Y_OFFSET, -size.getZ() / 2);
-        StructurePlaceSettings settings = new StructurePlaceSettings()
-                .setIgnoreEntities(false)
-                .setKnownShape(true)
-                .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
+        StructurePlaceSettings settings = FixedTemplateStructurePiece.campSettings();
         if (!template.placeInWorld(level, origin, origin, settings, level.getRandom(), 2)) {
             EndboundEmber.LOGGER.error("[营地生成] 测试指令放置失败，位置 {}", origin);
             return false;
@@ -352,7 +354,32 @@ public final class ZombieGirlCampEvents {
         return true;
     }
 
+    /**
+     * 将营地泥土地基向下延伸，完全埋入原世界地基：
+     * 对占地内每一列，从泥土地基（模板相对 Y=1）下方开始向下填充泥土，
+     * 直到接上原世界不可替换的实心方块或达到最大深度。
+     * 只改动营地自身占地范围内的地下空隙，不触碰其他模组结构。
+     */
+    private static void fillFoundation(ServerLevel level, BlockPos origin, Vec3i size) {
+        int baseY = origin.getY() + 1;
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int dx = 0; dx < size.getX(); dx++) {
+            for (int dz = 0; dz < size.getZ(); dz++) {
+                int x = origin.getX() + dx;
+                int z = origin.getZ() + dz;
+                for (int y = baseY - 1; y >= baseY - FixedTemplateStructurePiece.MAX_FOUNDATION_DEPTH; y--) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    BlockState state = level.getBlockState(pos);
+                    // 实心且不可替换的方块视为已接上原世界地基；空气、水、花草等可替换方块继续填实
+                    if (!state.canBeReplaced() && state.getFluidState().isEmpty()) break;
+                    level.setBlock(pos, dirt, AUTOMATIC_BLOCK_FLAGS);
+                }
+            }
+        }
+    }
+
     private static void finish(ServerLevel level, BlockPos origin, Vec3i size, RandomSource random) {
+        fillFoundation(level, origin, size);
         BlockPos end = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
         BlockPos min = new BlockPos(Math.min(origin.getX(), end.getX()), Math.min(origin.getY(), end.getY()),
                 Math.min(origin.getZ(), end.getZ()));
@@ -519,12 +546,22 @@ public final class ZombieGirlCampEvents {
     private enum ObstructionResult { CLEAR, BLOCKED, WAITING }
 
     /**
+     * 营地埋入地基后，检测盒子需要向上补回 {@link #CAMP_BURIED_LAYERS} 层，
+     * 保持与原来一致的树冠净空与结构避让范围。
+     */
+    private static BoundingBox campCheckBox(BlockPos origin, Vec3i size) {
+        return BoundingBox.fromCorners(origin,
+                origin.offset(size.getX() - 1, size.getY() - 1 + CAMP_BURIED_LAYERS, size.getZ() - 1));
+    }
+
+    /**
      * 结构体积内是否存在树木或已生成的其他结构。出生点营地是直接放进已生成世界的，
      * 必须避开树冠和灾厄哨塔这类建筑，否则营地会骑在它们上面。
      */
     private static ObstructionResult checkObstructions(ServerLevel level, BlockPos origin, Vec3i size) {
-        BlockPos end = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
-        for (BlockPos pos : BlockPos.betweenClosed(origin, end)) {
+        BoundingBox box = campCheckBox(origin, size);
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(),
+                box.maxX(), box.maxY(), box.maxZ())) {
             BlockState state = level.getBlockState(pos);
             if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)) {
                 return ObstructionResult.BLOCKED;
@@ -535,8 +572,7 @@ public final class ZombieGirlCampEvents {
 
     /** 同时检查起点和跨区块引用；起点尚未自然加载时等待，不能把未知区域视为空地。 */
     private static ObstructionResult checkStructureOverlap(ServerLevel level, BlockPos origin, Vec3i size) {
-        BoundingBox box = BoundingBox.fromCorners(origin,
-                origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+        BoundingBox box = campCheckBox(origin, size);
         int buffer = FixedTemplateStructure.VILLAGE_BUFFER;
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         boolean waiting = false;

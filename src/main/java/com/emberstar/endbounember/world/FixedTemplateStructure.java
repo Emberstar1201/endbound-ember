@@ -94,7 +94,9 @@ public final class FixedTemplateStructure extends Structure {
         int originY = surfaceY + this.yOffset;
         if (originY < height.getMinBuildHeight()
                 || originY + templateSize.getY() > height.getMaxBuildHeight()) return Optional.empty();
-        if (this.maximumCornerHeightDifference >= 0) {
+        // 营地不再限制占地高差（默认 -1），改由胡须地形过渡 + 放置时补填地基来适应坡地；
+        // 但仍对采样角落做生物群系与水源校验，避免营地一半压进海洋、河流或山地。
+        if (this.maximumCornerHeightDifference >= 0 || this.overworldSurface) {
             int minimumY = surfaceY;
             int maximumY = surfaceY;
             // 每隔四格检查地形，并包含模板最后一行、列，避免漏掉边缘土坡。
@@ -107,10 +109,12 @@ public final class FixedTemplateStructure extends Structure {
                     int cornerY = generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
                             height, context.randomState());
                     if (cornerY <= height.getMinBuildHeight()) return Optional.empty();
-                    minimumY = Math.min(minimumY, cornerY);
-                    maximumY = Math.max(maximumY, cornerY);
-                    // 限制整片占地的最高、最低差，而不只是相对中心的高度差。
-                    if (maximumY - minimumY > this.maximumCornerHeightDifference) return Optional.empty();
+                    if (this.maximumCornerHeightDifference >= 0) {
+                        minimumY = Math.min(minimumY, cornerY);
+                        maximumY = Math.max(maximumY, cornerY);
+                        // 限制整片占地的最高、最低差，而不只是相对中心的高度差。
+                        if (maximumY - minimumY > this.maximumCornerHeightDifference) return Optional.empty();
+                    }
                     Holder<Biome> biome = context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x),
                             QuartPos.fromBlock(cornerY - 1), QuartPos.fromBlock(z), context.randomState().sampler());
                     if (!validBiome(biome)) return Optional.empty();
