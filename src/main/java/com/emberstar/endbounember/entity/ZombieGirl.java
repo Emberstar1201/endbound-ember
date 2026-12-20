@@ -536,13 +536,15 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     @Override
     public void tick() {
         if (!level().isClientSide) {
+            // 先完成换剑或换回枪械，再让 TaCZ 同步本轮 AI 实际使用的主手。
+            if (this.tickCount % 4 == 0) updateWeaponFallback();
             ItemStack gun = TaczCompat.isGun(getMainHandItem()) ? getMainHandItem() : ItemStack.EMPTY;
             if (gun != drawnGun) {
                 drawnGun = gun;
                 TaczCompat.draw(this);
             }
         }
-        if (!level().isClientSide && this.tickCount % 4 == 0) updateWeaponFallback();
+
         if (!level().isClientSide && isSleeping() && isTamed() && !level().isNight()) stopSleeping();
         // 睡眠时每 tick 清除寻路和速度，并回到原版记录的床头坐标，避免 AI 或残余惯性带走实体。
         if (isSleeping()) lockSleepingPosition();

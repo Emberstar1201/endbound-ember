@@ -217,9 +217,15 @@ public final class TaczCompat {
 
     public static int attack(ZombieGirl girl, LivingEntity target) {
         IGunOperator operator = IGunOperator.fromLivingEntity(girl);
+        // 未拔枪时瞄准进度始终为零，不能等到 shoot 返回 NOT_DRAW 才补拔枪。
+        var data = operator.getDataHolder();
+        if (data.currentGunItem == null || data.currentGunItem.get() != girl.getMainHandItem()) {
+            draw(girl);
+            return 2;
+        }
         if (operator.getSynDrawCoolDown() > 0 || operator.getSynIsBolting() || isReloading(girl)) return 1;
         operator.aim(true);
-        if (operator.getSynAimingProgress() < 0.99F || operator.getSynShootCoolDown() > 0) return 1;
+        if (data.aimingProgress < 0.99F || operator.getSynShootCoolDown() > 0) return 1;
 
         Vec3 eye = girl.getEyePosition();
         Vec3 end = target.getEyePosition();
