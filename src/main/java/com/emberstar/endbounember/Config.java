@@ -38,10 +38,41 @@ public class Config {
                     "The radius is measured from the wearer. Smaller values reduce server load.")
             .defineInRange("timeHaloSkillChunkRadius", 3, 1, 8);
 
-    // 时间变慢时实体的速度倍率（0.05-0.95）
+    /** 时间变慢时实体的速度倍率（0.05-0.95） */
     public static final ModConfigSpec.DoubleValue TIME_HALO_SLOW_FACTOR = BUILDER
             .comment("Movement speed multiplier inside the slowed area (0.05-0.95). Lower values mean slower movement.")
             .defineInRange("timeHaloSlowFactor", 0.25D, 0.05D, 0.95D);
+
+    // ===== 星尘光环主动技能「万象归零」 =====
+
+    /** 领域球体半径（格）：以准星落点为球心，侵蚀、牵引与终结伤害均按球体计算 */
+    public static final ModConfigSpec.IntValue STARDUST_HALO_VOID_RADIUS = BUILDER
+            .comment("Stardust Halo active skill — 'Void Erasure' spherical radius in blocks (4-16, default 8).",
+                    "Erosion, attraction and final damage all affect a sphere around the target point.")
+            .defineInRange("stardustHaloVoidRadius", 8, 4, 16);
+
+    /** 领域持续时间（刻）：默认 1200 tick = 60 秒 */
+    public static final ModConfigSpec.IntValue STARDUST_HALO_VOID_DURATION = BUILDER
+            .comment("Stardust Halo 'Void Erasure' duration in ticks (200-2400, default 1200 = 60s).")
+            .defineInRange("stardustHaloVoidDuration", 1200, 200, 2400);
+
+    /** 技能冷却（刻）：默认 1200 tick = 60 秒 */
+    public static final ModConfigSpec.IntValue STARDUST_HALO_VOID_COOLDOWN = BUILDER
+            .comment("Stardust Halo 'Void Erasure' cooldown in ticks (200-7200, default 1200 = 60s).")
+            .defineInRange("stardustHaloVoidCooldown", 1200, 200, 7200);
+
+    /** 每 tick 侵蚀伤害：忽略护甲、抗性和抗性药水 */
+    public static final ModConfigSpec.DoubleValue STARDUST_HALO_VOID_DPS = BUILDER
+            .comment("万象归零每刻侵蚀伤害（0.05-10.0，默认 2.0）。",
+                    "绕过护甲、抗性和原版受伤冷却；默认每秒请求 40 点伤害，仍接受伤害事件与其他减免。",
+                    "已有配置不会被新默认值覆盖，请按需修改 stardustHaloVoidDps。")
+            .defineInRange("stardustHaloVoidDps", 2.0D, 0.05D, 10.0D);
+
+    /** 结束时结算伤害倍率：按累积侵蚀算一个额外冲击 */
+    public static final ModConfigSpec.DoubleValue STARDUST_HALO_VOID_FINAL_MULTIPLIER = BUILDER
+            .comment("万象归零结束时的结算倍率（0.0-3.0，默认 1.0）。",
+                    "按侵蚀实际消耗的生命值与吸收生命值累计；设为 0 仅禁用终结伤害，不关闭坍缩演出。")
+            .defineInRange("stardustHaloVoidFinalMultiplier", 1.0D, 0.0D, 3.0D);
 
     // 更好的附魔台机制开关：悬停显示完整结果，三档分别提供 3/5/8 个附魔，候选不足时按实际数量。
     public static final ModConfigSpec.BooleanValue BETTER_LUCK_ENCHANTMENT = BUILDER

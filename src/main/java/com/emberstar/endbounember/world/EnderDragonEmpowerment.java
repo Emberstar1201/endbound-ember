@@ -50,7 +50,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * 末影龙强化。与旧版「末影龙强化」思路相近但机制全部重写：
  *
  * <ul>
- *   <li>晶核共鸣：场上每颗末影水晶提供 5% 减伤，10 颗时达到 50% 上限；虚空伤害、蓝火剑气与真实伤害无视该减伤。</li>
+ *   <li>晶核共鸣：场上每颗末影水晶提供 5% 减伤，10 颗时达到 50% 上限；虚空伤害、蓝火剑气、真实伤害与万象归零无视该减伤。</li>
  *   <li>晶体重塑：被摧毁的水晶每隔 5 分钟在原有位置重塑一颗，同一时间只会重塑一颗。</li>
  *   <li>晶核滋养：水晶越多，龙的自愈速度越快。</li>
  *   <li>碎晶破绽：水晶数量减少时，龙进入 10 秒破绽期，受到伤害提高 55%。</li>
@@ -170,14 +170,15 @@ public final class EnderDragonEmpowerment {
     }
 
     /**
-     * 虚空伤害（星火不灭）、蓝火剑气与真实伤害（拂晓剑气）无视水晶提供的减伤。
+     * 虚空伤害（星火不灭）、蓝火剑气、真实伤害（拂晓剑气）与万象归零的虚无侵蚀无视水晶提供的减伤。
      */
     private static boolean piercesCrystalWard(DamageSource source) {
         return source.is(DamageTypes.FELL_OUT_OF_WORLD)
                 || source.is(DamageTypes.GENERIC_KILL)
                 || source.is(DawnEnchantment.DAMAGE_TYPE)
                 || source.is(FreeWillEnchantments.BLUE_FLAME)
-                || source.is(FreeWillEnchantments.VOID_SPARK);
+                || source.is(FreeWillEnchantments.VOID_SPARK)
+                || source.is(StardustHaloSkills.VOID_DAMAGE_TYPE);
     }
 
     /** 服务端每 tick 维护末影龙的战斗行为。 */

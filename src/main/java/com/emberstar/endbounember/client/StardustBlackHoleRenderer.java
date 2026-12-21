@@ -18,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
 public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleEntity> {
     private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     // 原版自发光半透明实体层：NEW_ENTITY 顶点格式、实体着色器、透明混合及 COLOR_WRITE。
-    private static final RenderType RING_RENDER_TYPE = RenderType.entityTranslucentEmissive(TEXTURE, false);
+    static final RenderType RING_RENDER_TYPE = RenderType.entityTranslucentEmissive(TEXTURE, false);
+    // 不透明实体层：写入球体深度，让黑洞可靠遮挡背面的粒子和光环。
+    static final RenderType SOLID_RENDER_TYPE = RenderType.entitySolid(TEXTURE);
     private static final float RADIUS = 1.0F;
     private static final int LATITUDES = 16;
     private static final int LONGITUDES = 24;
@@ -46,11 +48,18 @@ public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleE
         pose.pushPose();
         pose.translate(0.0D, 1.0D, 0.0D);
         // 不透明实体层写入球体深度，使其可靠遮挡背面的光环；实体着色器保留原版/Iris 渲染语义。
-        drawBlackSphere(pose, buffers.getBuffer(RenderType.entitySolid(TEXTURE)), radius);
+        drawBlackSphere(pose, buffers.getBuffer(SOLID_RENDER_TYPE), radius);
 
         float time = (entity.getAgeTicks() + partialTick) * 0.035F;
         drawLensRings(pose, buffers, radius, appear * fade * distanceFade, time);
         pose.popPose();
+    }
+
+    /** 在局部原点绘制引力黑洞本体（黑球 + 透镜环），供万象归零领域复用同一材质与造型。 */
+    static void renderCore(PoseStack pose, MultiBufferSource buffers, float radius, float fade, float time) {
+        if (radius <= 0.001F || fade <= 0.001F) return;
+        drawBlackSphere(pose, buffers.getBuffer(SOLID_RENDER_TYPE), radius);
+        drawLensRings(pose, buffers, radius, fade, time);
     }
 
     private static void drawBlackSphere(PoseStack pose, VertexConsumer consumer, float radius) {

@@ -101,7 +101,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
     }
 
     // 透明光效使用粒子着色器和对应顶点格式，避免被光影解释为实体材质 G-buffer。
-    private static final RenderType RITUAL_LIGHT = RenderType.create(
+    static final RenderType RITUAL_LIGHT = RenderType.create(
             "endbound_ember_ritual_light", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS,
             65536, false, true,
             RenderType.CompositeState.builder()
@@ -1429,6 +1429,269 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
     private static float smooth(float value) {
         float t = Mth.clamp(value, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    /** 领域暗核半径，同时用于后处理引力透镜，保证球体与透镜缩放一致。 */
+    static float voidCoreRadius(float radius, float gather) {
+        return Math.max(0.45F, radius * 0.12F) * (1.0F - smooth(gather));
+    }
+
+    /**
+     * 星尘光环「万象归零」的虚无坍缩领域，全部使用仪式共用的矢量绘制层。
+     * 局部原点即领域中心；age 为持续 tick；gather 0→1 为向中心收束，burst 0→1 为收束后的四面八方炸散。
+     */
+    static void renderVoidDomain(PoseStack pose, MultiBufferSource buffers, float radius, float age,
+            float gather, float burst) {
+        if (radius <= 0.01F) return;
+        VertexConsumer light = buffers.getBuffer(RITUAL_LIGHT);
+        if (burst > 0.0F || gather >= 1.0F) {
+            renderVoidBurst(pose, light, radius, burst);
+            return;
+        }
+        float reveal = smooth(age / 24.0F);
+        renderVoidBody(pose, buffers, light, radius, age, reveal, Math.max(0.0F, gather));
+    }
+
+    /** 展开后的领域本体；收束阶段 base 与暗核同步缩向中心，旋速与聚能星亮度升高。 */
+    private static void renderVoidBody(PoseStack pose, MultiBufferSource buffers, VertexConsumer light,
+            float radius, float age, float reveal, float gather) {
+        float shrink = 1.0F - smooth(gather);
+        float base = radius * shrink;
+        float fade = 1.0F - 0.45F * gather;
+        float spin = age * 0.006F + smooth(gather) * smooth(gather) * 5.0F;
+
+        if (base > 0.02F) {
+            // 地面封印：主封印断环 + 反向闭锁内环 + 分段旋转弧线
+            pose.pushPose();
+            pose.translate(0.0D, 0.05D, 0.0D);
+            renderSealFrame(pose, light, base, spin, reveal, VOID_THEME, 0.85F * fade, true);
+            renderSealFrame(pose, light, base * 0.72F, -spin * 1.6F, reveal, VOID_THEME, 0.42F * fade, false);
+            for (int arc = 0; arc < 6; arc++) {
+                ring(pose, light, base * 0.9F, Math.max(0.03F, base * 0.008F),
+                        arc * TAU / 6.0F - spin * 0.7F, 0.13F, VOID_THEME.accent(), 0.55F * fade * reveal);
+            }
+            pose.popPose();
+
+            // 球形经纬线：让领域读起来是一个被虚无包裹的球体，而不是地面贴图
+            float wire = 0.42F * fade * reveal;
+            for (int lat = -2; lat <= 2; lat++) {
+                float ratio = lat / 3.0F;
+                float latRadius = base * Mth.sqrt(Math.max(0.0F, 1.0F - ratio * ratio));
+                pose.pushPose();
+                pose.translate(0.0D, base * ratio, 0.0D);
+                for (int arc = 0; arc < 3; arc++) {
+                    ring(pose, light, latRadius, Math.max(0.018F, base * 0.004F),
+                            arc * TAU / 3.0F + spin * (lat >= 0 ? 1.0F : -1.0F), 0.24F,
+                            lat == 0 ? VOID_THEME.accent() : VOID_THEME.primary(), wire);
+                }
+                pose.popPose();
+            }
+            for (int meridian = 0; meridian < 6; meridian++) {
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotation(meridian * TAU / 6.0F + spin * 0.5F));
+                pose.mulPose(Axis.XP.rotation(Mth.HALF_PI));
+                for (int arc = 0; arc < 4; arc++) {
+                    ring(pose, light, base, Math.max(0.018F, base * 0.004F),
+                            arc * TAU / 4.0F + spin, 0.18F, VOID_THEME.primary(), wire * 0.85F);
+                }
+                pose.popPose();
+            }
+
+            // 向心螺旋星轨：头端向内侵蚀，尾端在外围淡出
+            int streams = 28;
+            for (int i = 0; i < streams; i++) {
+                float head = (i / (float) streams + age * 0.0075F + gather * gather * 1.5F) % 1.0F;
+                float alphaHead = fade * reveal * Mth.sin(head * Mth.PI);
+                if (alphaHead <= 0.01F) continue;
+                int color = (i % 4 == 0) ? PALE_GOLD : (i % 2 == 0 ? STARLIGHT : LILAC);
+                float prevX = 0.0F, prevY = 0.0F, prevZ = 0.0F;
+                int segments = 7;
+                for (int s = 0; s <= segments; s++) {
+                    float t = head - s * 0.018F;
+                    if (t < 0.0F) break;
+                    float r = base * (1.0F - t);
+                    float angle = i * 2.39996F + t * 2.4F + spin * 0.8F;
+                    float x = Mth.cos(angle) * r;
+                    float z = Mth.sin(angle) * r;
+                    float y = base * 0.5F * Mth.sin(t * Mth.PI) * Mth.sin(i * 1.7F + age * 0.04F);
+                    if (s > 0) {
+                        float tailAlpha = alphaHead * (1.0F - s / (float) segments);
+                        streak(pose, light, x, y, z, prevX, prevY, prevZ,
+                                Math.max(0.022F, base * 0.007F), color, tailAlpha);
+                    }
+                    prevX = x;
+                    prevY = y;
+                    prevZ = z;
+                }
+            }
+
+            // 边界向内塌缩的周期波纹
+            float wave = (age % 80.0F) / 80.0F;
+            float waveRadius = base * (1.0F - wave * 0.86F);
+            for (int arc = 0; arc < 4; arc++) {
+                ring(pose, light, waveRadius, Math.max(0.025F, base * 0.006F),
+                        arc * TAU / 4.0F + spin, 0.2F, VOID_THEME.accent(),
+                        fade * reveal * (1.0F - wave) * 0.5F);
+            }
+        }
+
+        // 暗核直接复用引力黑洞的黑球与透镜环：不透明球体写深度遮挡背后刻线
+        float coreRadius = voidCoreRadius(radius, gather) * reveal;
+        if (coreRadius > 0.01F) {
+            pose.pushPose();
+            StardustBlackHoleRenderer.renderCore(pose, buffers, coreRadius, fade * reveal, age * 0.035F);
+            pose.popPose();
+        }
+
+        // 收束时的聚能星：参考星辰光环终幕，星芒由宽收窄并不断提亮，能量环收紧到一点
+        if (gather > 0.001F) {
+            pose.pushPose();
+            faceCamera(pose);
+            float unit = Math.max(1.0F, radius * 0.14F);
+            float energy = smooth((gather - 0.1F) / 0.3F);
+            float size = (0.34F - 0.305F * smooth((gather - 0.72F) / 0.28F)) * unit;
+            float inward = base * 1.6F;
+            if (inward > 0.01F) {
+                for (int arc = 0; arc < 4; arc++) {
+                    ring(pose, light, inward, Math.max(0.03F, radius * 0.008F),
+                            arc * TAU / 4.0F + spin * 2.0F, 0.22F, PALE_GOLD, 0.7F * energy);
+                }
+            }
+            for (int i = 1; i <= 5; i++) {
+                line(pose, light, -size, 0, size, 0, size * i * 0.17F, PALE_GOLD, energy * 0.12F / i);
+                fourPointStar(pose, light, 0, 0, size * (1 + i * 0.17F), PALE_GOLD, energy * 0.18F);
+            }
+            line(pose, light, -size, 0, size, 0, Math.max(0.02F, 0.03F * unit), 0xFFFFFF, energy);
+            fourPointStar(pose, light, 0, 0, size, PALE_GOLD, energy);
+            pose.popPose();
+        }
+    }
+
+    /** 坍缩终幕：聚能一点后朝四面八方炸开，球形冲击波壳 + 放射光线 + 全向星屑与星芒爆闪。 */
+    private static void renderVoidBurst(PoseStack pose, VertexConsumer light, float radius, float burst) {
+        float b = Mth.clamp(burst, 0.0F, 1.0F);
+        float fade = 1.0F - smooth(b);
+        if (fade <= 0.002F) return;
+        float unit = Math.max(1.0F, radius * 0.14F);
+
+        // 中心爆闪：沿用星辰光环展开的星芒，涨大后迅速消散
+        pose.pushPose();
+        faceCamera(pose);
+        float flash = smooth(b / 0.2F);
+        float size = (0.035F + 0.9F * flash) * unit;
+        float span = size + 3.2F * smooth(b / 0.3F) * unit * 0.85F;
+        float flashAlpha = 1.0F - smooth(b / 0.75F);
+        for (int i = 1; i <= 5; i++) {
+            line(pose, light, -span, 0, span, 0, size * i * 0.17F, PALE_GOLD, flashAlpha * 0.12F / i);
+            fourPointStar(pose, light, 0, 0, size * (1 + i * 0.17F), PALE_GOLD, flashAlpha * 0.18F);
+        }
+        line(pose, light, -span, 0, span, 0, Math.max(0.02F, 0.03F * unit), 0xFFFFFF, flashAlpha);
+        fourPointStar(pose, light, 0, 0, size, PALE_GOLD, flashAlpha);
+        pose.popPose();
+
+        // 主冲击波：不断扩大的球面经纬壳，让炸散读作一个球体而不是几圈平面环
+        float ease = 1.0F - (1.0F - b) * (1.0F - b) * (1.0F - b);
+        float waveRadius = radius * (0.05F + 0.95F * ease);
+        float waveWidth = Math.max(0.045F, radius * 0.014F);
+        float shellAlpha = fade * smooth(b / 0.12F);
+        if (shellAlpha > 0.002F) {
+            for (int lat = -3; lat <= 3; lat++) {
+                float ratio = lat / 4.0F;
+                float ringRadius = waveRadius * Mth.sqrt(Math.max(0.0F, 1.0F - ratio * ratio));
+                pose.pushPose();
+                pose.translate(0.0D, waveRadius * ratio, 0.0D);
+                for (int arc = 0; arc < 2; arc++) {
+                    ring(pose, light, ringRadius, waveWidth,
+                            arc * Mth.PI + lat * 0.35F + b * 1.2F, 0.28F,
+                            lat == 0 ? STARLIGHT : VOID_THEME.accent(),
+                            shellAlpha * (lat == 0 ? 0.85F : 0.45F));
+                }
+                pose.popPose();
+            }
+            for (int meridian = 0; meridian < 6; meridian++) {
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotation(meridian * TAU / 6.0F + b * 1.6F));
+                pose.mulPose(Axis.XP.rotation(Mth.HALF_PI));
+                for (int arc = 0; arc < 2; arc++) {
+                    ring(pose, light, waveRadius, waveWidth * 0.85F,
+                            arc * Mth.PI + meridian * 0.5F, 0.24F,
+                            VOID_THEME.secondary(), shellAlpha * 0.4F);
+                }
+                pose.popPose();
+            }
+        }
+
+        // 延迟的内层冲击环：滞后一拍向外扩散，增加层次感
+        float delayed = Mth.clamp((b - 0.16F) / 0.84F, 0.0F, 1.0F);
+        if (delayed > 0.001F && delayed < 0.999F) {
+            float innerEase = 1.0F - (1.0F - delayed) * (1.0F - delayed);
+            float innerRadius = radius * 0.62F * (0.08F + 0.92F * innerEase);
+            float innerFade = (1.0F - smooth(delayed)) * 0.7F;
+            for (int plane = 0; plane < 3; plane++) {
+                pose.pushPose();
+                if (plane == 1) pose.mulPose(Axis.XP.rotation(Mth.HALF_PI));
+                else if (plane == 2) pose.mulPose(Axis.ZP.rotation(Mth.HALF_PI));
+                ring(pose, light, innerRadius, waveWidth * 0.8F, 0.0F, 1.0F,
+                        plane == 0 ? STARLIGHT : LILAC, innerFade * 0.65F);
+                pose.popPose();
+            }
+        }
+
+        // 全向放射光线：从中心朝球面各方向射出，消散前补齐爆散的体积感
+        float rayFade = 1.0F - smooth(b / 0.72F);
+        if (rayFade > 0.002F) {
+            int rays = 26;
+            for (int i = 0; i < rays; i++) {
+                float lat = 1.0F - 2.0F * (i + 0.5F) / rays;
+                float ringR = Mth.sqrt(Math.max(0.0F, 1.0F - lat * lat));
+                float angle = i * 2.39996F + b * 0.35F;
+                float dx = Mth.cos(angle) * ringR;
+                float dy = lat;
+                float dz = Mth.sin(angle) * ringR;
+                float near = radius * 0.1F * ease;
+                float far = radius * (0.28F + 0.62F * ease)
+                        * (0.75F + 0.25F * (((i * 7) % 5) / 4.0F));
+                streak(pose, light, dx * near, dy * near, dz * near, dx * far, dy * far, dz * far,
+                        Math.max(0.022F, radius * 0.007F),
+                        i % 3 == 0 ? PALE_GOLD : STARLIGHT, rayFade * 0.55F);
+            }
+        }
+
+        // 四面八方迸散的星屑拖尾：斐波那契球面均匀取向，越向外越淡
+        int shards = 128;
+        for (int i = 0; i < shards; i++) {
+            float lat = 1.0F - 2.0F * (i + 0.5F) / shards;
+            float ringR = Mth.sqrt(Math.max(0.0F, 1.0F - lat * lat));
+            float delay = (i % 10) * 0.014F;
+            float t = Mth.clamp((b - delay) / (1.0F - delay), 0.0F, 1.0F);
+            if (t <= 0.001F) continue;
+            float e = 1.0F - (1.0F - t) * (1.0F - t);
+            float reach = 0.7F + 0.3F * (((i * 37) % 17) / 16.0F);
+            float angle = i * 2.39996F + t * (0.45F + (i % 5) * 0.05F);
+            float dx = Mth.cos(angle) * ringR;
+            float dy = lat;
+            float dz = Mth.sin(angle) * ringR;
+            float head = radius * (0.04F + 0.96F * reach * e);
+            float tailLength = radius * (0.30F - 0.16F * t);
+            float tail = Math.max(0.0F, head - tailLength);
+            if (head - tail < 0.01F) continue;
+            float opacity = (1.0F - smooth(t)) * (i % 3 == 0 ? 1.0F : 0.8F);
+            int color = (i % 6 == 0) ? PALE_GOLD : (i % 2 == 0 ? STARLIGHT : LILAC);
+            streak(pose, light, dx * tail, dy * tail, dz * tail, dx * head, dy * head, dz * head,
+                    Math.max(0.026F, radius * 0.009F), color, opacity);
+            // 内层细亮线：拖尾前段更亮，避免远看只是一片糊状色块
+            float mid = tail + (head - tail) * 0.45F;
+            streak(pose, light, dx * mid, dy * mid, dz * mid, dx * head, dy * head, dz * head,
+                    Math.max(0.012F, radius * 0.004F), 0xFFFFFF, opacity * 0.55F);
+            if (i % 3 == 0) {
+                pose.pushPose();
+                pose.translate(dx * head, dy * head, dz * head);
+                faceCamera(pose);
+                fourPointStar(pose, light, 0.0F, 0.0F, 0.085F * unit * (0.5F + 0.6F * (1.0F - t)),
+                        i % 9 == 0 ? 0xFFFFFF : PALE_GOLD, opacity);
+                pose.popPose();
+            }
+        }
     }
 
     private static void ring(PoseStack pose, VertexConsumer light, float radius, float width,

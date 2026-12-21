@@ -1598,6 +1598,8 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.ElytraFlightPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeTurbulenceTogglePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.TimeHaloSkillPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.StardustHaloSkillPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.StardustVoidZoneStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.LifeHaloSkillPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.LifeHaloStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EnchantmentPreviewPayload::register);
