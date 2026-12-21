@@ -64,6 +64,15 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 - Post-dash coast is now an exponential decay (×0.85 per tick) instead of dropping to about half speed in the very first tick. A dash that reaches its distance now glides naturally for roughly 8–10 blocks before settling back into normal movement.
 
+#### Stardust Halo Active Skill: Void Erasure
+
+- With the Stardust Halo equipped, press Numpad 4 (default, rebindable) to cast. A spherical void domain with a default radius of 8 blocks opens centered on the entity or block hit within 32 blocks of the crosshair, lasting 60 seconds with a 60-second cooldown; casting again first settles the previous domain.
+- The domain deals a default 2.0 Void erosion damage per tick (about 40 per second) that bypasses armor, resistance, Resistance potions, vanilla damage immunity, and the empowered Ender Dragon's crystal resonance reduction, while still respecting damage events and other reductions. Projectiles entering the domain are consumed.
+- Targets inside are pulled toward the center by 0.55 blocks per tick (the Gravity Black Hole pulls at 0.25). The caster, all undead girls (wild, tamed, and subclasses such as drowned girls), Anahita, and creative/spectator players are unaffected.
+- Erosion accumulates from the health and absorption actually lost, then settles one final hit when the domain ends (default multiplier 1.0; accumulation caps at 5× the caster's maximum health, and a final hit cannot exceed 80% of the target's maximum health). Setting the final multiplier to 0 disables only the final hit, not the collapse animation.
+- Radius, duration, cooldown, erosion per tick, and final multiplier can be adjusted in the common config with `stardustHaloVoidRadius`, `stardustHaloVoidDuration`, `stardustHaloVoidCooldown`, `stardustHaloVoidDps`, and `stardustHaloVoidFinalMultiplier`.
+- Rendered client-side with the ritual vector pipeline: multiple counter-rotating ground seal rings, spherical latitude/longitude lines, inward spiral star tracks, and periodic shrinking ripples. The core reuses the Gravity Black Hole's sphere and lens rings, including its lens post-processing. At the end the domain gathers into a single point and bursts outward as a spherical shock shell, radial rays, and a full-sphere scatter of star shards; all players see it in multiplayer.
+
 > This is a beta release. The TaCZ integration and the IPN compatibility layer compile but have not yet been tested in-game. Back up your world before updating.
 
 ### 1.3.3 Changelog
@@ -306,6 +315,7 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 - **Starlight Star**: grants Night Vision and 20% movement speed at maximum local brightness ≤14; both remain for 8 minutes after conditions end, and mob-kill XP is doubled.
 - **Anahita boss**: an auto-generated church; right-click the Saintess to duel; choose up to 4 Fourteen Lines buffs before the fight, then face 2–3 or all 14 disciplines per round with Quartz Cross shelter; a Sword of the Free Will plus 300,000 XP on victory.
 - **Life Halo**: active in the head or halo slot; +180 maximum health, unending vitality, creative flight, living truce and life's sanctuary; Morning Dew healing/burst and Nectar revival.
+- **Stardust Halo — Void Erasure**: with the halo equipped, press Numpad 4 (rebindable) to open a spherical void domain that pulls targets, consumes projectiles, and deals erosion that bypasses armor, resistance, damage immunity and the empowered Ender Dragon's crystal reduction. When it ends, accumulated actual damage settles as a final hit and the domain bursts outward in a sphere; radius, duration, cooldown, damage and final multiplier are configurable.
 - **Enchanting table improvements**: improved enchantment candidates with previews; each row can refresh candidates for experience and lapis and switch direction for free; configurable maximum enchantments and refresh count.
 - **Classic Bar**: bar-style health, absorption, armor, hunger, air and mount health, with optional values and adjustable height.
 - **Enchantment compatibility**: adjusted compatibility between selected weapons and enchantments.
