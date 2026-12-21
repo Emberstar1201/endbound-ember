@@ -137,7 +137,52 @@ SOFTWARE.
 
 ### 本项目中的使用范围
 
-本项目祛魔台的菜单行为与界面布局以该项目的 1.21.1 实现为准，并采用其 1.21.1 分支中的祛魔台 GUI 背景、矮台顶面纹理和侧面纹理。普通附魔物品的全部附魔会进入一本输出附魔书；多附魔书每次移除一个附魔，并消耗一本普通书及默认 25 点经验。项目保留旧版结果的恢复迁移逻辑。上游祛魔台代码与资源采用 Unlicense，与本项目其他代码 GPLv3 及自制美术 CC BY 4.0 的声明分别适用。
+本项目祛魔台最初参考该项目的 1.21.1 实现，仍保留其矮台顶面纹理、侧面纹理、原有 GUI 背景文件及相关来源署名。当前菜单与 GUI 已改为下述 EnchantmentCustomTable 的布局及默认交互，世界内模型和书本动画保持不变。旧版三槽库存与历史结果仍支持恢复迁移。上游代码与资源采用 Unlicense，与本项目其他代码及自制美术的许可证分别适用。
+
+---
+
+## EnchantmentCustomTable
+
+- 项目名称：EnchantmentCustomTable
+- 作者：River Quinn（GitHub：HatanoKawa）
+- 仓库地址：<https://github.com/HatanoKawa/EnchantmentCustomTable>
+- 参考分支：maint/1.21.x；提交：`0d369396693dcd930cb6860487d70dcf00a34ede`
+- 上游元数据声明：MIT License
+
+### 使用范围与适配
+
+祛魔台 GUI 背景、左箭头、空书槽图标直接取自该项目；24 格分页布局、附魔转移、合并、拆分与全部导出规则适配自其自定义附魔台。适配目标为 Minecraft 1.21.1 / NeoForge 21.1.262；按钮操作改用原版容器按钮协议，保留本项目方块 ID、模型、贴图与书本渲染。此部分不因纳入本项目而改列为自制美术。
+
+### 上游许可原文与范围说明
+
+上游 `gradle.properties` 声明作者为 River Quinn、许可为 MIT License，但当前 `LICENSE.txt` 的版权及限定语仍针对 NeoForged MDK 模板。以下逐字保留该文件，不臆造作者的版权年份或扩张模板许可的适用范围。发布前仍应向上游确认其 MIT 声明对原创 GUI 图片与代码的覆盖范围。
+
+```text
+MIT License
+
+Copyright (c) 2023 NeoForged project
+
+This license applies to the template files as supplied by github.com/NeoForged/MDK
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ---
 

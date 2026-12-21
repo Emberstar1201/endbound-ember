@@ -29,15 +29,42 @@ Endbound Ember 是一个面向 Minecraft 1.21.1 NeoForge 的原版拓展模组�
 
 > **服务器使用风险提醒：** 本模组会修改或添加原版机制，包括移动、方块放置、战斗、附魔与交易等，可能被服务器的反作弊系统误判并导致警告、踢出或封禁。请成员或辅主在使用前确认服务器规则，并先在获准的测试环境中谨慎测试；是否允许使用以服务器管理方规定为准。
 
-### 1.4.0 beta-1.0 更新公告
+### 1.4.0 更新公告
 
 - **天赋网**：战斗、生存、采集、探索四条主线向外延伸，对角支线重新排布，节点间距更宽。每套方案最多点亮两个最终天赋。战斗、生存和采集终点分别以额外伤害上限、冷却和额外掉落限额控制强度。
 - **绝处逢生**：从成就改为探索最终天赋。钢筋铁骨最多储备 8 次冲刺，每 5 秒恢复 1 次，陆地与空中冲刺距离分别提升至 22.5 格和 45 格。
-- **三少女联动**：安装永恒枪械工坊：零（TaCZ）后，可把枪放进少女主手栏、把对应弹药放进背包，由少女自动射击和换弹。安装机械动力后，也可通过背包界面安排少女操作附近的手摇曲柄。
+- **三少女联动**：本模组现在硬依赖永恒枪械工坊：零（TaCZ）1.2.0-hotfix2 及以上，缺少 TaCZ 或饰品栏（Curios）都会在启动时被 NeoForge 拦截。可把枪放进少女主手栏、把对应弹药放进背包，由少女自动射击和换弹。安装机械动力后，也可通过背包界面安排少女操作附近的手摇曲柄。
 - **免税铁砧**：合并和修理仍扣经验等级，但不再因原版「过于昂贵」限制而阻止操作。单次费用默认封顶 30 级，服主可通过服务器配置 `anvilMaxLevelCost` 修改。
 - **村民补货**：保留「更好的村民交易」的补货加速，不再整体覆盖原版补货判断，以减少与其他模组的冲突。
 
-> 这是测试版本。TaCZ 联动已通过编译，尚未完成游戏内实测；建议先备份存档再升级。
+#### 少女背包 GUI 与祛魔台
+
+- 少女背包界面改为 176×251 布局，底部新增 INVENTORY / FOLLOW / CONFIG 三页签；跟随、停留、配置、改名、手摇曲柄安排等操作从独立面板搬入背包界面，旧的 G 键面板已移除。
+- 祛魔台 GUI 与分页交互按 EnchantmentCustomTable 重做（保留本模组方块 ID、模型、贴图与配方）；GUI 背景及分页合并 / 拆分 / 导出交互遵循其上游 MIT 许可，原始来源署名见 THIRD-PARTY-NOTICES.md。
+
+#### Inventory Profiles Next 可选兼容
+
+- 安装 IPN 背包整理后，少女背包界面自动识别为可整理容器：右上出现排序按钮，玩家背包右侧的「全部移动到容器」按钮会自动挪到右上排按钮下方，不压住物品槽。
+- 跟随页和配置页自动隐藏 IPN 按钮，避免误触；切回背包页时按钮重新出现。
+- 少女的 6 个装备槽（头、胸、腿、脚、主手、副手）被从整理范围中排除，排序、按行 / 按列整理和批量移动都不会触碰到装备。
+- 未安装 IPN 时本模组不加载任何 IPN 类，也不引入硬依赖。
+
+#### 亡灵少女生成机制重做
+
+- 新增服务器配置：`undeadGirlNaturalSpawnEnabled` 控制野外自然补刷总开关，`undeadGirlSpawnIntervalTicks` 控制检查间隔（默认 200 刻），`undeadGirlMaxNearby` 控制每名玩家 96 格内的野生少女上限（默认 8，设为 0 可关闭）。
+- 补刷只在主世界运行，且每次检查只轮询处理一名玩家，多人服务器下把开销摊平；候选位置只取已加载区块，避免高度查询触发同步区块加载造成卡顿。
+- 丧尸娘与溺尸娘按各自半数上限平衡生成；野生少女距离所有玩家超过 96 格后清理，统计与清理共用同一半径，防止远处持续堆积；清理只遍历已加载实体，不进行大范围区块扫描。
+
+#### 营地生成优化
+
+- 营地不再要求整片占地平坦：取消最大高差限制（仍校验角落生物群系与水源，避免压进海洋、河流或山地），并通过胡须地形过渡（beard_thin）让营地四周地形平滑衔接。
+- 营地模板整体下移并埋入地基，放置后自动向下补填泥土地基（最多 32 格）直到接上原世界实心地形，坡地也不会悬空；埋入地底的模板空气与结构方块不再挖空地基或在表面留下空洞。
+
+#### 钢筋铁骨手感打磨
+
+- 冲刺余速改为指数衰减（每 tick 乘 0.85），不再从冲刺满速在第一 tick 就断崖掉到约一半速度。现在冲到终点后会自然滑行约 8～10 格再回到正常移动，惯性过渡更连贯。
+
+> 这是测试版本。TaCZ 联动与 IPN 适配已通过编译，尚未完成游戏内实测；建议先备份存档再升级。
 
 ### 1.3.4 更新公告
 
@@ -598,7 +625,7 @@ Minecraft、NeoForge 及其相关资产属于各自权利人。本项目不声�
 
 ### 第三方开源组件
 
-祛魔台行为与界面布局以 **Dis-Enchanting-Table**（Cursee Development，Minecraft 1.21.1 分支，Unlicense）为准，并采用其 GUI 背景、矮台顶面与侧面纹理。详情见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
+祛魔台保留 **Dis-Enchanting-Table**（Cursee Development，Minecraft 1.21.1 分支，Unlicense）的原有来源署名、矮台顶面与侧面纹理。当前 GUI 背景及分页合并、拆分、导出交互适配自 **EnchantmentCustomTable**（River Quinn / HatanoKawa，上游声明 MIT）；上游许可原文及其 MDK 模板范围说明见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
 
 星尘光环的渲染方式与物理表现参考自 **Halo Mod**（作者：Azusa_Ke，MIT License，<https://github.com/AzusaKe/Halo>）。依据 MIT 许可证要求，原始版权声明与许可证全文见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
 
@@ -627,7 +654,7 @@ Minecraft、NeoForge 及其相关资产属于各自权利人。本项目不声�
 
 **开源致谢**：Azusa_Ke，[Halo Mod](https://github.com/AzusaKe/Halo) 的作者。星尘光环的渲染方式与物理表现参考自该项目（MIT License），在此致谢并保留其原始版权声明。
 
-**祛魔台致谢**：Cursee Development，感谢其 [Dis-Enchanting-Table](https://github.com/Cursee-Development/Dis-Enchanting-Table/tree/1.21.1) 项目提供的祛魔台实现参考及 GUI、方块纹理。即使 Unlicense 不要求署名，我们仍在此明确致谢。
+**祛魔台致谢**：Cursee Development，感谢其 [Dis-Enchanting-Table](https://github.com/Cursee-Development/Dis-Enchanting-Table/tree/1.21.1) 项目提供的原祛魔台实现参考及 GUI、方块纹理。即使 Unlicense 不要求署名，我们仍保留此项致谢。另感谢 River Quinn（HatanoKawa）的 [EnchantmentCustomTable](https://github.com/HatanoKawa/EnchantmentCustomTable) 提供当前 GUI 资源及分页合并、拆分与导出逻辑参考。
 
 **藏灯照明致谢**：感谢 DcZipPL 的 [Lamps](https://github.com/DcZipPL/lightestlampsmod)（MIT License）带来的建筑藏灯创意。本项目的透光照明为独立实现，未使用其代码或资源。详见[第三方致谢](THIRD-PARTY-NOTICES.md#lamps)。
 

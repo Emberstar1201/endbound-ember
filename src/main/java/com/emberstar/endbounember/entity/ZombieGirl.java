@@ -6,7 +6,9 @@ import com.emberstar.endbounember.item.StardustWitchHaloEvents;
 import com.emberstar.endbounember.item.UnownedStardustItem;
 import com.emberstar.endbounember.world.ModAdvancements;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.UUID;
 
 import com.emberstar.endbounember.compat.l2sonnet.L2SonnetHooks;
@@ -1276,7 +1278,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     public static boolean isAllowedEquipment(int index, ItemStack stack) {
         if (index < 0 || index > 5) return false;
         if (index == 4 || index == 5) return true;
-        EquipmentSlot slot = CompanionContainer.equipmentSlot(index);
+        EquipmentSlot slot = EquipmentContainer.equipmentSlot(index);
         return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == slot;
     }
 
@@ -1378,24 +1380,47 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         public static final int HOTBAR_Y = 197;
 
         private final CompanionContainer container;
+        /** 菜单里全部槽位的引用，供界面按页签统一开关（非背包页需要隐藏并禁用全部槽位）。 */
+        private final List<ActivatableSlot> allSlots = new ArrayList<>();
+
         public CompanionMenu(int id, Inventory playerInventory, ZombieGirl entity) {
             super(EndboundEmber.COMPANION_MENU.get(), id);
             this.container = new CompanionContainer(entity);
-            // 装备栏：玩家背包式的左侧竖列
-            for (int i = 0; i < 6; i++) addSlot(new EquipmentSlotSlot(container, i, EQUIP_X[i], EQUIP_Y[i]));
+            EquipmentContainer equipmentContainer = new EquipmentContainer(entity);
+            // 装备栏：独立容器，避免整理模组把装备槽和少女储物格混在一起排序
+            for (int i = 0; i < 6; i++) registerSlot(new EquipmentSlotSlot(equipmentContainer, i, EQUIP_X[i], EQUIP_Y[i]));
             // 少女物品栏：3 行 × 9 列，照搬玩家主物品栏排布
             for (int i = 0; i < BACKPACK_ROWS * BACKPACK_COLS; i++) {
-                addSlot(new Slot(container, 6 + i,
+                registerSlot(new ActivatableSlot(container, i,
                         LEFT_MARGIN + (i % BACKPACK_COLS) * 18, BACKPACK_Y + (i / BACKPACK_COLS) * 18));
             }
             // 玩家物品栏 3 行
             for (int row = 0; row < 3; row++) {
                 for (int col = 0; col < 9; col++) {
-                    addSlot(new Slot(playerInventory, col + row * 9 + 9, LEFT_MARGIN + col * 18, PLAYER_INV_Y + row * 18));
+                    registerSlot(new ActivatableSlot(playerInventory, col + row * 9 + 9,
+                            LEFT_MARGIN + col * 18, PLAYER_INV_Y + row * 18));
                 }
             }
             // 玩家快捷栏
-            for (int col = 0; col < 9; col++) addSlot(new Slot(playerInventory, col, LEFT_MARGIN + col * 18, HOTBAR_Y));
+            for (int col = 0; col < 9; col++) {
+                registerSlot(new ActivatableSlot(playerInventory, col, LEFT_MARGIN + col * 18, HOTBAR_Y));
+            }
+        }
+
+        /** 添加槽位并记录，方便之后按页签切换是否激活。 */
+        private void registerSlot(ActivatableSlot slot) {
+            this.addSlot(slot);
+            this.allSlots.add(slot);
+        }
+
+        /**
+         * 切换全部槽位是否激活。1.21.1 的 AbstractContainerScreen 在渲染、hover 判定和点击查找时
+         * 都会检查 {@link Slot#isActive()}，因此非“背包”页把槽位设为未激活即可隐藏并禁止操作。
+         */
+        public void setSlotsActive(boolean active) {
+            for (ActivatableSlot slot : this.allSlots) {
+                slot.setSlotActive(active);
+            }
         }
         public CompanionMenu(int id, Inventory playerInventory, int entityId) {
             this(id, playerInventory, (ZombieGirl) playerInventory.player.level().getEntity(entityId));
@@ -1447,10 +1472,22 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         }
     }
 
-    private static final class EquipmentSlotSlot extends Slot {
-        private final CompanionContainer container;
+    /**
+     * 可动态开关的槽位基类。少女背包界面有“背包/跟随/配置”三个页签，
+     * 只有背包页需要显示并允许操作槽位，其余页通过覆写 isActive() 把它们整体隐藏并禁用。
+     */
+    private static class ActivatableSlot extends Slot {
+        private boolean slotActive = true;
+        ActivatableSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        @Override public boolean isActive() { return this.slotActive; }
+        void setSlotActive(boolean active) { this.slotActive = active; }
+    }
+
+    private static final class EquipmentSlotSlot extends ActivatableSlot {
+        private final EquipmentContainer container;
         private final int equipmentIndex;
-        EquipmentSlotSlot(CompanionContainer container, int index, int x, int y) { super(container, index, x, y); this.container = container; this.equipmentIndex = index; }
+        EquipmentSlotSlot(EquipmentContainer container, int index, int x, int y) { super(container, index, x, y); this.container = container; this.equipmentIndex = index; }
+        @Override public int getSlotIndex() { return EquipmentContainer.slotIndex(equipmentIndex); }
         @Override public boolean mayPlace(ItemStack stack) { return container.entity.isAllowedEquipment(equipmentIndex, stack); }
         @Override public com.mojang.datafixers.util.Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
             ResourceLocation icon = switch (equipmentIndex) {
@@ -1467,31 +1504,64 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     private static final class CompanionContainer implements net.minecraft.world.Container {
+        private static final int SIZE = 27;
         private final ZombieGirl entity;
         CompanionContainer(ZombieGirl entity) { this.entity = entity; }
         @Override public ItemStack getItem(int slot) {
-            if (slot < 0 || slot >= 33) return ItemStack.EMPTY;
-            return slot < 6 ? entity.getItemBySlot(equipmentSlot(slot)) : entity.companionInventory.getStackInSlot(slot - 6);
+            if (slot < 0 || slot >= SIZE) return ItemStack.EMPTY;
+            return entity.companionInventory.getStackInSlot(slot);
         }
         @Override public void setItem(int slot, ItemStack stack) {
-            if (slot < 0 || slot >= 33) return;
-            if (slot < 6) entity.setItemSlot(equipmentSlot(slot), stack);
-            else entity.companionInventory.setStackInSlot(slot - 6, stack);
+            if (slot < 0 || slot >= SIZE) return;
+            entity.companionInventory.setStackInSlot(slot, stack);
         }
-        @Override public int getContainerSize() { return 33; }
-        @Override public boolean isEmpty() { for (int i = 0; i < 33; i++) if (!getItem(i).isEmpty()) return false; return true; }
+        @Override public int getContainerSize() { return SIZE; }
+        @Override public boolean isEmpty() { for (int i = 0; i < SIZE; i++) if (!getItem(i).isEmpty()) return false; return true; }
         @Override public ItemStack removeItem(int slot, int amount) {
             ItemStack current = getItem(slot);
             if (current.isEmpty()) return ItemStack.EMPTY;
             ItemStack result = current.split(amount);
-            if (slot < 6) entity.setItemSlot(equipmentSlot(slot), current);
-            else if (current.isEmpty()) entity.companionInventory.setStackInSlot(slot - 6, ItemStack.EMPTY);
+            if (current.isEmpty()) entity.companionInventory.setStackInSlot(slot, ItemStack.EMPTY);
             return result;
         }
         @Override public ItemStack removeItemNoUpdate(int slot) { ItemStack result = getItem(slot).copy(); setItem(slot, ItemStack.EMPTY); return result; }
         @Override public void setChanged() { entity.companionInventoryRevision++; }
         @Override public boolean stillValid(Player player) { return entity.isAlive(); }
-        @Override public void clearContent() { for (int i = 0; i < 33; i++) setItem(i, ItemStack.EMPTY); }
+        @Override public void clearContent() { for (int i = 0; i < SIZE; i++) setItem(i, ItemStack.EMPTY); }
+    }
+
+    /**
+     * 装备槽容器：继承原版玩家物品栏类型，并把槽位索引放在玩家物品栏范围之外，
+     * 让 Inventory Profiles Next 等整理模组跳过装备槽，只整理少女储物格与玩家背包。
+     */
+    private static final class EquipmentContainer extends Inventory {
+        private static final int SIZE = 6;
+        private static final int SORT_MOD_SLOT_INDEX_BASE = 100;
+        private final ZombieGirl entity;
+        EquipmentContainer(ZombieGirl entity) { super(null); this.entity = entity; }
+        @Override public ItemStack getItem(int slot) {
+            if (slot < 0 || slot >= SIZE) return ItemStack.EMPTY;
+            return entity.getItemBySlot(equipmentSlot(slot));
+        }
+        @Override public void setItem(int slot, ItemStack stack) {
+            if (slot < 0 || slot >= SIZE) return;
+            entity.setItemSlot(equipmentSlot(slot), stack);
+        }
+        @Override public int getContainerSize() { return SIZE; }
+        @Override public boolean isEmpty() { for (int i = 0; i < SIZE; i++) if (!getItem(i).isEmpty()) return false; return true; }
+        @Override public ItemStack removeItem(int slot, int amount) {
+            ItemStack current = getItem(slot);
+            if (current.isEmpty()) return ItemStack.EMPTY;
+            ItemStack result = current.split(amount);
+            entity.setItemSlot(equipmentSlot(slot), current);
+            return result;
+        }
+        @Override public ItemStack removeItemNoUpdate(int slot) { ItemStack result = getItem(slot).copy(); setItem(slot, ItemStack.EMPTY); return result; }
+        @Override public int getMaxStackSize() { return 1; }
+        @Override public void setChanged() { entity.companionInventoryRevision++; }
+        @Override public boolean stillValid(Player player) { return entity.isAlive(); }
+        @Override public void clearContent() { for (int i = 0; i < SIZE; i++) setItem(i, ItemStack.EMPTY); }
+        private static int slotIndex(int equipmentIndex) { return SORT_MOD_SLOT_INDEX_BASE + equipmentIndex; }
         private static EquipmentSlot equipmentSlot(int index) { return switch (index) { case 0 -> EquipmentSlot.HEAD; case 1 -> EquipmentSlot.CHEST; case 2 -> EquipmentSlot.LEGS; case 3 -> EquipmentSlot.FEET; case 4 -> EquipmentSlot.MAINHAND; default -> EquipmentSlot.OFFHAND; }; }
     }
 

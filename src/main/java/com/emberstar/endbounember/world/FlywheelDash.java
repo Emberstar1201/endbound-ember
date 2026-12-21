@@ -75,10 +75,12 @@ public final class FlywheelDash {
     /** 最短冲刺时长，保证手感。 */
     private static final int MIN_DASH_TICKS = 4;
 
-    /** 动能余速：冲刺结束后的滑行 tick 数。 */
-    private static final int COAST_TICKS = 8;
-    /** 动能余速：滑行初始速度相对冲刺速度的比例。 */
-    private static final double COAST_SPEED_RATIO = 0.55D;
+    /** 动能余速：每 tick 的速度衰减系数（指数衰减，模拟空气阻力/摩擦）。 */
+    private static final double COAST_DECAY_PER_TICK = 0.85D;
+    /** 动能余速：最大持续 tick 数，避免长时间漂浮。 */
+    private static final int MAX_COAST_TICKS = 15;
+    /** 动能余速：速度低于此阈值时直接结束，避免无意义的微小抖动。 */
+    private static final double COAST_MIN_SPEED = 0.05D;
     /** 冲刺收尾的额外无敌帧。 */
     private static final int END_INVULNERABLE_TICKS = 30;
     /** 空中冲刺结束后的下坠缓冲 tick 数。 */
@@ -286,17 +288,27 @@ public final class FlywheelDash {
         }
     }
 
-    /** 动能余速：冲刺结束后保留一部分速度并逐步衰减，便于衔接跳跃与墙跳。 */
+    /**
+     * 动能余速：冲刺结束后不立刻停住，而是从冲刺满速开始按指数衰减滑行，
+     * 模拟真实惯性（类似空气阻力，速度越高阻力越大）。
+     * 第一 tick 速度约为冲刺满速的 85%，之后每 tick 继续衰减，15 tick 内基本归零。
+     */
     private static void updateCoast(ServerPlayer player, DashState state) {
         state.coastTicks++;
-        if (state.coastTicks > COAST_TICKS) {
+        if (state.coastTicks > MAX_COAST_TICKS) {
             beginEnding(player, state, true);
             return;
         }
 
-        double ratio = COAST_SPEED_RATIO * (1.0D - (double) state.coastTicks / COAST_TICKS);
-        Vec3 movement = state.direction.scale(DASH_SPEED * ratio);
-        // 超过下坠速度上限时等比缩放整个速度向量，保持滑行方向。
+        // 从冲刺满速开始按指数衰减：v = V₀ × kⁿ，k<1 每 tick 乘一次
+        double currentSpeed = DASH_SPEED * Math.pow(COAST_DECAY_PER_TICK, state.coastTicks);
+        if (currentSpeed < COAST_MIN_SPEED) {
+            beginEnding(player, state, true);
+            return;
+        }
+
+        Vec3 movement = state.direction.scale(currentSpeed);
+        // 超过下坠速度上限时等比缩放整个速度向量，保持滑行方向
         if (movement.y < MAX_COAST_FALL_SPEED) {
             movement = movement.scale(MAX_COAST_FALL_SPEED / movement.y);
         }

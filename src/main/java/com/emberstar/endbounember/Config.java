@@ -55,19 +55,6 @@ public class Config {
                     "Items from the sophisticatedbackpacks mod are always protected.")
             .defineListAllowEmpty("herobrinePlunderProtected", List.of(), () -> "", Config::validateItemName);
 
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_RESETS_REPAIR_COST = BUILDER
-            .comment("Reset an item's anvil repair cost after disenchanting.")
-            .define("disenchantmentResetsRepairCost", true);
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_REQUIRES_EXPERIENCE = BUILDER
-            .comment("Require experience to claim disenchantment results.")
-            .define("disenchantmentRequiresExperience", true);
-    public static final ModConfigSpec.BooleanValue DISENCHANTMENT_USES_POINTS = BUILDER
-            .comment("Charge experience points instead of experience levels.")
-            .define("disenchantmentUsesPoints", true);
-    public static final ModConfigSpec.IntValue DISENCHANTMENT_EXPERIENCE_COST = BUILDER
-            .comment("Experience cost for one disenchantment operation.")
-            .defineInRange("disenchantmentExperienceCost", 25, 0, 1000000);
-
     /** 仅限制玩家附近野外丧尸娘补刷的脚部最高 Y，包含该高度；不影响溺尸娘及其他生成来源。 */
     public static final ModConfigSpec.IntValue ZOMBIE_GIRL_NATURAL_SPAWN_MAX_Y = BUILDER
             .comment("仅控制玩家附近野外丧尸娘补刷的脚部最高 Y，包含该高度（默认 100，即允许 Y=100）。",

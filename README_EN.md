@@ -33,11 +33,38 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 - **Talent Web:** Combat, Survival, Gathering, and Exploration each have a straight main path, with more space between the redesigned diagonal branches. Each loadout can unlock up to two capstones. The Combat, Survival, and Gathering capstones are balanced by a bonus damage cap, a cooldown, and a limit on extra drops, respectively.
 - **Last Stand:** This former advancement is now the Exploration capstone. Iron Bones stores up to eight dashes, restores one charge every five seconds, and extends dash range to 22.5 blocks on the ground and 45 in the air.
-- **Companion integrations:** With TaCZ installed, equip a gun in a companion's main-hand slot and put matching ammo in her backpack so she can shoot and reload automatically. With Create installed, use the backpack screen to assign her to a nearby hand crank.
+- **Companion integrations:** Endbound Ember now requires Timeless and Classics Zero (TaCZ) 1.2.0-hotfix2 or newer. Launching without TaCZ or Curios is blocked by NeoForge. Equip a gun in a companion's main-hand slot and put matching ammo in her backpack so she can shoot and reload automatically. With Create installed, use the backpack screen to assign her to a nearby hand crank.
 - **Tax-Free Anvil:** Combining and repairing still cost experience levels, but the vanilla “Too Expensive!” cutoff no longer blocks the operation. The default cap is 30 levels per operation and can be changed in the server config with `anvilMaxLevelCost`.
 - **Villager restocking:** Better Villager Trading keeps faster restocking without replacing the entire vanilla restock check, reducing the chance of mod conflicts.
 
-> This is a beta release. The TaCZ integration compiles but has not yet been tested in-game. Back up your world before updating.
+#### Companion GUI and Disenchantment Table
+
+- The companion backpack is redesigned to a 176×251 layout with INVENTORY / FOLLOW / CONFIG tabs at the bottom. Follow, stay, configuration, renaming, and hand-crank assignment controls move into this screen, and the old G-key panel is removed.
+- The disenchantment-table GUI and paginated interactions are rebuilt following EnchantmentCustomTable, while keeping this mod's own block ID, model, textures, and recipes. The GUI background and paginated merge / split / export interactions follow the upstream MIT license; original attribution is in THIRD-PARTY-NOTICES.md.
+
+#### Optional Inventory Profiles Next Integration
+
+- When IPN is installed, the companion backpack is auto-detected as a sortable container: IPN's sort buttons appear in the top-right, and the "Move all to container" button is automatically relocated from the edge of the player backpack to beneath the top-right button row so it no longer covers item slots.
+- The Follow and Config tabs automatically hide all IPN widgets to prevent accidental interaction; they reappear when switching back to the Inventory tab.
+- The companion's six equipment slots (helmet, chestplate, leggings, boots, main hand, off hand) are excluded from sorting — sort, sort-by-row, sort-by-column, and bulk-move never touch equipment.
+- No hard dependency is introduced; when IPN is absent, Endbound Ember never loads any IPN classes.
+
+#### Undead Girl Spawning Rework
+
+- New server options: `undeadGirlNaturalSpawnEnabled` toggles wild replenishment spawning, `undeadGirlSpawnIntervalTicks` sets the check interval (default 200 ticks), and `undeadGirlMaxNearby` caps wild girls within 96 blocks of a player (default 8; set to 0 to disable).
+- Replenishment runs in the Overworld only and rotates through one player per check, spreading the cost on multiplayer servers. Candidates are limited to already-loaded chunks, so height queries never trigger synchronous chunk loading.
+- Zombie girls and drowned girls spawn under separate half-caps to stay balanced. Wild girls farther than 96 blocks from every player are removed, using the same radius for counting and cleanup so distant populations do not pile up; cleanup scans only loaded entities instead of a wide area.
+
+#### Camp Generation Improvements
+
+- Camps no longer require a completely flat footprint: the corner height-difference check is removed (corner biome and water checks remain, keeping camps out of oceans, rivers, and steep mountains), and beard_thin terrain adaptation blends the surrounding terrain into the camp.
+- The camp template sits lower and its foundation is extended downward with dirt (up to 32 blocks) until it meets solid world terrain, both during world generation and when placed in an existing world, so camps no longer float on slopes. Buried template air and structure blocks no longer hollow out the foundation or leave holes at the surface.
+
+#### Ironclad Frame Feel
+
+- Post-dash coast is now an exponential decay (×0.85 per tick) instead of dropping to about half speed in the very first tick. A dash that reaches its distance now glides naturally for roughly 8–10 blocks before settling back into normal movement.
+
+> This is a beta release. The TaCZ integration and the IPN compatibility layer compile but have not yet been tested in-game. Back up your world before updating.
 
 ### 1.3.3 Changelog
 
@@ -535,7 +562,7 @@ Minecraft, NeoForge and their related assets belong to their respective rights h
 
 ### Third-Party Open-Source Components
 
-The disenchantment table's behavior and interface layout follow **Dis-Enchanting-Table** (Cursee Development, Minecraft 1.21.1 branch, Unlicense), and use its GUI background, short-table top texture and side texture. See [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md) for details.
+The disenchantment table retains attribution to **Dis-Enchanting-Table** (Cursee Development, Minecraft 1.21.1 branch, Unlicense), including its short-table top and side textures. The current GUI assets and paginated merging, splitting and export interactions are adapted from **EnchantmentCustomTable** (River Quinn / HatanoKawa, declared MIT). The upstream license text and its MDK-template scope caveat are preserved in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
 
 The rendering approach and physical behavior of the Stardust Halo are based on **Halo Mod** (by Azusa_Ke, MIT License, <https://github.com/AzusaKe/Halo>). As required by the MIT License, the original copyright notice and full license text are in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
 

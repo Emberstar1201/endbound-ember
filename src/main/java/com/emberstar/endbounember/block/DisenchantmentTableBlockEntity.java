@@ -1,14 +1,11 @@
 package com.emberstar.endbounember.block;
 
-import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.menu.DisenchantmentTableMenu;
-import com.emberstar.endbounember.util.ExperienceUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -18,11 +15,6 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,7 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuProvider, WorldlyContainer {
-    private static final int AUTOMATIC_TICKS = 10;
     public int time;
     public float rot;
     public float oRot;
@@ -41,7 +32,6 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
     public float flipT;
     public float oFlipT;
     public float flipA;
-    private int automaticProgress;
     private final Container inventory = new SimpleContainer(3) {
         @Override
         public void setChanged() {
@@ -92,82 +82,16 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
         entity.flip += entity.flipA;
     }
 
-    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state,
-            DisenchantmentTableBlockEntity entity) {
-        if (entity.hasLegacyRecovery()) {
-            entity.automaticProgress = 0;
-            return;
-        }
-        Player player = level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16.0, false);
-        if (player == null || entity.inventory.getItem(2).isEmpty() == false || !entity.canAutomaticallyProcess(player)) {
-            entity.automaticProgress = 0;
-            return;
-        }
-        if (++entity.automaticProgress < AUTOMATIC_TICKS) return;
-        entity.automaticProgress = 0;
-        entity.processAutomatically(player);
-    }
-
-    private boolean canAutomaticallyProcess(Player player) {
-        ItemStack target = inventory.getItem(0);
-        if (!target.isEnchanted() || !inventory.getItem(1).is(Items.BOOK)) return false;
-        if (target.is(Items.ENCHANTED_BOOK)
-                && EnchantmentHelper.getEnchantmentsForCrafting(target).size() < 2) return false;
-        if (!Config.DISENCHANTMENT_REQUIRES_EXPERIENCE.get() || player.getAbilities().instabuild) return true;
-        int cost = Config.DISENCHANTMENT_EXPERIENCE_COST.get();
-        return Config.DISENCHANTMENT_USES_POINTS.get()
-                ? ExperienceUtil.availableExperience(player) >= cost
-                : player.experienceLevel >= cost;
-    }
-
-    private void processAutomatically(Player player) {
-        ItemStack target = inventory.getItem(0);
-        ItemEnchantments enchantments = EnchantmentHelper.getEnchantmentsForCrafting(target);
-        Holder<Enchantment> removed = enchantments.keySet().iterator().next();
-        ItemStack output = new ItemStack(Items.ENCHANTED_BOOK);
-        if (target.is(Items.ENCHANTED_BOOK)) {
-            ItemEnchantments.Mutable remaining = new ItemEnchantments.Mutable(enchantments);
-            remaining.removeIf(removed::equals);
-            EnchantmentHelper.setEnchantments(output, remaining.toImmutable());
-            ItemEnchantments.Mutable extracted = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-            extracted.set(removed, enchantments.getLevel(removed));
-            EnchantmentHelper.setEnchantments(target, extracted.toImmutable());
-        } else {
-            EnchantmentHelper.setEnchantments(output, enchantments);
-            EnchantmentHelper.setEnchantments(target, ItemEnchantments.EMPTY);
-        }
-        ItemStack outputForInventory = output.copy();
-        if (!player.getInventory().add(outputForInventory)) {
-            player.drop(outputForInventory, false);
-        }
-        inventory.getItem(1).shrink(1);
-        if (Config.DISENCHANTMENT_RESETS_REPAIR_COST.get()) target.set(DataComponents.REPAIR_COST, 0);
-        if (!player.getAbilities().instabuild && Config.DISENCHANTMENT_REQUIRES_EXPERIENCE.get()) {
-            int cost = Config.DISENCHANTMENT_EXPERIENCE_COST.get();
-            if (Config.DISENCHANTMENT_USES_POINTS.get()) player.giveExperiencePoints(-cost);
-            else player.giveExperienceLevels(-cost);
-        }
-        inventory.setChanged();
-    }
-
     @Override public int[] getSlotsForFace(Direction side) {
-        if (side == Direction.DOWN) return new int[] {2};
-        return new int[] {0, 1};
+        return new int[0];
     }
 
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        if (side == Direction.DOWN || hasLegacyRecovery()) {
-            return false;
-        }
-        if (slot == 0) {
-            return stack.isEnchanted() && (!stack.is(Items.ENCHANTED_BOOK)
-                    || EnchantmentHelper.getEnchantmentsForCrafting(stack).size() >= 2);
-        }
-        return slot == 1 && stack.is(Items.BOOK);
+        return false;
     }
 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-        return side == Direction.DOWN && slot == 2;
+        return false;
     }
 
     @Override public int getContainerSize() { return inventory.getContainerSize(); }
@@ -218,6 +142,21 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
+        if (!player.level().isClientSide) {
+            // 旧存档仍按三格及恢复列表读取，打开时退回旧辅槽物品，避免迁移丢失。
+            for (int slot = 1; slot < inventory.getContainerSize(); slot++) {
+                playerInventory.placeItemBackInInventory(inventory.removeItemNoUpdate(slot));
+            }
+            while (hasLegacyRecovery()) {
+                playerInventory.placeItemBackInInventory(takeLegacyRecovery(Integer.MAX_VALUE));
+            }
+            // 主槽仅保留一个物品，防止旧存档中的堆叠物品被预览提取重复处理。
+            ItemStack target = inventory.getItem(0);
+            if (target.getCount() > 1) {
+                playerInventory.placeItemBackInInventory(target.split(target.getCount() - 1));
+            }
+            inventory.setChanged();
+        }
         return new DisenchantmentTableMenu(id, playerInventory, inventory, this, this.worldPosition);
     }
 
@@ -240,7 +179,6 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
             }
         }
         tag.put("LegacyRecoveryItems", recoveryItems);
-        tag.putInt("AutomaticProgress", automaticProgress);
         tag.putBoolean("LegacyMigrationComplete", true);
     }
 
@@ -248,7 +186,6 @@ public class DisenchantmentTableBlockEntity extends BlockEntity implements MenuP
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         legacyRecovery = NonNullList.create();
-        automaticProgress = tag.getInt("AutomaticProgress");
         if (tag.getBoolean("LegacyMigrationComplete")) {
             NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
             ContainerHelper.loadAllItems(tag, items, registries);

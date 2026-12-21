@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:disenchantment_table",
       "title": "Disenchantment Table",
-      "text": "Removes enchantments from equipment. Crafted with 4 quartz blocks, 2 diamonds, and 1 book."
+      "text": "Place equipment or an enchanted book in the upper-left slot. The paginated grid lets you extract enchantments or merge enchanted books. Matching enchantment levels are added; single-enchantment books can be split. Export extracts all enchantments at once. No plain books or experience are consumed. Crafted with 4 quartz blocks, 2 diamonds, and 1 book."
     },
     {
       "type": "patchouli:crafting",

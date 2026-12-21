@@ -102,6 +102,13 @@ config="${mod_id}.l2sonnet.mixins.json"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="tacz"
+    type="required"
+    versionRange="[1.2.0-hotfix2,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="spears"
     type="optional"
     versionRange="[1.8.1,1.9)"

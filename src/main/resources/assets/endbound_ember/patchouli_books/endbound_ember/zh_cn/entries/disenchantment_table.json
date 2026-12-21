@@ -8,7 +8,7 @@
       "type": "patchouli:spotlight",
       "item": "endbound_ember:disenchantment_table",
       "title": "祛魔台",
-      "text": "用于从装备上祛除附魔。由 4 个石英块、2 颗钻石和 1 本书合成。"
+      "text": "左上放入装备或附魔书，右侧按页显示可提取的附魔；点击附魔书即可取出，也可投入附魔书合并。同名附魔等级相加，单附魔书可拆分；“合并导出”一次导出全部附魔。操作不消耗普通书或经验。由 4 个石英块、2 颗钻石和 1 本书合成。"
     },
     {
       "type": "patchouli:crafting",

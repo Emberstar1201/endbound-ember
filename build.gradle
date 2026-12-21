@@ -167,9 +167,11 @@ dependencies {
     def spearJar = providers.gradleProperty('spearJar').orNull
     compileOnly(spearJar ? files(spearJar) : 'maven.modrinth:backported-spears:XmobtMNK')
 
-    // TaCZ 1.2.0-hotfix2：弱网环境可通过 -PtaczJar 指向启动器中的本地文件。
+    // TaCZ 1.2.0-hotfix2：硬依赖；编译和开发运行时都加载，弱网环境可通过 -PtaczJar 指向启动器中的本地文件。
     def taczJar = providers.gradleProperty('taczJar').orNull
-    compileOnly(taczJar ? files(taczJar) : 'maven.modrinth:SzzJttH8:ynVt8gti')
+    def taczDependency = taczJar ? files(taczJar) : 'maven.modrinth:SzzJttH8:ynVt8gti'
+    compileOnly(taczDependency)
+    localRuntime(taczDependency)
 
     // 车万女仆：软依赖，仅用于编译期实现女仆饰品扩展；未安装时相关类不会被加载
     compileOnly "maven.modrinth:touhou-little-maid:tXG1TkGx"

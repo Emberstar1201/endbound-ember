@@ -14,6 +14,7 @@ import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.entity.EmberStarSorceress;
 import com.emberstar.endbounember.entity.DawnJudgementThunder;
 import com.emberstar.endbounember.network.CompanionHaloPayload;
+import com.emberstar.endbounember.network.GirlInteractionPayload;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -58,6 +60,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** 丧尸娘的客户端模型和渲染器注册。 */
 @EventBusSubscriber(modid = EndboundEmber.MODID, value = Dist.CLIENT)
@@ -115,34 +118,51 @@ public class ModClientEvents {
     }
 
     private static class DisenchantmentTableScreen extends AbstractContainerScreen<com.emberstar.endbounember.menu.DisenchantmentTableMenu> {
+        // GUI 资源与布局来自 River Quinn（HatanoKawa）的 EnchantmentCustomTable，许可与来源见第三方声明。
         private static final ResourceLocation GUI_TEXTURE = ResourceLocation.fromNamespaceAndPath(
-                EndboundEmber.MODID, "textures/disenchantment_table_gui.png");
+                EndboundEmber.MODID, "textures/gui/disenchantment_table.png");
+        private static final ResourceLocation ARROW_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+                EndboundEmber.MODID, "textures/gui/left_arrow.png");
 
         private DisenchantmentTableScreen(com.emberstar.endbounember.menu.DisenchantmentTableMenu menu, Inventory inventory, Component title) {
             super(menu, inventory, title);
             this.imageWidth = 176;
             this.imageHeight = 166;
-            this.inventoryLabelY = 72;
-            this.titleLabelX = 8;
-            this.titleLabelY = 6;
+        }
+
+        @Override
+        protected void init() {
+            super.init();
+            addRenderableWidget(Button.builder(Component.literal("<<"), button -> sendAction(
+                            com.emberstar.endbounember.menu.DisenchantmentTableMenu.PREVIOUS_PAGE))
+                    .bounds(leftPos + 7, topPos + 43, 26, 18).build());
+            addRenderableWidget(Button.builder(Component.literal(">>"), button -> sendAction(
+                            com.emberstar.endbounember.menu.DisenchantmentTableMenu.NEXT_PAGE))
+                    .bounds(leftPos + 33, topPos + 43, 26, 18).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.disenchantment.export"),
+                            button -> sendAction(com.emberstar.endbounember.menu.DisenchantmentTableMenu.EXPORT_ALL))
+                    .bounds(leftPos + 7, topPos + 61, 52, 18).build());
+        }
+
+        private void sendAction(int action) {
+            // 1.21.1 使用原版容器按钮包，由服务端当前菜单验证距离和操作；不接受客户端生成的结果。
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, action);
         }
 
         @Override
         protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-            int left = (width - imageWidth) / 2;
-            int top = (height - imageHeight) / 2;
-            graphics.blit(GUI_TEXTURE, left, top, 0, 0, imageWidth, imageHeight, 256, 256);
+            graphics.blit(GUI_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 176, 166);
+            graphics.blit(ARROW_TEXTURE, leftPos + 27, topPos + 12, 0, 0, 12, 9, 12, 9);
         }
 
         @Override
         protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-            graphics.drawString(font, title, titleLabelX, titleLabelY, 0x404040, false);
-            graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0xFFFFFF, false);
+            String page = menu.totalPages() == 0 ? "-/-" : (menu.currentPage() + 1) + "/" + menu.totalPages();
+            graphics.drawCenteredString(font, page, 35, 33, 0xFFFFFF);
         }
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics, mouseX, mouseY, partialTick);
             super.render(graphics, mouseX, mouseY, partialTick);
             renderTooltip(graphics, mouseX, mouseY);
         }
@@ -603,6 +623,10 @@ public class ModClientEvents {
                 "textures/entity/" + name);
     }
 
+    /**
+     * 少女背包界面。参考车万女仆的容器 GUI 设计，把原本独立的“跟随/停留”和“配置（事件簿、人设与 AI、改名）”
+     * 全部收进背包底部页签里，继续沿用现有的灰底 + 立体描边背包风格。
+     */
     public static class CompanionScreen extends AbstractContainerScreen<ZombieGirl.CompanionMenu> {
         /** 自定义面板背景，仿照原版玩家背包的灰底 + 立体描边风格。 */
         private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
@@ -614,9 +638,43 @@ public class ModClientEvents {
         private static final int PREVIEW_Y2 = 78;
         private static final int PREVIEW_SCALE = 30;
         private static final float PREVIEW_Y_OFFSET = 0.0625F;
+        /** 面板内部底色，与背景贴图灰底一致；非背包页用它盖住原槽位图案。 */
+        private static final int PANEL_COLOR = 0xFFC6C6C6;
+        /** 浅灰底上的文字颜色，和原版物品栏标签一致。 */
+        private static final int LABEL_COLOR = 0x404040;
+        /** 内容区与底部页签之间的分隔线 Y（面板相对坐标）。 */
+        private static final int DIVIDER_Y = 215;
+        /** 底部页签条：放在背景贴图底部约 32px 的空白区，三个页签等宽排布。 */
+        private static final int TAB_Y = 222;
+        private static final int TAB_X = 8;
+        private static final int TAB_WIDTH = 51;
+        private static final int TAB_HEIGHT = 20;
+        private static final int TAB_GAP = 4;
+
+        /** 少女背包的三个页签：背包、跟随、配置。 */
+        private enum Page {
+            INVENTORY("gui.endbound_ember.companion.tab_inventory"),
+            FOLLOW("gui.endbound_ember.companion.tab_follow"),
+            CONFIG("gui.endbound_ember.companion.tab_config");
+
+            private final String translationKey;
+
+            Page(String translationKey) {
+                this.translationKey = translationKey;
+            }
+
+            Component label() {
+                return Component.translatable(this.translationKey);
+            }
+        }
 
         private final ZombieGirl girl;
+        /** 当前页签；打开界面默认在背包页，切换到配置子界面再返回时靠这个字段保持原页签。 */
+        private Page page = Page.INVENTORY;
         private Button crankButton;
+        private Button followButton;
+        private Button stayButton;
+        private EditBox nameBox;
 
         public CompanionScreen(ZombieGirl.CompanionMenu menu, Inventory inventory, Component title) {
             super(menu, inventory, title);
@@ -632,17 +690,110 @@ public class ModClientEvents {
         @Override
         protected void init() {
             super.init();
-            if (!ModList.get().isLoaded("create")) return;
-            this.crankButton = this.addRenderableWidget(Button.builder(crankLabel(), button ->
-                    this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
-                            ZombieGirl.CompanionMenu.TOGGLE_HAND_CRANK))
-                    .bounds(this.leftPos + 92, this.topPos + 49, 76, 20).build());
+            // init 会在切页、窗口缩放、从事件簿/配置返回时反复调用，先清掉旧控件引用。
+            this.crankButton = null;
+            this.followButton = null;
+            this.stayButton = null;
+            this.nameBox = null;
+            // 只有背包页显示并允许操作槽位；其他页签把槽位全部隐藏并禁用。
+            this.menu.setSlotsActive(this.page == Page.INVENTORY);
+
+            // 底部页签按钮：当前页签禁用按钮，用原版按钮的禁用色表现“选中”。
+            Page[] pages = Page.values();
+            for (int i = 0; i < pages.length; i++) {
+                Page target = pages[i];
+                Button tab = Button.builder(target.label(), button -> this.switchPage(target))
+                        .bounds(this.leftPos + TAB_X + i * (TAB_WIDTH + TAB_GAP), this.topPos + TAB_Y,
+                                TAB_WIDTH, TAB_HEIGHT)
+                        .build();
+                tab.active = target != this.page;
+                this.addRenderableWidget(tab);
+            }
+
+            // 按当前页签创建各自的控件。
+            switch (this.page) {
+                case INVENTORY -> {
+                    if (ModList.get().isLoaded("create")) {
+                        this.crankButton = this.addRenderableWidget(Button.builder(crankLabel(), button ->
+                                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                                        ZombieGirl.CompanionMenu.TOGGLE_HAND_CRANK))
+                                .bounds(this.leftPos + 92, this.topPos + 49, 76, 20).build());
+                    }
+                }
+                case FOLLOW -> {
+                    boolean sitting = this.girl != null && this.girl.isOrderedToSit();
+                    this.followButton = this.addRenderableWidget(Button.builder(
+                                    Component.translatable("gui.endbound_ember.girl.follow"),
+                                    button -> this.sendInteraction(GirlInteractionPayload.FOLLOW))
+                            .bounds(this.leftPos + 8, this.topPos + 96, 76, 20).build());
+                    this.followButton.active = sitting;
+                    this.stayButton = this.addRenderableWidget(Button.builder(
+                                    Component.translatable("gui.endbound_ember.girl.stay"),
+                                    button -> this.sendInteraction(GirlInteractionPayload.STAY))
+                            .bounds(this.leftPos + 92, this.topPos + 96, 76, 20).build());
+                    this.stayButton.active = !sitting;
+                }
+                case CONFIG -> {
+                    // 事件簿与配置界面沿用原有独立 Screen，并把本界面作为 parent，返回后仍停在配置页签。
+                    this.addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.girl.events"),
+                                    button -> this.minecraft.setScreen(new AiMemoryScreen(this, this.entityId())))
+                            .bounds(this.leftPos + 8, this.topPos + 16, 160, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.girl.persona"),
+                                    button -> this.minecraft.setScreen(new AiConfigurationScreen(this, this.entityId())))
+                            .bounds(this.leftPos + 8, this.topPos + 40, 160, 20).build());
+                    this.nameBox = new EditBox(this.font, this.leftPos + 8, this.topPos + 84, 112, 20,
+                            Component.translatable("gui.endbound_ember.girl.name"));
+                    this.nameBox.setMaxLength(32);
+                    this.nameBox.setHint(Component.translatable("gui.endbound_ember.girl.name"));
+                    this.addRenderableWidget(this.nameBox);
+                    this.addRenderableWidget(Button.builder(Component.translatable("gui.endbound_ember.girl.rename"),
+                                    button -> this.rename())
+                            .bounds(this.leftPos + 124, this.topPos + 84, 44, 20).build());
+                }
+            }
+        }
+
+        /** 供可选的背包整理适配判断当前是否停在背包页。 */
+        public boolean isInventoryPage() {
+            return this.page == Page.INVENTORY;
+        }
+
+        /** 切换页签：清掉输入焦点后重建控件，槽位开关和各页按钮会随新页签重新生成。 */
+        private void switchPage(Page target) {
+            if (this.page == target) return;
+            this.page = target;
+            this.setFocused(null);
+            this.rebuildWidgets();
+        }
+
+        private int entityId() {
+            return this.girl == null ? -1 : this.girl.getId();
+        }
+
+        /** 发送跟随/停留指令，服务端校验归属与距离后修改少女状态。 */
+        private void sendInteraction(int action) {
+            if (this.girl == null) return;
+            PacketDistributor.sendToServer(new GirlInteractionPayload(this.girl.getId(), action, ""));
+        }
+
+        /** 发送改名指令并清空输入框。 */
+        private void rename() {
+            if (this.girl == null || this.nameBox == null || this.nameBox.getValue().isBlank()) return;
+            PacketDistributor.sendToServer(new GirlInteractionPayload(this.girl.getId(),
+                    GirlInteractionPayload.RENAME, this.nameBox.getValue()));
+            this.nameBox.setValue("");
         }
 
         @Override
         protected void containerTick() {
             super.containerTick();
             if (this.crankButton != null) this.crankButton.setMessage(crankLabel());
+            if (this.page == Page.FOLLOW && this.girl != null) {
+                // 停留状态走同步实体数据，服务端切换后一个 tick 内就会反映到按钮可用状态上。
+                boolean sitting = this.girl.isOrderedToSit();
+                if (this.followButton != null) this.followButton.active = sitting;
+                if (this.stayButton != null) this.stayButton.active = !sitting;
+            }
         }
 
         private Component crankLabel() {
@@ -652,32 +803,79 @@ public class ModClientEvents {
 
         @Override
         protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-            int left = (this.width - this.imageWidth) / 2;
-            int top = (this.height - this.imageHeight) / 2;
+            int left = this.leftPos;
+            int top = this.topPos;
 
-            // 1. 面板背景
+            // 1. 面板背景：三个页签共用同一张背包风格贴图，保留外边框和底部空白条。
             graphics.blit(BACKGROUND, left, top, 0, 0, this.imageWidth, this.imageHeight,
                     this.imageWidth, this.imageHeight);
 
-            // 2. 少女活体预览：复用原版 InventoryScreen 的方法，鼠标移动时小人会跟着转头。
-            if (this.girl != null && this.girl.isAlive()) {
+            // 2. 非背包页：用面板底色盖住背包页原有的槽位图案，只留下外边框。
+            if (this.page != Page.INVENTORY) {
+                // 贴图内部区域为面板坐标 x∈[1,173)、y∈[1,248)，边框在高光/阴影线上。
+                int innerX2 = left + this.imageWidth - 3;
+                int innerY2 = top + this.imageHeight - 3;
+                if (this.page == Page.FOLLOW) {
+                    // 跟随页保留原预览黑框（贴图坐标 x 26..74、y 8..77），只盖住它四周的区域。
+                    graphics.fill(left + 1, top + 1, innerX2, top + PREVIEW_Y1, PANEL_COLOR);
+                    graphics.fill(left + 1, top + PREVIEW_Y1, left + PREVIEW_X1, top + PREVIEW_Y2, PANEL_COLOR);
+                    graphics.fill(left + PREVIEW_X2, top + PREVIEW_Y1, innerX2, top + PREVIEW_Y2, PANEL_COLOR);
+                    graphics.fill(left + 1, top + PREVIEW_Y2, innerX2, innerY2, PANEL_COLOR);
+                } else {
+                    // 配置页不需要预览框，整块内部区域都盖住。
+                    graphics.fill(left + 1, top + 1, innerX2, innerY2, PANEL_COLOR);
+                }
+                // 内容区与底部页签之间画一条细分隔线，延续原版立体描边风格。
+                graphics.fill(left + 8, top + DIVIDER_Y, left + this.imageWidth - 8, top + DIVIDER_Y + 1, 0xFF8B8B8B);
+                graphics.fill(left + 8, top + DIVIDER_Y + 1, left + this.imageWidth - 8, top + DIVIDER_Y + 2, 0xFFFFFFFF);
+            }
+
+            // 3. 少女活体预览：复用原版 InventoryScreen 的方法，鼠标移动时小人会跟着转头。
+            if (this.girl != null && this.girl.isAlive()
+                    && (this.page == Page.INVENTORY || this.page == Page.FOLLOW)) {
                 InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
                         left + PREVIEW_X1, top + PREVIEW_Y1, left + PREVIEW_X2, top + PREVIEW_Y2,
                         PREVIEW_SCALE, PREVIEW_Y_OFFSET, (float) mouseX, (float) mouseY, this.girl);
             }
-
         }
 
         @Override
         protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-            // 参考截图不带任何文字标签，保持界面纯净，故不绘制标题与物品栏标签。
+            // 背包页保持无文字标签的纯净风格；只在跟随/配置页绘制信息文字（这里的坐标已经相对面板左上角）。
+            if (this.girl == null) return;
+            if (this.page == Page.FOLLOW) {
+                // 预览框右侧显示名字、好感度与当前状态。
+                int x = 84;
+                int maxWidth = this.imageWidth - x - 8;
+                graphics.drawString(this.font,
+                        this.font.plainSubstrByWidth(this.girl.getDisplayName().getString(), maxWidth),
+                        x, 16, LABEL_COLOR, false);
+                graphics.drawString(this.font, Component.translatable("gui.endbound_ember.affection",
+                        this.girl.getAffection()), x, 34, LABEL_COLOR, false);
+                graphics.drawString(this.font, Component.translatable(this.girl.isOrderedToSit()
+                        ? "gui.endbound_ember.girl.state.staying" : "gui.endbound_ember.girl.state.following"),
+                        x, 52, LABEL_COLOR, false);
+            } else if (this.page == Page.CONFIG) {
+                // 显示当前名字，下方是名字输入框与改名按钮。
+                int maxWidth = this.imageWidth - 16;
+                graphics.drawString(this.font,
+                        this.font.plainSubstrByWidth(this.girl.getDisplayName().getString(), maxWidth),
+                        8, 68, LABEL_COLOR, false);
+            }
         }
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            this.renderBackground(graphics, mouseX, mouseY, partialTick);
+            // AbstractContainerScreen.render 内部已经调用 renderBackground（含 renderBg），不要再重复画一遍。
             super.render(graphics, mouseX, mouseY, partialTick);
             this.renderTooltip(graphics, mouseX, mouseY);
+        }
+
+        @Override
+        public void removed() {
+            // 关闭界面时释放输入焦点，避免 EditBox 仍持有焦点导致中文输入法候选窗残留。
+            this.setFocused(null);
+            super.removed();
         }
     }
 }

@@ -10,13 +10,11 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.Containers;
 import org.jetbrains.annotations.Nullable;
 
 public class DisenchantmentTableBlock extends BaseEntityBlock {
@@ -56,9 +54,10 @@ public class DisenchantmentTableBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return createTickerHelper(type,
+        // 祛魔改由菜单确认执行，关闭旧自动处理，避免消耗附近玩家的经验和书。
+        return level.isClientSide ? createTickerHelper(type,
                 com.emberstar.endbounember.EndboundEmber.DISENCHANTMENT_TABLE_BLOCK_ENTITY.get(),
-                level.isClientSide ? DisenchantmentTableBlockEntity::clientTick : DisenchantmentTableBlockEntity::serverTick);
+                DisenchantmentTableBlockEntity::clientTick) : null;
     }
 
     @Override
