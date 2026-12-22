@@ -110,6 +110,14 @@ public class Config {
                     "0 disables natural spawning. Tamed girls are not counted.")
             .defineInRange("undeadGirlMaxNearby", 8, 0, 32);
 
+    /** 默认不占用敌对刷怪名额；开启后恢复原版计数规则，允许少女占名额的伪和平玩法。 */
+    public static final ModConfigSpec.BooleanValue UNDEAD_GIRL_COUNT_TOWARD_MOB_CAP = SERVER_BUILDER
+            .comment("让丧尸娘、溺尸娘参与原版刷怪上限统计。默认关闭。",
+                    "关闭时：她们不占用敌对生物刷怪名额，不能靠堆积她们压制自然刷怪。",
+                    "开启后：恢复原版计数规则，允许占名额的伪和平玩法；被原版持久化规则排除的个体仍不计数。",
+                    "仅影响刷怪计数，不改变实体标签、AI、捕捉及现有消失规则；不影响人类少女。")
+            .define("undeadGirlCountTowardMobCap", false);
+
     /** 加速火把总开关 */
     public static final ModConfigSpec.BooleanValue ACCELERATOR_TORCH_ENABLED = BUILDER
             .comment("Enable the accelerator torch.",

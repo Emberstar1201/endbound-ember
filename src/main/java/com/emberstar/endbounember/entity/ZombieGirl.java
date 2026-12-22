@@ -1,5 +1,6 @@
 package com.emberstar.endbounember.entity;
 
+import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.item.LifeStarItem;
 import com.emberstar.endbounember.item.StardustWitchHaloEvents;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -504,6 +506,17 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     @Override protected boolean convertsInWater() { return false; }
     @Override public boolean isInvertedHealAndHarm() { return false; }
     @Override public void checkDespawn() { }
+
+    @Override
+    public MobCategory getClassification(boolean forSpawnCount) {
+        MobCategory category = this.getType().getCategory();
+        // 只豁免亡灵少女的刷怪计数，保留实体分类及人类少女的生物上限统计。
+        if (forSpawnCount && category == MobCategory.MONSTER
+                && !Config.UNDEAD_GIRL_COUNT_TOWARD_MOB_CAP.get()) {
+            return MobCategory.MISC;
+        }
+        return category;
+    }
 
     @Override
     protected boolean isImmobile() {
