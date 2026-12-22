@@ -51,15 +51,14 @@ public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleE
         drawBlackSphere(pose, buffers.getBuffer(SOLID_RENDER_TYPE), radius);
 
         float time = (entity.getAgeTicks() + partialTick) * 0.035F;
-        drawLensRings(pose, buffers, radius, appear * fade * distanceFade, time);
+        drawAccretionDisk(pose, buffers, radius, appear * fade * distanceFade, time);
         pose.popPose();
     }
 
-    /** 在局部原点绘制引力黑洞本体（黑球 + 透镜环），供万象归零领域复用同一材质与造型。 */
-    static void renderCore(PoseStack pose, MultiBufferSource buffers, float radius, float fade, float time) {
-        if (radius <= 0.001F || fade <= 0.001F) return;
+    /** 万象归零只复用黑洞球体，不绘制外围吸积盘或星带。 */
+    static void renderCore(PoseStack pose, MultiBufferSource buffers, float radius) {
+        if (radius <= 0.001F) return;
         drawBlackSphere(pose, buffers.getBuffer(SOLID_RENDER_TYPE), radius);
-        drawLensRings(pose, buffers, radius, fade, time);
     }
 
     private static void drawBlackSphere(PoseStack pose, VertexConsumer consumer, float radius) {
@@ -99,35 +98,36 @@ public class StardustBlackHoleRenderer extends EntityRenderer<StardustBlackHoleE
                 .setNormal(pose, x, y, z);
     }
 
-    private static void drawLensRings(PoseStack pose, MultiBufferSource buffers, float radius,
+    private static void drawAccretionDisk(PoseStack pose, MultiBufferSource buffers, float radius,
             float fade, float time) {
         VertexConsumer ring = buffers.getBuffer(RING_RENDER_TYPE);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(time));
-        drawRing(pose.last(), ring, radius * 1.16F, radius * 1.48F, 0.16F * fade,
-                0.45F, 0.75F, 1.0F);
-        pose.popPose();
-
-        pose.pushPose();
-        pose.mulPose(Axis.XP.rotation(0.72F));
-        pose.mulPose(Axis.YP.rotation(-time * 0.65F));
-        drawRing(pose.last(), ring, radius * 1.02F, radius * 1.23F, 0.20F * fade,
-                0.34F, 0.68F, 1.0F);
-        pose.popPose();
-    }
-
-    private static void drawRing(PoseStack.Pose pose, VertexConsumer consumer, float innerRadius,
-            float outerRadius, float alpha, float red, float green, float blue) {
-        int segments = 64;
-        for (int i = 0; i < segments; i++) {
-            float a0 = i * (float) (Math.PI * 2.0 / segments);
-            float a1 = (i + 1) * (float) (Math.PI * 2.0 / segments);
-            // 从 +Y 观察保持逆时针绕序（切线 × 径向为 +Y）；内外两面均由 NO_CULL 支持。
-            addRingVertex(consumer, pose, innerRadius, a0, red, green, blue, alpha);
-            addRingVertex(consumer, pose, innerRadius, a1, red, green, blue, alpha);
-            addRingVertex(consumer, pose, outerRadius, a1, red, green, blue, alpha * 0.18F);
-            addRingVertex(consumer, pose, outerRadius, a0, red, green, blue, alpha * 0.18F);
+        pose.mulPose(Axis.XP.rotation(0.20F));
+        PoseStack.Pose matrix = pose.last();
+        int segments = 96;
+        int bands = 8;
+        // 单张连续吸积圆环：内外缘透明、中部明亮，避免双层光幕和硬边塑料感。
+        for (int band = 0; band < bands; band++) {
+            float t0 = band / (float) bands;
+            float t1 = (band + 1) / (float) bands;
+            float r0 = radius * (1.10F + 0.55F * t0);
+            float r1 = radius * (1.10F + 0.55F * t1);
+            float profile0 = (float) Math.sin(Math.PI * t0);
+            float profile1 = (float) Math.sin(Math.PI * t1);
+            for (int i = 0; i < segments; i++) {
+                float a0 = i * (float) (Math.PI * 2.0 / segments);
+                float a1 = (i + 1) * (float) (Math.PI * 2.0 / segments);
+                float flow0 = 0.78F + 0.22F * (float) Math.sin(a0 * 3.0F - time);
+                float flow1 = 0.78F + 0.22F * (float) Math.sin(a1 * 3.0F - time);
+                float alpha0 = 0.60F * fade * profile0 * profile0;
+                float alpha1 = 0.60F * fade * profile1 * profile1;
+                addRingVertex(ring, matrix, r0, a0, 0.54F, 0.80F, 1.0F, alpha0 * flow0);
+                addRingVertex(ring, matrix, r0, a1, 0.54F, 0.80F, 1.0F, alpha0 * flow1);
+                addRingVertex(ring, matrix, r1, a1, 0.54F, 0.80F, 1.0F, alpha1 * flow1);
+                addRingVertex(ring, matrix, r1, a0, 0.54F, 0.80F, 1.0F, alpha1 * flow0);
+            }
         }
+        pose.popPose();
     }
 
     private static void addRingVertex(VertexConsumer consumer, PoseStack.Pose pose, float radius,

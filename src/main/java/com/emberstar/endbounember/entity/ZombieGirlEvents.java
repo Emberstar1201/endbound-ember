@@ -48,10 +48,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public class ZombieGirlEvents {
-    /** 增援触发后的冷却时间（60 秒），避免连续刷兵。 */
+    /** 每位玩家独立计算的增援冷却时间（60 秒），避免连续刷兵。 */
     private static final long REINFORCE_COOLDOWN_TICKS = 1200L;
-    /** 触发增援的血量阈值：受击后血量降至最大生命值的 85% 以下。 */
-    private static final float REINFORCE_HEALTH_THRESHOLD = 0.85F;
+    /** 触发增援的血量阈值：玩家受击后血量低于最大生命值的 50%。 */
+    private static final float REINFORCE_HEALTH_THRESHOLD = 0.5F;
     /** 增援队伍编制：4 名钻石剑战士 + 2 名投掷治疗药水的医疗兵。 */
     private static final int REINFORCE_FIGHTERS = 4;
     private static final int REINFORCE_HEALERS = 2;
@@ -59,8 +59,13 @@ public class ZombieGirlEvents {
     private static final int HEAL_POTION_COUNT = 3;
     private static final long HEAL_THROW_INTERVAL = 40L;
 
+    /** 少女呼叫同伴增援：触发概率、半径（格）与每名少女的独立冷却。 */
+    private static final float GIRL_CALL_CHANCE = 0.35F;
+    private static final double GIRL_CALL_RADIUS = 19.0D;
+    private static final long GIRL_CALL_COOLDOWN_TICKS = 1200L;
+
     private static final Map<UUID, Long> REINFORCE_COOLDOWN = new HashMap<>();
-    private static long lastReinforcementTick = Long.MIN_VALUE;
+    private static final Map<UUID, Long> GIRL_CALL_COOLDOWN = new HashMap<>();
     private static final List<HealTask> HEAL_TASKS = new ArrayList<>();
 
     @SubscribeEvent
@@ -183,7 +188,8 @@ public class ZombieGirlEvents {
      * 反击机制与增援机制的统一入口（伤害结算后触发）：
      * 1) 反击：少女无论野生或驯服，被生物攻击后立即把攻击者设为目标；
      *    判定不限亡灵，因此幻魔者召唤的恼鬼等非亡灵生物也会被反击；
-     * 2) 增援：玩家或少女被生物打到 85% 血量以下时，以受伤者为中心生成
+     *    另有 35% 概率呼叫 19 格内的同伴共同反击（替代 1.21.1 中无法触发的原版僵尸增援）；
+     * 2) 增援：仅玩家被生物打到 50% 血量以下时，以玩家为中心生成
      *    4 名钻石剑少女，并由 2 名医疗兵投掷喷溅型治疗药水。
      */
     @SubscribeEvent
@@ -196,12 +202,13 @@ public class ZombieGirlEvents {
         // 反击机制：玩家、同类与友好白名单不构成攻击者，已在 isHostileAttacker 中排除
         if (victim instanceof ZombieGirl girl) {
             girl.setTarget(attacker);
+            tryGirlCallForHelp(girl, attacker);
         }
 
-        // 增援机制：受击后血量降至 85% 以下才触发（Post 事件伤害已结算，直接读取当前血量）
-        if (victim.getHealth() >= victim.getMaxHealth() * REINFORCE_HEALTH_THRESHOLD) return;
-        if (!(victim instanceof Player) && !(victim instanceof ZombieGirl)) return;
-        tryTriggerReinforcement((ServerLevel) victim.level(), victim, attacker);
+        // 六人救援仅由半血以下的玩家触发；少女的增援走 tryGirlCallForHelp 呼叫现存同伴。
+        if (!(victim instanceof Player player)) return;
+        if (player.getHealth() >= player.getMaxHealth() * REINFORCE_HEALTH_THRESHOLD) return;
+        tryTriggerReinforcement((ServerLevel) player.level(), player, attacker);
     }
 
     /** 反击与增援只针对敌对生物；玩家、同类、友好白名单及玩家所属实体（如驯服狼、铁傀儡）不触发。 */
@@ -215,18 +222,34 @@ public class ZombieGirlEvents {
         return true;
     }
 
-    private static void tryTriggerReinforcement(ServerLevel level, LivingEntity victim, LivingEntity attacker) {
+    /**
+     * 少女的增援：1.21.1 中原版僵尸的增援机制无法触发（据反馈要到 26 系列才修复），
+     * 因此改为呼叫现存同伴——按概率让 19 格内没有战斗目标的少女一起反击攻击者。
+     * 不生成新实体、不占用刷怪人口，每名少女有独立冷却。
+     */
+    private static void tryGirlCallForHelp(ZombieGirl girl, LivingEntity attacker) {
+        if (girl.getRandom().nextFloat() >= GIRL_CALL_CHANCE) return;
+        long now = girl.level().getGameTime();
+        Long last = GIRL_CALL_COOLDOWN.get(girl.getUUID());
+        if (last != null && now - last < GIRL_CALL_COOLDOWN_TICKS) return;
+        GIRL_CALL_COOLDOWN.put(girl.getUUID(), now);
+        if (GIRL_CALL_COOLDOWN.size() > 512) {
+            GIRL_CALL_COOLDOWN.entrySet().removeIf(entry -> now - entry.getValue() >= GIRL_CALL_COOLDOWN_TICKS);
+        }
+        for (ZombieGirl ally : girl.level().getEntitiesOfClass(ZombieGirl.class,
+                girl.getBoundingBox().inflate(GIRL_CALL_RADIUS),
+                candidate -> candidate != girl && candidate.isAlive() && candidate.getTarget() == null)) {
+            ally.setTarget(attacker);
+        }
+    }
+
+    private static void tryTriggerReinforcement(ServerLevel level, Player victim, LivingEntity attacker) {
         // 少女类生物只在主世界刷新，下界与末地不产生增援。
         if (level.dimension() != ServerLevel.OVERWORLD) return;
-        // 荒野中没有玩家的少女战斗不呼叫增援，避免无意义刷兵
-        if (!(victim instanceof Player) && level.getNearestPlayer(victim, 32.0D) == null) return;
         long now = level.getServer().overworld().getGameTime();
         Long last = REINFORCE_COOLDOWN.get(victim.getUUID());
-        if ((last != null && now - last < REINFORCE_COOLDOWN_TICKS)
-                || (lastReinforcementTick != Long.MIN_VALUE
-                && now - lastReinforcementTick < REINFORCE_COOLDOWN_TICKS)) return;
+        if (last != null && now - last < REINFORCE_COOLDOWN_TICKS) return;
         REINFORCE_COOLDOWN.put(victim.getUUID(), now);
-        lastReinforcementTick = now;
         if (REINFORCE_COOLDOWN.size() > 512) {
             REINFORCE_COOLDOWN.entrySet().removeIf(entry -> now - entry.getValue() >= REINFORCE_COOLDOWN_TICKS);
         }

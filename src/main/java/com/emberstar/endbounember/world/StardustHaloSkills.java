@@ -156,6 +156,8 @@ public final class StardustHaloSkills {
     private static boolean isExempt(LivingEntity living, UUID owner) {
         return !living.isAlive() || living.getUUID().equals(owner)
                 || living instanceof ZombieGirl || living instanceof Anahita
+                // 车万女仆（野生与驯服）是友方单位，不能被领域侵蚀或终结。
+                || ZombieGirl.isProtectedMaid(living.getType())
                 || living instanceof Player player && (player.isCreative() || player.isSpectator());
     }
 

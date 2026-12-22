@@ -1472,74 +1472,15 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             }
             pose.popPose();
 
-            // 球形经纬线：让领域读起来是一个被虚无包裹的球体，而不是地面贴图
-            float wire = 0.42F * fade * reveal;
-            for (int lat = -2; lat <= 2; lat++) {
-                float ratio = lat / 3.0F;
-                float latRadius = base * Mth.sqrt(Math.max(0.0F, 1.0F - ratio * ratio));
-                pose.pushPose();
-                pose.translate(0.0D, base * ratio, 0.0D);
-                for (int arc = 0; arc < 3; arc++) {
-                    ring(pose, light, latRadius, Math.max(0.018F, base * 0.004F),
-                            arc * TAU / 3.0F + spin * (lat >= 0 ? 1.0F : -1.0F), 0.24F,
-                            lat == 0 ? VOID_THEME.accent() : VOID_THEME.primary(), wire);
-                }
-                pose.popPose();
-            }
-            for (int meridian = 0; meridian < 6; meridian++) {
-                pose.pushPose();
-                pose.mulPose(Axis.YP.rotation(meridian * TAU / 6.0F + spin * 0.5F));
-                pose.mulPose(Axis.XP.rotation(Mth.HALF_PI));
-                for (int arc = 0; arc < 4; arc++) {
-                    ring(pose, light, base, Math.max(0.018F, base * 0.004F),
-                            arc * TAU / 4.0F + spin, 0.18F, VOID_THEME.primary(), wire * 0.85F);
-                }
-                pose.popPose();
-            }
-
-            // 向心螺旋星轨：头端向内侵蚀，尾端在外围淡出
-            int streams = 28;
-            for (int i = 0; i < streams; i++) {
-                float head = (i / (float) streams + age * 0.0075F + gather * gather * 1.5F) % 1.0F;
-                float alphaHead = fade * reveal * Mth.sin(head * Mth.PI);
-                if (alphaHead <= 0.01F) continue;
-                int color = (i % 4 == 0) ? PALE_GOLD : (i % 2 == 0 ? STARLIGHT : LILAC);
-                float prevX = 0.0F, prevY = 0.0F, prevZ = 0.0F;
-                int segments = 7;
-                for (int s = 0; s <= segments; s++) {
-                    float t = head - s * 0.018F;
-                    if (t < 0.0F) break;
-                    float r = base * (1.0F - t);
-                    float angle = i * 2.39996F + t * 2.4F + spin * 0.8F;
-                    float x = Mth.cos(angle) * r;
-                    float z = Mth.sin(angle) * r;
-                    float y = base * 0.5F * Mth.sin(t * Mth.PI) * Mth.sin(i * 1.7F + age * 0.04F);
-                    if (s > 0) {
-                        float tailAlpha = alphaHead * (1.0F - s / (float) segments);
-                        streak(pose, light, x, y, z, prevX, prevY, prevZ,
-                                Math.max(0.022F, base * 0.007F), color, tailAlpha);
-                    }
-                    prevX = x;
-                    prevY = y;
-                    prevZ = z;
-                }
-            }
-
-            // 边界向内塌缩的周期波纹
-            float wave = (age % 80.0F) / 80.0F;
-            float waveRadius = base * (1.0F - wave * 0.86F);
-            for (int arc = 0; arc < 4; arc++) {
-                ring(pose, light, waveRadius, Math.max(0.025F, base * 0.006F),
-                        arc * TAU / 4.0F + spin, 0.2F, VOID_THEME.accent(),
-                        fade * reveal * (1.0F - wave) * 0.5F);
-            }
+            // 仪式同款半球星幕扩展为完整球体，随领域一起向核心收束。
+            renderVoidMist(pose, light, base, age, fade * reveal);
         }
 
-        // 暗核直接复用引力黑洞的黑球与透镜环：不透明球体写深度遮挡背后刻线
+        // 暗核只保留黑球，不再绘制外围吸积星带。
         float coreRadius = voidCoreRadius(radius, gather) * reveal;
         if (coreRadius > 0.01F) {
             pose.pushPose();
-            StardustBlackHoleRenderer.renderCore(pose, buffers, coreRadius, fade * reveal, age * 0.035F);
+            StardustBlackHoleRenderer.renderCore(pose, buffers, coreRadius);
             pose.popPose();
         }
 
@@ -1563,6 +1504,76 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             }
             line(pose, light, -size, 0, size, 0, Math.max(0.02F, 0.03F * unit), 0xFFFFFF, energy);
             fourPointStar(pose, light, 0, 0, size, PALE_GOLD, energy);
+            pose.popPose();
+        }
+    }
+
+    /** 仪式半球星幕扩展到上下两个半球，保留同款闪烁星芒和局部星座连线。 */
+    private static void renderVoidMist(PoseStack pose, VertexConsumer light, float base, float age, float alpha) {
+        if (base <= 0.02F || alpha <= 0.002F) return;
+        float spin = age * 0.003F;
+        // 星幕浓度调节：每个半球 216 颗星，与仪式相同；亮度系数调大更明显。
+        int starsPerHemisphere = 216;
+        float starAlpha = alpha * 1.0F;
+        float unit = base / 5.4F;
+        for (int hemisphere = 0; hemisphere < 2; hemisphere++) {
+            float sign = hemisphere == 0 ? 1.0F : -1.0F;
+            float px = 0.0F, py = 0.0F, pz = 0.0F;
+            for (int i = 0; i < starsPerHemisphere; i++) {
+                float latitude = (i * 97 % starsPerHemisphere + 0.5F) / starsPerHemisphere;
+                float angle = (i % 5 == 0 ? i / 25 * 1.57F + i % 25 * 0.057F : i * 2.39996F)
+                        + spin + hemisphere * 1.17F;
+                float radial = base * Mth.sqrt(1.0F - latitude * latitude);
+                float x = Mth.cos(angle) * radial;
+                float y = sign * latitude * base;
+                float z = Mth.sin(angle) * radial;
+                if (i % 5 == 0 && i < 100) {
+                    if (i % 25 != 0) {
+                        streak(pose, light, px, py, pz, x, y, z, 0.012F * unit,
+                                LILAC, starAlpha * 0.4F);
+                    }
+                    px = x;
+                    py = y;
+                    pz = z;
+                }
+                pose.pushPose();
+                pose.translate(x, y, z);
+                faceCamera(pose);
+                float twinkle = 0.72F + 0.27F * Mth.sin(age * 0.08F + i + hemisphere * 2.4F);
+                float size = (0.032F + i % 7 * 0.009F) * unit;
+                fourPointStar(pose, light, 0.0F, 0.0F, size,
+                        i % 5 == 0 ? PALE_GOLD : STARLIGHT, starAlpha * twinkle);
+                pose.popPose();
+            }
+        }
+
+        // 星尘从圆环及内部持续向上飘，固定序列与同步时钟保证旁观者看到相同的轨迹。
+        int dustCount = 112;
+        for (int i = 0; i < dustCount; i++) {
+            float lifetime = 90.0F + i % 7 * 10.0F;
+            float rise = (age / lifetime + i * 0.618034F) % 1.0F;
+            float opacity = alpha * smooth(rise / 0.12F) * (1.0F - smooth((rise - 0.72F) / 0.28F));
+            float height = base * (0.38F + (i * 17 % 31) / 30.0F * 0.50F);
+            float y = 0.12F + rise * height;
+            float rim = i % 3 != 0 ? 0.88F + (i % 9) * 0.012F : 0.24F + (i % 11) * 0.052F;
+            float orbit = base * rim * Mth.sqrt(Math.max(0.0F, 1.0F - rise * rise * 0.68F));
+            float angle = i * 2.39996F + age * (0.002F + i % 4 * 0.0007F)
+                    + Mth.sin(rise * TAU + i) * 0.045F;
+            int color = switch (i % 5) {
+                case 0 -> 0x579BFF;
+                case 1 -> 0x65DFFF;
+                case 2 -> STARLIGHT;
+                case 3 -> LILAC;
+                default -> PALE_GOLD;
+            };
+            float size = base * (0.005F + i % 4 * 0.0015F)
+                    * (0.85F + 0.15F * Mth.sin(age * 0.12F + i));
+            pose.pushPose();
+            pose.translate(Mth.cos(angle) * orbit, y, Mth.sin(angle) * orbit);
+            faceCamera(pose);
+            fourPointStar(pose, light, 0.0F, 0.0F, size * 2.1F, color, opacity * 0.16F);
+            fourPointStar(pose, light, 0.0F, 0.0F, size, color, opacity * 0.90F);
+            fourPointStar(pose, light, 0.0F, 0.0F, size * 0.30F, 0xFFFFFF, opacity * 0.70F);
             pose.popPose();
         }
     }

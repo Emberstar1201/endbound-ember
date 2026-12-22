@@ -102,13 +102,12 @@ public final class StardustVoidZoneClient {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 camera = event.getCamera().getPosition();
         try (ByteBufferBuilder solid = new ByteBufferBuilder(65536);
-                ByteBufferBuilder ring = new ByteBufferBuilder(16384);
-                ByteBufferBuilder geometry = new ByteBufferBuilder(262144);
+                // 星雾与爆散阶段的矢量面片较多，缓冲留足避免超限截断
+                ByteBufferBuilder geometry = new ByteBufferBuilder(2097152);
                 ByteBufferBuilder text = new ByteBufferBuilder(4096)) {
             var fixed = new LinkedHashMap<RenderType, ByteBufferBuilder>();
-            // 固定缓冲按插入顺序提交：先写深度球体，再画透镜环，最后叠加矢量刻线。
+            // 固定缓冲按插入顺序提交：先写深度球体，再叠加仪式矢量刻线与吸积光带。
             fixed.put(StardustBlackHoleRenderer.SOLID_RENDER_TYPE, solid);
-            fixed.put(StardustBlackHoleRenderer.RING_RENDER_TYPE, ring);
             fixed.put(DisplayPedestalRenderer.RITUAL_LIGHT, geometry);
             var buffers = MultiBufferSource.immediateWithBuffers(fixed, text);
             PoseStack pose = new PoseStack();
