@@ -66,12 +66,22 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
             return false;
         }
         this.cooldown = 20;
+        // 伤害事件指定的非亡灵支援目标（如攻击玩家的模组 BOSS）优先于附近亡灵，
+        // 防止目标刚被设置为模组怪物，就被附近普通僵尸抢走。
+        if (currentTarget != null && !ZombieGirl.isHated(currentTarget.getType())
+                && this.mob.distanceToSqr(currentTarget) <= this.getFollowDistance() * this.getFollowDistance()
+                && isValidTarget(currentTarget, false)) {
+            this.potentialTarget = currentTarget;
+            return true;
+        }
         this.potentialTarget = findHatedTarget();
         if (this.potentialTarget == null && this.mob instanceof ZombieGirl girl && girl.isCampGuard()) {
             this.potentialTarget = findNearestCampEnemy(girl);
         }
         // 反击与增援可由伤害事件直接设置非亡灵目标，也需要接管其进展监测。
-        if (this.potentialTarget == null && isValidTarget(currentTarget, false)) {
+        if (this.potentialTarget == null && currentTarget != null
+                && this.mob.distanceToSqr(currentTarget) <= this.getFollowDistance() * this.getFollowDistance()
+                && isValidTarget(currentTarget, false)) {
             this.potentialTarget = currentTarget;
         }
         return this.potentialTarget != null;

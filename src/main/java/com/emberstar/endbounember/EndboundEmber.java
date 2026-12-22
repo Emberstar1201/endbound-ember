@@ -1586,6 +1586,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaDisciplinePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.AnahitaSonnetPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.SorceressDialoguePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EnchantmentChoiceBagPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.IlluminationSonnetPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.DawnSkillPayload::register);

@@ -498,12 +498,17 @@ public final class ZombieGirlCampEvents {
                     zombieGirl.setCampGuardCenter(new BlockPos(
                             (min.getX() + max.getX()) / 2, 0, (min.getZ() + max.getZ()) / 2));
                 }
-                level.addFreshEntity(girl);
-                spawned++;
-                break;
+                if (level.addFreshEntity(girl)) {
+                    spawned++;
+                    break;
+                }
             }
         }
         EndboundEmber.LOGGER.info("[营地生成] 营地少女生成完成：实际生成 {} 只", spawned);
+        if (spawned < CAMP_GIRL_COUNT) {
+            EndboundEmber.LOGGER.warn("[营地生成] 营地 {} 少女生成不足：预期 {} 只，成功 {} 只，请检查落脚点与实体加入拦截",
+                    min, CAMP_GIRL_COUNT, spawned);
+        }
     }
 
     /**

@@ -153,6 +153,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private boolean handlingSleepingDamage;
     /** 生命值已在加入世界时随机化（25~50）的标记，避免重复随机。 */
     public static final String HEALTH_ROLLED_TAG = "EndboundHealthRolled";
+    /** 玩家半血增援生成的临时少女到期时间（游戏刻）；驯服后失效。 */
+    public static final String REINFORCEMENT_UNTIL_TAG = "EndboundReinforcementUntil";
     private static final String DIARY_BOOK_TAG = "EndboundDiaryBook";
     private static final String DIARY_VARIANT_TAG = "EndboundDiaryVariant";
     private static final String DIARY_BOOK_VERSION_TAG = "EndboundDiaryVersion";
@@ -581,6 +583,20 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         }
         if (this.tickCount % 20 == 0) {
             updateCompanionship();
+            tickReinforcementLifetime();
+        }
+    }
+
+    /** 临时增援到期后自行离开，避免多轮召唤累积；被玩家驯服则转为常驻个体。 */
+    private void tickReinforcementLifetime() {
+        CompoundTag data = getPersistentData();
+        if (!data.contains(REINFORCEMENT_UNTIL_TAG)) return;
+        if (isTamed() || isCampGuard()) {
+            data.remove(REINFORCEMENT_UNTIL_TAG);
+            return;
+        }
+        if (level().getGameTime() >= data.getLong(REINFORCEMENT_UNTIL_TAG)) {
+            discard();
         }
     }
 

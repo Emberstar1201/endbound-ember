@@ -1,5 +1,6 @@
 package com.emberstar.endbounember.item;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,15 +15,19 @@ import com.emberstar.endbounember.entity.ZombieGirl;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -52,7 +57,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * 光环通用事件（星尘、时光、生命光环共享），各自的专属被动分别判定：
  * <p>
  * <b>星尘光环</b>：虚无中的微光（移动光源 + 攻击速度 +250%）、创造模式飞行、99% 全伤害减伤、
- * 生物强制中立、免疫虚空 / 真实伤害、致命伤免死。
+ * 生物强制中立、免疫虚空 / 真实伤害、致命伤免死、星海锚定（万法皆通星之魔女二阶段不再被放逐回主世界）。
  * <br>
  * <b>时光光环</b>：创造模式飞行、50% 伤害减伤、维度传送轮盘（见 {@code TimeTurbulenceLevels}）。
  * <p>
@@ -66,6 +71,18 @@ public final class StardustWitchHaloEvents {
     private static final float STARDUST_DAMAGE_MULTIPLIER = 0.01F;
     /** 时光光环：伤害减免至原来的 50% */
     private static final float TIME_DAMAGE_MULTIPLIER = 0.5F;
+
+    /** 万法皆通模组 ID 与星之魔女实体 ID；仅用于软联动识别，不建立硬依赖。 */
+    private static final String MAID_SPELL_MOD_ID = "touhou_little_maid_spell";
+    private static final ResourceLocation STELLAR_WITCH_ID =
+            ResourceLocation.fromNamespaceAndPath(MAID_SPELL_MOD_ID, "stellar_witch");
+    /** 星海锚定触发提示的节流间隔（tick），避免二阶段多段攻击连续刷屏。 */
+    private static final long STELLAR_ANCHOR_NOTICE_INTERVAL = 60L;
+    private static final Map<UUID, Long> STELLAR_ANCHOR_NOTICE_TICKS = new ConcurrentHashMap<>();
+    /** 反射缓存的星之魔女阶段与战斗状态方法，万法皆通未安装或 API 变化时保持为空。 */
+    private static Class<?> stellarWitchClass;
+    private static Method stellarWitchPhaseTwoMethod;
+    private static Method stellarWitchBattleActiveMethod;
 
     /** 虚无中的微光：攻击恢复速度 +250% 的属性修饰符标识（仅星尘光环） */
     private static final ResourceLocation ATTACK_SPEED_ID =
@@ -143,6 +160,12 @@ public final class StardustWitchHaloEvents {
             if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
                 event.setCanceled(true);
                 if (entity instanceof ServerPlayer serverPlayer) {
+                    // 星海锚定：星之魔女二阶段的虚空攻击会借「跌落虚空送回重生点」的庇护规则把玩家送离星海。
+                    // 此时仅保留虚空免疫，不再触发送往重生点（通常是主世界）的传送。
+                    if (isStellarWitchPhaseTwoAttack(event.getSource())) {
+                        notifyStellarWitchAnchor(serverPlayer);
+                        return;
+                    }
                     returnToNearestSpawn(serverPlayer);
                 } else if (entity instanceof ZombieGirl girl) {
                     returnGirlToOwner(girl);
@@ -532,6 +555,7 @@ public final class StardustWitchHaloEvents {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         clearTrackedLight(event.getEntity(), event.getEntity().level());
+        STELLAR_ANCHOR_NOTICE_TICKS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -598,6 +622,70 @@ public final class StardustWitchHaloEvents {
                 }
             }
         }
+    }
+
+    /**
+     * 星海锚定：判断这次虚空伤害是否来自万法皆通中处于二阶段战斗的星之魔女。
+     * <p>
+     * 该模组二阶段的虚空法术与剑技（虚空相位追加伤害、星影斩击、星影长矛等）都以
+     * {@code fell_out_of_world} 类型结算，因此会被星尘光环原本的虚空庇护识别并送回重生点；
+     * 这里通过实体注册 ID 与反射调用 {@code isPhaseTwo()} 精确识别来源，不引入编译期硬依赖。
+     */
+    private static boolean isStellarWitchPhaseTwoAttack(DamageSource source) {
+        if (!ModList.get().isLoaded(MAID_SPELL_MOD_ID)) {
+            return false;
+        }
+        Entity attacker = source.getEntity();
+        if (!isStellarWitch(attacker)) {
+            attacker = source.getDirectEntity();
+        }
+        if (!isStellarWitch(attacker)) {
+            return false;
+        }
+        resolveStellarWitchApi(attacker.getClass());
+        if (stellarWitchPhaseTwoMethod == null) {
+            return false;
+        }
+        try {
+            if (stellarWitchBattleActiveMethod != null
+                    && !(Boolean) stellarWitchBattleActiveMethod.invoke(attacker)) {
+                return false;
+            }
+            return (Boolean) stellarWitchPhaseTwoMethod.invoke(attacker);
+        } catch (ReflectiveOperationException | ClassCastException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isStellarWitch(Entity entity) {
+        return entity != null && STELLAR_WITCH_ID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+    }
+
+    private static void resolveStellarWitchApi(Class<?> clazz) {
+        if (clazz == stellarWitchClass) {
+            return;
+        }
+        stellarWitchClass = clazz;
+        stellarWitchPhaseTwoMethod = null;
+        stellarWitchBattleActiveMethod = null;
+        try {
+            stellarWitchPhaseTwoMethod = clazz.getMethod("isPhaseTwo");
+            stellarWitchBattleActiveMethod = clazz.getMethod("isBattleActive");
+        } catch (NoSuchMethodException ignored) {
+            // 万法皆通调整 API 时退回原本的虚空庇护行为，不影响其他来源的虚空保护。
+        }
+    }
+
+    private static void notifyStellarWitchAnchor(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        Long last = STELLAR_ANCHOR_NOTICE_TICKS.get(player.getUUID());
+        if (last != null && now - last < STELLAR_ANCHOR_NOTICE_INTERVAL) {
+            return;
+        }
+        STELLAR_ANCHOR_NOTICE_TICKS.put(player.getUUID(), now);
+        player.displayClientMessage(Component.translatable(
+                        "message.endbound_ember.stardust_halo.stellar_witch_anchor")
+                .withStyle(style -> style.withColor(0xD7C4FF)), true);
     }
 
     /** 跨维度送回最近的重生点（床/重生锚），无重生点时回到重生维度对应的世界出生点 */

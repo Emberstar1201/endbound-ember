@@ -22,5 +22,7 @@ public class StardustWitchHaloItem extends ArmorItem {
                 .withStyle(style -> style.withColor(0xD7C4FF)));
         tooltip.add(Component.translatable("item.endbound_ember.accessory.debuff_immunity")
                 .withStyle(style -> style.withColor(0x9BE7C4)));
+        tooltip.add(Component.translatable("item.endbound_ember.stardust_witch_halo.stellar_anchor")
+                .withStyle(style -> style.withColor(0xE8D8FF)));
     }
 }

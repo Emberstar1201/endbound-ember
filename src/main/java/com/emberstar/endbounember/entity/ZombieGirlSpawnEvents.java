@@ -86,7 +86,8 @@ public final class ZombieGirlSpawnEvents {
         List<ZombieGirl> wildGirls = new ArrayList<>();
         // getAll() 只访问实体管理器里实际存在的已加载实体，开销与实体数量成正比，而非地图体积。
         for (Entity entity : level.getEntities().getAll()) {
-            if (entity instanceof ZombieGirl girl && !girl.isTamed()) {
+            // 营地居民虽未驯服，但不是临时野外补刷个体，玩家离开后也应保留。
+            if (entity instanceof ZombieGirl girl && !girl.isTamed() && !girl.isCampGuard()) {
                 wildGirls.add(girl);
             }
         }

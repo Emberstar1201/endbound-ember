@@ -20,6 +20,16 @@
       "type": "patchouli:text",
       "title": "Stardust Protection",
       "text": "Reduces damage by 99%, prevents lethal damage, and blocks true damage and harmful effects. Falling into the void returns players to a respawn point.$(br2)Most mobs leave you alone unless provoked. With L2Hostility installed, Ragnarok cannot seal your equipment."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Starsea Anchor",
+      "text": "As the Stellar Witch awakens her deeper power, blade and spell stir a tide of void to sweep travelers from the starsea back to the distant world.$(br2)But the Halo is more than a light pointing home. It carries a wish that once longed to remain amid nothingness. It understands: sometimes, protection means letting someone stay."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Stars Remember",
+      "text": "When banishment surges, the Halo weaves starlight into threads, binding you to this place and moment. The void may swallow roads, but not this promise of companionship.$(br2)The tide recedes. You still stand before the Witch.$(br2)The starsea may cast out a lost traveler, but never one whose name the stars remember."
     }
   ]
 }

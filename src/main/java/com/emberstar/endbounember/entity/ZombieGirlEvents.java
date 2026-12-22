@@ -50,11 +50,18 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public class ZombieGirlEvents {
     /** 每位玩家独立计算的增援冷却时间（60 秒），避免连续刷兵。 */
     private static final long REINFORCE_COOLDOWN_TICKS = 1200L;
-    /** 触发增援的血量阈值：玩家受击后血量低于最大生命值的 50%。 */
+    /** 临时增援的存续时间（55 秒），早于下一轮冷却结束，避免逐轮叠加。 */
+    private static final long REINFORCE_LIFETIME_TICKS = 1100L;
+    /** 触发增援的血量阈值：玩家受击后已失去至少一半生命（当前生命 ≤ 最大生命值的 50%）。 */
     private static final float REINFORCE_HEALTH_THRESHOLD = 0.5F;
     /** 增援队伍编制：4 名钻石剑战士 + 2 名投掷治疗药水的医疗兵。 */
     private static final int REINFORCE_FIGHTERS = 4;
     private static final int REINFORCE_HEALERS = 2;
+    /** 玩家附近野生少女总数上限，避免连续召唤挤成流浪商人一样的队伍。 */
+    private static final int REINFORCE_MAX_NEARBY = 8;
+    private static final double REINFORCE_NEARBY_RADIUS = 24.0D;
+    /** 玩家被攻击时，附近野生少女主动协防的搜索半径。 */
+    private static final double WILD_ASSIST_RADIUS = 19.0D;
     /** 每名医疗兵投掷的治疗药水数量与投掷间隔。 */
     private static final int HEAL_POTION_COUNT = 3;
     private static final long HEAL_THROW_INTERVAL = 40L;
@@ -189,7 +196,8 @@ public class ZombieGirlEvents {
      * 1) 反击：少女无论野生或驯服，被生物攻击后立即把攻击者设为目标；
      *    判定不限亡灵，因此幻魔者召唤的恼鬼等非亡灵生物也会被反击；
      *    另有 35% 概率呼叫 19 格内的同伴共同反击（替代 1.21.1 中无法触发的原版僵尸增援）；
-     * 2) 增援：仅玩家被生物打到 50% 血量以下时，以玩家为中心生成
+     *    玩家被敌对生物攻击时，附近野生少女会主动锁定攻击者（兼容模组 BOSS）；
+     * 2) 增援：仅玩家受击后失去至少一半生命时，以玩家为中心生成
      *    4 名钻石剑少女，并由 2 名医疗兵投掷喷溅型治疗药水。
      */
     @SubscribeEvent
@@ -205,10 +213,22 @@ public class ZombieGirlEvents {
             tryGirlCallForHelp(girl, attacker);
         }
 
-        // 六人救援仅由半血以下的玩家触发；少女的增援走 tryGirlCallForHelp 呼叫现存同伴。
         if (!(victim instanceof Player player)) return;
-        if (player.getHealth() >= player.getMaxHealth() * REINFORCE_HEALTH_THRESHOLD) return;
+        // 野生少女协防：攻击者不限原版亡灵，模组 BOSS 打了玩家也会被主动锁定。
+        tryWildGirlsAssistPlayer(player, attacker);
+        // 六人救援仅由已失去至少一半生命的玩家触发；少女的增援走 tryGirlCallForHelp 呼叫现存同伴。
+        if (player.getHealth() > player.getMaxHealth() * REINFORCE_HEALTH_THRESHOLD) return;
         tryTriggerReinforcement((ServerLevel) player.level(), player, attacker);
+    }
+
+    /** 玩家被敌对生物攻击时，让附近野生少女转而迎击攻击者（含其他模组怪物），驯服与营地守卫不干预。 */
+    private static void tryWildGirlsAssistPlayer(Player player, LivingEntity attacker) {
+        for (ZombieGirl girl : player.level().getEntitiesOfClass(ZombieGirl.class,
+                player.getBoundingBox().inflate(WILD_ASSIST_RADIUS),
+                candidate -> candidate.isAlive() && !candidate.isTamed() && !candidate.isCampGuard()
+                        && candidate.getTarget() != attacker)) {
+            girl.setTarget(attacker);
+        }
     }
 
     /** 反击与增援只针对敌对生物；玩家、同类、友好白名单及玩家所属实体（如驯服狼、铁傀儡）不触发。 */
@@ -249,19 +269,26 @@ public class ZombieGirlEvents {
         long now = level.getServer().overworld().getGameTime();
         Long last = REINFORCE_COOLDOWN.get(victim.getUUID());
         if (last != null && now - last < REINFORCE_COOLDOWN_TICKS) return;
+        int nearbyWild = level.getEntitiesOfClass(ZombieGirl.class,
+                victim.getBoundingBox().inflate(REINFORCE_NEARBY_RADIUS),
+                girl -> girl.isAlive() && !girl.isTamed() && !girl.isCampGuard()).size();
+        int room = Math.max(0, REINFORCE_MAX_NEARBY - nearbyWild);
+        if (room == 0) return;
         REINFORCE_COOLDOWN.put(victim.getUUID(), now);
         if (REINFORCE_COOLDOWN.size() > 512) {
             REINFORCE_COOLDOWN.entrySet().removeIf(entry -> now - entry.getValue() >= REINFORCE_COOLDOWN_TICKS);
         }
 
-        for (int i = 0; i < REINFORCE_FIGHTERS; i++) {
+        int fighterCount = Math.min(REINFORCE_FIGHTERS, room);
+        int healerCount = Math.min(REINFORCE_HEALERS, room - fighterCount);
+        for (int i = 0; i < fighterCount; i++) {
             ZombieGirl fighter = spawnReinforcementGirl(level, victim);
             if (fighter != null) {
                 fighter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
                 fighter.setTarget(attacker);
             }
         }
-        for (int i = 0; i < REINFORCE_HEALERS; i++) {
+        for (int i = 0; i < healerCount; i++) {
             ZombieGirl healer = spawnReinforcementGirl(level, victim);
             if (healer != null) {
                 HEAL_TASKS.add(new HealTask(level, healer.getUUID(), victim.getUUID(),
@@ -288,6 +315,9 @@ public class ZombieGirlEvents {
                     level.random.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(girl)) continue;
             girl.finalizeSpawn(level, level.getCurrentDifficultyAt(spawnPos), MobSpawnType.EVENT, null);
+            // 增援只临时停留一段时间；若玩家在此期间驯服她，ZombieGirl.tick 会移除该标记。
+            girl.getPersistentData().putLong(ZombieGirl.REINFORCEMENT_UNTIL_TAG,
+                    level.getGameTime() + REINFORCE_LIFETIME_TICKS);
             level.addFreshEntity(girl);
             return girl;
         }
