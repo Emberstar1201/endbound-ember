@@ -177,45 +177,12 @@ dependencies {
     compileOnly "maven.modrinth:touhou-little-maid:tXG1TkGx"
     localRuntime "maven.modrinth:touhou-little-maid:tXG1TkGx"
 
-    // YSM：软依赖，仅开发运行时加载，用于验证星尘魔女的 YSM 渲染路径。
-    // 默认指向测试实例里的 2.6.5 jar；不存在时静默跳过，其他机器可用 -PysmJar=路径 指定。
+    // YSM：软依赖。星尘魔女已改用模组内嵌的自研渲染器，不再需要 YSM；
+    // 仅当显式传入 -PysmJar=路径 时才在开发运行时加载，用于验证玩家佩戴光环时的 YSM 适配层。
+    // 默认不加载：YSM 的混淆原生库 ysm-core.dll 在开发环境（Adoptium JDK）中会加载失败，
+    // 进而导致其数据附件未注册，进游戏后被 Jade 实体提示框触发崩溃。
     def ysmJar = providers.gradleProperty('ysmJar').orNull
-    def ysmDefault = new File('d:/PCL/.minecraft/versions/1.21.1-NeoForge_21.1.268/mods/[是，史蒂夫模型] ysm-2.6.5-neoforge+mc1.21.1-release.jar')
     if (ysmJar != null) localRuntime(files(ysmJar))
-    else if (ysmDefault.exists()) localRuntime(files(ysmDefault))
-}
-
-// YSM 的原生库（ysm-core.dll）默认解压到 %TEMP%\ysm 下的共享路径；若测试实例的客户端
-// 同时在运行，开发运行里 System.load 可能因文件被占用返回 err 54（ERROR_BUSY），
-// 导致 YSM 跳过注册、进游戏后被 Jade 触发崩溃。这里把 DLL 解压一份到 build 目录，
-// 并通过 YSM_CORE_LIB 环境变量让开发运行加载这份独立副本。
-def ysmNativeJarPath = providers.gradleProperty('ysmJar').orNull
-def ysmNativeJarFile = ysmNativeJarPath ? file(ysmNativeJarPath)
-        : new File('d:/PCL/.minecraft/versions/1.21.1-NeoForge_21.1.268/mods/[是，史蒂夫模型] ysm-2.6.5-neoforge+mc1.21.1-release.jar')
-def ysmNativeDir = new File(layout.buildDirectory.asFile.get(), 'ysm-native')
-def extractYsmNative = tasks.register('extractYsmNative') {
-    description = '从 YSM jar 解压 ysm-core.dll 供开发运行使用'
-    onlyIf { ysmNativeJarFile.exists() }
-    outputs.file(new File(ysmNativeDir, 'ysm-core.dll'))
-    doLast {
-        def zip = new java.util.zip.ZipFile(ysmNativeJarFile)
-        try {
-            def entry = zip.getEntry('META-INF/native/ysm-core.dll')
-            if (entry != null) {
-                ysmNativeDir.mkdirs()
-                def target = new File(ysmNativeDir, 'ysm-core.dll')
-                zip.getInputStream(entry).withCloseable { input ->
-                    target.withOutputStream { output -> input.transferTo(output) }
-                }
-            }
-        } finally {
-            zip.close()
-        }
-    }
-}
-tasks.matching { it.name == 'runClient' || it.name == 'runServer' }.configureEach {
-    dependsOn extractYsmNative
-    environment 'YSM_CORE_LIB', new File(ysmNativeDir, 'ysm-core.dll').absolutePath
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

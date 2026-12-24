@@ -680,19 +680,28 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             PoseStack pose, MultiBufferSource buffers) {
         VertexConsumer light = buffers.getBuffer(RITUAL_LIGHT);
         float swap = pedestal.getRitualType().swapTick();
-        float appear = smooth(elapsed / 65);
-        float quiet = 1 - smooth((elapsed - 440) / 60);
-        float growth = smooth((elapsed - 40) / 240);
+        float charge = smooth(elapsed / (swap - 20));
+        // 强化生命之星在仪式中的悬浮高度，与展示台物品渲染使用同一条曲线。
+        float coreY = HOVER_HEIGHT + 1.65F * charge;
+        float appear = smooth(elapsed / 55);
+        // 地面法阵在凝聚阶段淡出，把视线让给核心与汇聚的光球。
+        float quiet = 1 - smooth((elapsed - 455) / 45);
+        float growth = smooth((elapsed - 35) / 190);
         float alive = appear * quiet;
         pose.pushPose();
         pose.translate(0.5D, 0.065D, 0.5D);
         // 独立双层法阵取代材料台与核心之间的连线，中心展示区域保持留白。
-        float trace = smooth(elapsed / 100);
+        float trace = smooth(elapsed / 70);
         float rotation = elapsed * 0.0015F;
         renderSealFrame(pose, light, 5.35F, rotation, trace, LIFE_THEME, alive, false);
+        // 外环与次环上反向巡行的亮弧，让法阵在显现后保持运转感。
+        float sweep = elapsed * 0.012F;
+        float sweepAlpha = alive * smooth((elapsed - 45) / 35);
+        ring(pose, light, 5.35F, 0.075F, -sweep, 0.15F, LIFE_THEME.secondary(), 0.42F * sweepAlpha);
+        ring(pose, light, 4.98F, 0.042F, sweep * 0.65F, 0.1F, LIFE_THEME.accent(), 0.34F * sweepAlpha);
         ring(pose, light, 1.05F, 0.025F, 0, trace, LIFE_THEME.secondary(), 0.4F * alive);
         float starAlpha = appear * (1 - smooth((elapsed - swap) / (pedestal.getRitualDuration() - swap)));
-        // 每次跨三个顶点闭合为正八芒星，固定朝向，不恢复材料台到核心的辐射连线。
+        // 通用八芒星法阵：每笔跨三个顶点闭合；20 tick 起笔、间隔 9 tick、历时 36 tick，在 120 tick 前完整显现。
         for (int edge = 0; edge < 8; edge++) {
             int from = edge * 3 % 8;
             int to = (from + 3) % 8;
@@ -700,11 +709,16 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             float toAngle = to * TAU / 8 - Mth.PI / 2;
             float x = Mth.cos(fromAngle) * 4.7F;
             float z = Mth.sin(fromAngle) * 4.7F;
-            float draw = smooth((elapsed - 30 - edge * 12) / 45);
+            float draw = smooth((elapsed - 20 - edge * 9) / 36);
+            if (draw <= 0.0005F) continue;
             float endX = Mth.lerp(draw, x, Mth.cos(toAngle) * 4.7F);
             float endZ = Mth.lerp(draw, z, Mth.sin(toAngle) * 4.7F);
             line(pose, light, x, z, endX, endZ, 0.075F, LIFE_THEME.primary(), 0.35F * starAlpha);
             line(pose, light, x, z, endX, endZ, 0.026F, LIFE_THEME.secondary(), 0.8F * starAlpha);
+            if (draw < 1) {
+                // 正在绘制的笔尖光点，让每一笔的走向清晰可见。
+                star(pose, light, endX, endZ, 0.16F, 0xF1FFDA, 0.75F * starAlpha);
+            }
         }
         for (int petal = 0; petal < 8; petal++) {
             float angle = petal * TAU / 8 + rotation;
@@ -714,7 +728,7 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         // 藤叶停在祭坛外缘，立体部分向外舒展，中央与材料展示区始终留空。
         for (int vine = 0; vine < 8; vine++) {
             float angle = vine * TAU / 8 + Mth.PI / 8;
-            float wake = smooth((elapsed - 65 - vine * 10) / 165);
+            float wake = smooth((elapsed - 55 - vine * 9) / 150);
             float radius = 4.65F;
             pose.pushPose();
             pose.translate(Mth.cos(angle) * radius, 0, Mth.sin(angle) * radius);
@@ -741,12 +755,16 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             }
             pose.popPose();
         }
-        // 缓慢的生命涟漪与服务端每两秒一次的生长、治疗脉冲同相。
+        // 缓慢的生命涟漪与服务端每两秒一次的生长、治疗脉冲同相；双环错相扩张，强化生命能量向外传播的感觉。
         if (elapsed >= 80 && elapsed < 480) {
             float pulse = ((elapsed - 80) % 40) / 40;
+            float wave = Mth.sin(pulse * Mth.PI) * alive;
             float radius = 0.65F + 8.35F * pulse;
-            ring(pose, light, radius, 0.045F, 0, 1, LIFE_THEME.secondary(),
-                    0.3F * Mth.sin(pulse * Mth.PI) * alive);
+            ring(pose, light, radius, 0.045F, 0, 1, LIFE_THEME.secondary(), 0.34F * wave);
+            if (pulse > 0.12F) {
+                float lag = (pulse - 0.12F) / 0.88F;
+                ring(pose, light, 0.65F + 8.35F * lag, 0.02F, 0, 1, LIFE_THEME.accent(), 0.22F * wave);
+            }
         }
         for (int leaf = 0; leaf < 16; leaf++) {
             float angle = leaf * TAU / 16 + 0.08F * Mth.sin(elapsed * 0.008F);
@@ -756,6 +774,11 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
                     LIFE_THEME.primary(), LIFE_THEME.secondary(), 0.6F * alive);
         }
         pose.popPose();
+
+        // 第二幕：八座材料台分四批向强化生命之星射出光束。
+        renderLifeHaloBeams(pedestal, elapsed, coreY, pose, light);
+        // 第三幕：漫天能量光球螺旋汇入核心，并在 520 tick 前凝聚成光环。
+        renderLifeHaloConvergence(elapsed, coreY, swap, pose, light);
 
         float settle = smooth((elapsed - swap) / (pedestal.getRitualDuration() - swap));
         float height = HOVER_HEIGHT + 1.65F * smooth(elapsed / (swap - 20)) * (1 - settle);
@@ -773,6 +796,23 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         }
         ring(pose, light, 0.8F, 0.022F, elapsed * 0.003F, 1, LIFE_THEME.primary(), 0.3F * crown);
         pose.popPose();
+
+        // 凝聚完成：两层光环自核心升起并向外扩散，作为光环涌现的视觉信号。
+        if (elapsed >= swap && elapsed < swap + 70) {
+            float age = elapsed - swap;
+            for (int halo = 0; halo < 2; halo++) {
+                float t = Mth.clamp((age - halo * 14) / 46F, 0, 1);
+                if (t <= 0) continue;
+                float radius = 0.5F + 1.5F * smooth(t);
+                float alpha = Mth.sin(t * Mth.PI) * (1 - t * 0.35F);
+                pose.pushPose();
+                pose.translate(0.5D, coreY + 0.42D + halo * 0.24D + t * 0.55D, 0.5D);
+                float spin = (halo == 0 ? 1 : -1) * age * 0.008F;
+                ring(pose, light, radius, 0.09F, spin, 0.86F, LIFE_THEME.primary(), 0.16F * alpha);
+                ring(pose, light, radius, 0.028F, spin, 0.86F, 0xF1FFDA, 0.78F * alpha);
+                pose.popPose();
+            }
+        }
 
         if (elapsed >= swap && pedestal.isRitualSwapped()) {
             float rebirth = (elapsed - swap) / (pedestal.getRitualDuration() - swap);
@@ -809,6 +849,182 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
                 pose.popPose();
             }
         }
+    }
+
+    /** 材料台分四批射出光束：八个方位按对向两两分组，每组相隔 30 tick 依次开火。 */
+    private static void renderLifeHaloBeams(DisplayPedestalBlockEntity pedestal, float elapsed, float coreY,
+            PoseStack pose, VertexConsumer light) {
+        if (elapsed < 118 || elapsed > 258) return;
+        BlockPos center = pedestal.getBlockPos();
+        float itemY = HOVER_HEIGHT + 1.65F * smooth(elapsed / (pedestal.getRitualType().swapTick() - 20));
+        float targetX = 0.5F;
+        float targetZ = 0.5F;
+        for (BlockPos source : pedestal.getAltarPedestals()) {
+            float dx = source.getX() - center.getX();
+            float dz = source.getZ() - center.getZ();
+            int batch = ringSector(dx, dz, 8) % 4;
+            float age = elapsed - (120 + batch * 30);
+            if (age < 0 || age > 44) continue;
+            float startX = dx + 0.5F;
+            float startY = itemY;
+            float startZ = dz + 0.5F;
+            float head = smooth(age / 8);
+            float tail = smooth((age - 5) / 14);
+            float alpha = smooth(age / 3) * (1 - smooth((age - 26) / 18));
+            if (alpha <= 0.003F) continue;
+            float hx = Mth.lerp(head, startX, targetX);
+            float hy = Mth.lerp(head, startY, coreY);
+            float hz = Mth.lerp(head, startZ, targetZ);
+            float ax = Mth.lerp(tail, startX, targetX);
+            float ay = Mth.lerp(tail, startY, coreY);
+            float az = Mth.lerp(tail, startZ, targetZ);
+            // 三层光束：宽而淡的外晕、中等亮度的主体与近白细芯。
+            streak(pose, light, ax, ay, az, hx, hy, hz, 0.24F, LIFE_THEME.primary(), 0.16F * alpha);
+            streak(pose, light, ax, ay, az, hx, hy, hz, 0.09F, LIFE_THEME.secondary(), 0.55F * alpha);
+            streak(pose, light, ax, ay, az, hx, hy, hz, 0.035F, 0xF1FFDA, 0.9F * alpha);
+            renderLifeOrb(pose, light, hx, hy, hz, 0.1F, 0xF1FFDA, alpha);
+            if (age < 14) {
+                // 材料端射出瞬间的星芒。
+                pose.pushPose();
+                pose.translate(startX, startY, startZ);
+                faceCamera(pose);
+                fourPointStar(pose, light, 0, 0, 0.2F * (1 - age / 14F), 0xF1FFDA, alpha);
+                pose.popPose();
+            }
+            if (age >= 8 && age < 32) {
+                // 光束命中核心后荡开的水平涟漪。
+                float impact = (age - 8) / 24F;
+                pose.pushPose();
+                pose.translate(targetX, coreY, targetZ);
+                ring(pose, light, 0.18F + 1.35F * smooth(impact), 0.035F, 0, 1,
+                        LIFE_THEME.secondary(), 0.5F * (1 - impact) * alpha);
+                pose.popPose();
+            }
+        }
+    }
+
+    /** 能量光球从四周螺旋汇入强化生命之星，核心在 500~520 tick 凝聚并于替换瞬间释放。 */
+    private static void renderLifeHaloConvergence(float elapsed, float coreY, float swap,
+            PoseStack pose, VertexConsumer light) {
+        float centerX = 0.5F;
+        float centerZ = 0.5F;
+        if (elapsed >= 246 && elapsed < 500) {
+            for (int i = 0; i < 60; i++) {
+                float h1 = hash01(i * 7 + 1);
+                float h2 = hash01(i * 7 + 2);
+                float h3 = hash01(i * 7 + 3);
+                float h4 = hash01(i * 7 + 4);
+                float h5 = hash01(i * 7 + 5);
+                float period = 52F + h1 * 32F;
+                float flight = 30F + h2 * 12F;
+                float startAngle = h3 * TAU;
+                float startRadius = 4.3F + h4 * 4.8F;
+                float startHeight = 0.35F + h5 * 3.9F;
+                // 大部分光球同向旋入，少量反向以增加层次。
+                float direction = (i & 3) == 3 ? -1F : 1F;
+                float swirl = direction * (1.05F + h3 * 1.35F);
+                int color = (i % 4 == 0) ? 0xF1FFDA : LIFE_THEME.secondary();
+                for (float spawn = 248F + h1 * period; spawn <= 476F; spawn += period) {
+                    float t = (elapsed - spawn) / flight;
+                    if (t <= 0 || t >= 1) continue;
+                    float ease = t * t * (3 - 2 * t);
+                    float radius = (startRadius - 0.12F) * (1 - ease) + 0.12F;
+                    float angle = startAngle + swirl * (0.25F + 0.75F * t);
+                    float x = centerX + Mth.cos(angle) * radius;
+                    float z = centerZ + Mth.sin(angle) * radius;
+                    float y = Mth.lerp(ease, startHeight, coreY) + Mth.sin(t * Mth.PI) * 0.6F;
+                    float alpha = smooth(t / 0.12F) * (0.5F + 0.5F * t);
+                    float size = (0.045F + 0.06F * t) * (0.8F + 0.4F * h5);
+                    renderLifeOrb(pose, light, x, y, z, size, color, alpha);
+                }
+            }
+        }
+        // 420~520 tick：向核心收拢的聚能环，表现力量正在凝聚。
+        if (elapsed >= 420 && elapsed < swap) {
+            float gather = smooth((elapsed - 440) / (swap - 440));
+            pose.pushPose();
+            pose.translate(centerX, coreY, centerZ);
+            for (int layer = 0; layer < 3; layer++) {
+                float cycle = ((elapsed - 420) / 26F + layer / 3F) % 1F;
+                float radius = (2.1F - 1.75F * cycle) * (1 - 0.25F * gather);
+                float alpha = Mth.sin(cycle * Mth.PI) * (0.35F + 0.45F * gather);
+                ring(pose, light, radius, 0.04F, elapsed * 0.03F + layer * 2.1F, 0.72F,
+                        LIFE_THEME.secondary(), alpha);
+            }
+            pose.popPose();
+        }
+        // 460~520 tick：核心星芒随凝聚不断提亮。
+        if (elapsed >= 460 && elapsed < swap) {
+            float gather = smooth((elapsed - 460) / (swap - 460));
+            pose.pushPose();
+            pose.translate(centerX, coreY, centerZ);
+            faceCamera(pose);
+            float size = 0.1F + 0.58F * gather;
+            float pulse = 0.85F + 0.15F * Mth.sin(elapsed * 0.45F);
+            fourPointStar(pose, light, 0, 0, size * 2.0F * pulse, LIFE_THEME.secondary(), 0.25F * gather);
+            fourPointStar(pose, light, 0, 0, size * pulse, LIFE_THEME.accent(), 0.8F * gather);
+            fourPointStar(pose, light, 0, 0, size * 0.36F, 0xFFFFFF, gather);
+            pose.popPose();
+        }
+        // 520 tick：凝聚完成，核心环形冲击波向外扩散。
+        if (elapsed >= swap && elapsed < swap + 36) {
+            float t = (elapsed - swap) / 36F;
+            float fade = (1 - t) * (1 - t);
+            float radius = 0.35F + 4.2F * (1 - (1 - t) * (1 - t));
+            pose.pushPose();
+            pose.translate(centerX, coreY, centerZ);
+            ring(pose, light, radius, 0.15F, 0, 1, LIFE_THEME.secondary(), 0.18F * fade);
+            ring(pose, light, radius, 0.04F, 0, 1, 0xF1FFDA, 0.85F * fade);
+            faceCamera(pose);
+            ring(pose, light, radius * 0.9F, 0.05F, 0, 1, LIFE_THEME.secondary(), 0.5F * fade);
+            fourPointStar(pose, light, 0, 0, 0.55F * (1 - t) + 0.08F, 0xF1FFDA, fade);
+            pose.popPose();
+        }
+    }
+
+    /** 面向相机的能量光球：外晕 + 内核 + 十字星芒，构成可透视的能量球体。 */
+    private static void renderLifeOrb(PoseStack pose, VertexConsumer light, float x, float y, float z,
+            float size, int color, float alpha) {
+        if (alpha <= 0.003F || size <= 0.001F) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        faceCamera(pose);
+        orbDisc(pose, light, size * 1.9F, 10, color, alpha * 0.16F);
+        orbDisc(pose, light, size * 1.05F, 8, color, alpha * 0.42F);
+        orbDisc(pose, light, size * 0.45F, 6, 0xF1FFDA, alpha * 0.9F);
+        fourPointStar(pose, light, 0, 0, size * 2.4F, color, alpha * 0.4F);
+        pose.popPose();
+    }
+
+    /** 低面数实心圆盘，绘制在调用方给定的局部 XZ 平面，用于光球的柔光层。 */
+    private static void orbDisc(PoseStack pose, VertexConsumer light, float radius, int segments,
+            int color, float alpha) {
+        if (radius <= 0.0005F || alpha <= 0.003F) return;
+        PoseStack.Pose matrix = pose.last();
+        float step = TAU / segments;
+        for (int i = 0; i < segments; i++) {
+            float a = i * step;
+            float b = (i + 1) * step;
+            float cosA = Mth.cos(a);
+            float sinA = Mth.sin(a);
+            float cosB = Mth.cos(b);
+            float sinB = Mth.sin(b);
+            vertex(light, matrix, 0, 0, 0.5F, 0.5F, color, alpha);
+            vertex(light, matrix, cosA * radius, sinA * radius, 0.5F, 0.5F, color, alpha);
+            vertex(light, matrix, cosB * radius, sinB * radius, 0.5F, 0.5F, color, alpha);
+            vertex(light, matrix, 0, 0, 0.5F, 0.5F, color, alpha);
+        }
+    }
+
+    /** 稳定的 0~1 伪随机数，用于布置光球的初始方位、半径与节奏，避免每帧抖动。 */
+    private static float hash01(int seed) {
+        int x = seed * 0x9E3779B9;
+        x ^= x >>> 16;
+        x *= 0x85EBCA6B;
+        x ^= x >>> 13;
+        x *= 0xC2B2AE35;
+        x ^= x >>> 16;
+        return (x >>> 8) * (1.0F / 16777216.0F);
     }
 
     /** 星尘光环的四道地面弧轨位于外侧星尘之间，收束时缩短并旋入八芒星外缘。 */

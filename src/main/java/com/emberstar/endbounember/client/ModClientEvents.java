@@ -1,8 +1,9 @@
 package com.emberstar.endbounember.client;
 
 import com.emberstar.endbounember.EndboundEmber;
+import com.emberstar.endbounember.client.sorceress.SorceressAnimator;
 import com.emberstar.endbounember.compat.TaczCompat;
-import com.emberstar.endbounember.compat.ysm.SorceressYsmRenderer;
+import org.joml.Matrix4f;
 import net.minecraft.util.Mth;
 import net.neoforged.fml.ModList;
 import com.emberstar.endbounember.entity.ModEntities;
@@ -489,35 +490,72 @@ public class ModClientEvents {
     public static class EmberStarSorceressRenderer extends MobRenderer<EmberStarSorceress, PlayerModel<EmberStarSorceress>> {
         private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
                 EndboundEmber.MODID, "textures/entity/emberstar_sorceress.png");
+        /** 光环前倾角（Y 轴朝上的模型空间，与玩家光环的 YSM 路径一致）。 */
+        private static final float HALO_TILT_DEGREES = -12.0F;
 
-        private final SorceressYsmRenderer ysmRenderer;
-        private boolean loggedYsmUnavailable;
+        /** 自研星荧模型渲染器；加载失败时为 null，回退到原版 PlayerModel 皮肤。 */
+        private final SorceressAnimator animator;
+        private boolean loggedRenderFailure;
 
         public EmberStarSorceressRenderer(EntityRendererProvider.Context context) {
-            // 使用 Alex（纤细）模型，贴合星尘魔女的形象设定。
+            // 使用 Alex（纤细）模型作为兜底，贴合星尘魔女的形象设定。
             super(context, new PlayerModel<>(context.bakeLayer(EMBERSTAR_SORCERESS_LAYER), true), 0.5F);
             this.addLayer(new SorceressHaloLayer(this));
-            ysmRenderer = SorceressYsmRenderer.isSupported()
-                    ? new SorceressYsmRenderer(context) : null;
+            SorceressAnimator loaded = null;
+            try {
+                loaded = SorceressAnimator.getInstance();
+            } catch (RuntimeException exception) {
+                EndboundEmber.LOGGER.warn("自研星尘魔女模型加载失败，已回退到原版皮肤模型", exception);
+            }
+            this.animator = loaded;
         }
 
         @Override
         public void render(EmberStarSorceress entity, float yaw, float partialTick,
                 PoseStack pose, MultiBufferSource buffers, int packedLight) {
-            // #region debug-point sorceress-ysm-gate
-            if (ysmRenderer == null && !loggedYsmUnavailable && ModList.get().isLoaded("yes_steve_model")) {
-                loggedYsmUnavailable = true;
-                var version = ModList.get().getModContainerById("yes_steve_model")
-                        .map(mod -> mod.getModInfo().getVersion().toString()).orElse("absent");
-                EndboundEmber.LOGGER.info("[Sorceress YSM] gate-rejected: YSM={}（仅支持 {}）",
-                        version, "2.6.5");
+            SorceressAnimator model = animator;
+            if (model != null && !entity.isInvisible()) {
+                try {
+                    pose.pushPose();
+                    try {
+                        // 自定义路径不经过 LivingEntityRenderer 的身体旋转，需将模型 -Z 正面转到实体朝向。
+                        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+                        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - bodyYaw));
+                        Matrix4f headMatrix = model.render(entity, partialTick, pose, buffers, packedLight);
+                        renderHeadHalo(model, headMatrix, entity, partialTick, pose, buffers);
+                    } finally {
+                        pose.popPose();
+                    }
+                    if (shouldShowName(entity)) {
+                        renderNameTag(entity, entity.getDisplayName(), pose, buffers, packedLight, partialTick);
+                    }
+                    return;
+                } catch (RuntimeException exception) {
+                    if (!loggedRenderFailure) {
+                        loggedRenderFailure = true;
+                        EndboundEmber.LOGGER.warn("自研星尘魔女模型渲染异常，已回退到原版皮肤模型", exception);
+                    }
+                }
             }
-            // #endregion
-            if (ysmRenderer == null || !ysmRenderer.render(entity, yaw, partialTick, pose, buffers, packedLight)) {
-                super.render(entity, yaw, partialTick, pose, buffers, packedLight);
-            } else if (shouldShowName(entity)) {
-                renderNameTag(entity, entity.getDisplayName(), pose, buffers, packedLight, partialTick);
-            }
+            super.render(entity, yaw, partialTick, pose, buffers, packedLight);
+        }
+
+        /** 把星尘光环固定在头部骨骼上方，尺寸按世界单位（格）绘制。 */
+        private static void renderHeadHalo(SorceressAnimator model, Matrix4f headMatrix,
+                EmberStarSorceress entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+            float scale = SorceressAnimator.modelScale();
+            float[] pivot = model.headPivot();
+            pose.pushPose();
+            pose.scale(scale, scale, scale);
+            pose.mulPose(headMatrix);
+            // 模型空间平移：Head 骨骼 pivot + 头顶上方偏移
+            pose.translate(pivot[0], pivot[1] + model.haloHeightBlocks() / scale,
+                    pivot[2] - model.haloForwardBlocks() / scale);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(HALO_TILT_DEGREES));
+            // 抵消模型整体缩放，让光环保持原本约 1 格的世界尺寸
+            pose.scale(1.0F / scale, 1.0F / scale, 1.0F / scale);
+            HaloLayers.render(pose, buffers, entity.tickCount + partialTick, 1.0F, 255);
+            pose.popPose();
         }
 
         @Override

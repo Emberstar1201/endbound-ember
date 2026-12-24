@@ -168,6 +168,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private boolean swordFallbackActive;
     /** 弓/弩手的初始箭矢数量（箭、药水箭、光灵箭通用）。 */
     private static final int SPAWN_ARROW_COUNT = 256;
+    /** 1.21.1 物品堆叠的 NBT 序列化上限为 99，超过会导致实体保存失败，写入背包时按此上限分摊到多格。 */
+    private static final int MAX_SERIALIZED_STACK = 99;
 
     public ZombieGirl(EntityType<? extends Zombie> entityType, Level level) {
         super(entityType, level);
@@ -462,12 +464,15 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.setItemSlot(slot, new ItemStack(this.random.nextFloat() < 0.12F ? diamond : iron));
     }
 
-    /** 把物品放入伙伴背包的第一个空位。 */
+    /** 把物品放入伙伴背包的空位；超过单格堆叠上限（且不超过存档 99 上限）时依次分摊到多个槽位。 */
     protected void storeCompanionStack(ItemStack stack) {
-        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+        ItemStack pending = stack.copy();
+        int limit = Math.min(pending.getMaxStackSize(), MAX_SERIALIZED_STACK);
+        for (int i = 0; i < this.companionInventory.getSlots() && !pending.isEmpty(); i++) {
             if (this.companionInventory.getStackInSlot(i).isEmpty()) {
-                this.companionInventory.setStackInSlot(i, stack);
-                return;
+                int amount = Math.min(pending.getCount(), limit);
+                this.companionInventory.setStackInSlot(i, pending.copyWithCount(amount));
+                pending.shrink(amount);
             }
         }
     }
@@ -1283,18 +1288,20 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         for (int i = 0; i < this.companionInventory.getSlots(); i++) {
             ItemStack stack = this.companionInventory.getStackInSlot(i);
             if (stack.isEmpty()) continue;
-            if (ItemStack.isSameItemSameComponents(stack, pending) && stack.getCount() < stack.getMaxStackSize()) {
-                int amount = Math.min(pending.getCount(), stack.getMaxStackSize() - stack.getCount());
+            int limit = Math.min(stack.getMaxStackSize(), MAX_SERIALIZED_STACK);
+            if (ItemStack.isSameItemSameComponents(stack, pending) && stack.getCount() < limit) {
+                int amount = Math.min(pending.getCount(), limit - stack.getCount());
                 stack.grow(amount);
                 pending.shrink(amount);
                 if (pending.isEmpty()) return true;
             }
         }
-        for (int i = 0; i < this.companionInventory.getSlots(); i++) {
+        for (int i = 0; i < this.companionInventory.getSlots() && !pending.isEmpty(); i++) {
             if (this.companionInventory.getStackInSlot(i).isEmpty()) {
-                this.companionInventory.setStackInSlot(i, pending.copy());
-                pending.setCount(0);
-                return true;
+                int limit = Math.min(pending.getMaxStackSize(), MAX_SERIALIZED_STACK);
+                int amount = Math.min(pending.getCount(), limit);
+                this.companionInventory.setStackInSlot(i, pending.copyWithCount(amount));
+                pending.shrink(amount);
             }
         }
         return pending.isEmpty();

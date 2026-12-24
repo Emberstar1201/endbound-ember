@@ -379,13 +379,54 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             }
             growLifeHaloPlants(level, pos, elapsed == 520);
         }
-        if (elapsed == 80 || elapsed == 200 || elapsed == 320) {
-            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.35F, 0.9F);
+        playLifeHaloRitualSounds(level, pos, elapsed);
+    }
+
+    /**
+     * 生命光环仪式的阶段提示音，与客户端矢量演出的时钟一一对应：
+     * 八芒星逐笔画完 → 8 个材料分 4 批射出光束 → 能量光球涌现汇入 → 核心凝聚 → 光环涌现与余韵。
+     */
+    private static void playLifeHaloRitualSounds(ServerLevel level, BlockPos pos, long elapsed) {
+        if (elapsed >= 12 && elapsed <= 68 && (elapsed - 12) % 8 == 0) {
+            // 八芒星每一笔的落笔提示，音高随绘制逐渐升高。
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS,
+                    0.38F, 0.75F + (elapsed - 12) * 0.006F);
+        } else if (elapsed == 86) {
+            // 法阵闭合完成。
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6F, 1.0F);
+        } else if (elapsed == 120 || elapsed == 150 || elapsed == 180 || elapsed == 210) {
+            // 材料台分 4 批射出光束，每批音高上扬，听感上能区分出批次推进。
+            float step = (elapsed - 120) / 30F;
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                    0.55F + step * 0.12F, 0.88F + step * 0.16F);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS,
+                    0.32F, 1.0F + step * 0.2F);
+        } else if (elapsed == 80 || elapsed == 200 || elapsed == 320 || elapsed == 400) {
+            // 地面涟漪向外扩张并治疗生物时的柔和生长提示。
+            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.3F, 0.9F);
+        } else if (elapsed == 250) {
+            // 能量光球开始从四周涌现。
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.55F, 1.0F);
+        } else if (elapsed > 260 && elapsed < 470 && (elapsed - 260) % 24 == 0) {
+            // 光球汇入核心的细碎提示，音高循环起伏。
+            float phase = ((elapsed - 260) / 24) % 4;
+            level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS,
+                    0.28F, 0.75F + phase * 0.09F);
         } else if (elapsed == 460) {
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.35F, 1.15F);
+            // 进入凝聚阶段。
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5F, 1.15F);
+            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.4F, 1.1F);
+        } else if (elapsed == 500) {
+            // 凝聚完成前最后的蓄力提示。
+            level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.65F, 1.2F);
         } else if (elapsed == 520) {
-            level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 0.55F, 1.2F);
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.45F, 1.35F);
+            // 被替换瞬间与星辰光环保持同一音效，不用 starlight 的入水感音色。
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.4F, 0.78F);
+        } else if (elapsed == 540 || elapsed == 565 || elapsed == 590) {
+            // 光环涌现后的余韵，音量递减。
+            float fade = (elapsed - 520) / 80F;
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                    0.7F * (1 - fade), 1.35F - fade * 0.25F);
         }
     }
 
@@ -790,16 +831,22 @@ public class DisplayPedestalBlock extends BaseEntityBlock {
             consumeExperience(player, EndboundEmber.HALO_RITUAL_EXPERIENCE_COST);
         }
         pedestal.startRitual(level.getGameTime(), altar, type);
-        if (type != DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
-            level.playSound(null, pos, EndboundEmber.HALO_RITUAL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        }
-        if (type != DisplayPedestalBlockEntity.RitualType.LIFE_HALO && level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(
-                    type == DisplayPedestalBlockEntity.RitualType.HEROBRINE
-                            ? ParticleTypes.SOUL_FIRE_FLAME
-                            : ParticleTypes.END_ROD,
-                    pos.getX() + 0.5D, pos.getY() + 1.2D, pos.getZ() + 0.5D,
-                    60, 1.2D, 0.4D, 1.2D, 0.05D);
+        // 包括生命光环在内，所有仪式启动时都给出明确的开场提示音，避免玩家误以为摆放错误。
+        level.playSound(null, pos, EndboundEmber.HALO_RITUAL.get(), SoundSource.BLOCKS, 1.0F,
+                type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO ? 1.12F : 1.0F);
+        if (level instanceof ServerLevel serverLevel) {
+            if (type == DisplayPedestalBlockEntity.RitualType.LIFE_HALO) {
+                serverLevel.sendParticles(new DustParticleOptions(LIFE_STAR_DUST_COLOR, 1.2F),
+                        pos.getX() + 0.5D, pos.getY() + 0.9D, pos.getZ() + 0.5D,
+                        48, 3.8D, 0.25D, 3.8D, 0.02D);
+            } else {
+                serverLevel.sendParticles(
+                        type == DisplayPedestalBlockEntity.RitualType.HEROBRINE
+                                ? ParticleTypes.SOUL_FIRE_FLAME
+                                : ParticleTypes.END_ROD,
+                        pos.getX() + 0.5D, pos.getY() + 1.2D, pos.getZ() + 0.5D,
+                        60, 1.2D, 0.4D, 1.2D, 0.05D);
+            }
         }
         if (type == DisplayPedestalBlockEntity.RitualType.HALO && player instanceof ServerPlayer serverPlayer) {
             var server = serverPlayer.getServer();

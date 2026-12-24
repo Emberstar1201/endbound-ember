@@ -62,10 +62,6 @@ public class EndboundEmberClient {
                         (screen, type, config, title) -> new BossMusicConfigScreen(screen, type, config, title)));
         container.getEventBus().addListener(AcceleratorTorchModelHandler::onModifyBakingResult);
         container.getEventBus().addListener(DawnSpearModelHandler::registerAdditionalModel);
-        // 尽早把内置的星荧模型包放进 YSM 的 custom 目录，供其扫描注册。
-        if (com.emberstar.endbounember.compat.ysm.YsmAdapter.isLoaded()) {
-            com.emberstar.endbounember.compat.ysm.SorceressYsmRenderer.exportModelPack();
-        }
     }
 
     @SubscribeEvent
