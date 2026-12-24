@@ -57,7 +57,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * 光环通用事件（星尘、时光、生命光环共享），各自的专属被动分别判定：
  * <p>
  * <b>星尘光环</b>：虚无中的微光（移动光源 + 攻击速度 +250%）、创造模式飞行、99% 全伤害减伤、
- * 生物强制中立、免疫虚空 / 真实伤害、致命伤免死、星海锚定（万法皆通星之魔女二阶段不再被放逐回主世界）。
+ * 生物强制中立、免疫虚空 / 真实伤害、致命伤免死、星海锚定（万法皆通星之魔女二阶段不再被放逐回主世界），
+ * 以及星之魔女虚空招式（虚空相位追加伤害、星影斩击、星影长矛追加伤害、掌中黑洞脉冲与爆炸）的独立 99% 减伤。
  * <br>
  * <b>时光光环</b>：创造模式飞行、50% 伤害减伤、维度传送轮盘（见 {@code TimeTurbulenceLevels}）。
  * <p>
@@ -158,10 +159,21 @@ public final class StardustWitchHaloEvents {
         LivingEntity entity = event.getEntity();
         if (wearingStardustHalo(entity)) {
             if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
+                // 星之魔女虚空招式独立 99% 减伤：万法皆通的星之魔女有部分招式以 fell_out_of_world 结算，
+                // 不会经过下方通用 99% 减伤分支（原本会被当作虚空伤害整段取消并触发传送/星海锚定）。
+                // 这里单独识别这些招式（虚空相位追加、星影斩击、星影长矛追加、掌中黑洞脉冲与爆炸），
+                // 改为独立乘算 1% 伤害，且不再把玩家送回重生点。
+                if (isStellarWitchAttack(event.getSource())) {
+                    event.setAmount(event.getAmount() * STARDUST_DAMAGE_MULTIPLIER);
+                    if (entity instanceof ServerPlayer serverPlayer && isStellarWitchPhaseTwoAttack(event.getSource())) {
+                        notifyStellarWitchAnchor(serverPlayer);
+                    }
+                    return;
+                }
                 event.setCanceled(true);
                 if (entity instanceof ServerPlayer serverPlayer) {
                     // 星海锚定：星之魔女二阶段的虚空攻击会借「跌落虚空送回重生点」的庇护规则把玩家送离星海。
-                    // 此时仅保留虚空免疫，不再触发送往重生点（通常是主世界）的传送。
+                    // 未被上方识别的星之魔女虚空伤害仍保留虚空免疫，不再触发送往重生点（通常是主世界）的传送。
                     if (isStellarWitchPhaseTwoAttack(event.getSource())) {
                         notifyStellarWitchAnchor(serverPlayer);
                         return;
@@ -625,23 +637,30 @@ public final class StardustWitchHaloEvents {
     }
 
     /**
-     * 星海锚定：判断这次虚空伤害是否来自万法皆通中处于二阶段战斗的星之魔女。
+     * 星之魔女虚空招式判定：只看伤害来源实体是否为万法皆通的星之魔女，不依赖反射。
      * <p>
-     * 该模组二阶段的虚空法术与剑技（虚空相位追加伤害、星影斩击、星影长矛等）都以
-     * {@code fell_out_of_world} 类型结算，因此会被星尘光环原本的虚空庇护识别并送回重生点；
-     * 这里通过实体注册 ID 与反射调用 {@code isPhaseTwo()} 精确识别来源，不引入编译期硬依赖。
+     * 该模组的虚空相位追加伤害、星影斩击、星影长矛追加伤害、掌中黑洞脉冲与爆炸都以
+     * {@code fell_out_of_world} 类型结算，直接伤害实体可能是法术/黑球实体，因此同时检查
+     * {@code getEntity()} 与 {@code getDirectEntity()}。
      */
-    private static boolean isStellarWitchPhaseTwoAttack(DamageSource source) {
+    private static boolean isStellarWitchAttack(DamageSource source) {
         if (!ModList.get().isLoaded(MAID_SPELL_MOD_ID)) {
             return false;
         }
-        Entity attacker = source.getEntity();
-        if (!isStellarWitch(attacker)) {
-            attacker = source.getDirectEntity();
-        }
-        if (!isStellarWitch(attacker)) {
+        return isStellarWitch(source.getEntity()) || isStellarWitch(source.getDirectEntity());
+    }
+
+    /**
+     * 星海锚定：判断这次虚空伤害是否来自万法皆通中处于二阶段战斗的星之魔女。
+     * <p>
+     * 这里通过实体注册 ID 与反射调用 {@code isPhaseTwo()} / {@code isBattleActive()} 精确识别来源，
+     * 不引入编译期硬依赖；只用于是否提示「星海锚定」，不影响独立 99% 减伤的判定。
+     */
+    private static boolean isStellarWitchPhaseTwoAttack(DamageSource source) {
+        if (!isStellarWitchAttack(source)) {
             return false;
         }
+        Entity attacker = isStellarWitch(source.getEntity()) ? source.getEntity() : source.getDirectEntity();
         resolveStellarWitchApi(attacker.getClass());
         if (stellarWitchPhaseTwoMethod == null) {
             return false;

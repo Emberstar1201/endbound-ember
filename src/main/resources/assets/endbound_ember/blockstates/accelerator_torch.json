@@ -3,6 +3,9 @@
     "facing=up": {
       "model": "endbound_ember:block/accelerator_torch"
     },
+    "facing=down": {
+      "model": "endbound_ember:block/accelerator_torch"
+    },
     "facing=north": {
       "model": "endbound_ember:block/accelerator_torch_wall",
       "y": 270

@@ -1,0 +1,280 @@
+zh_cn|2|3|河水很清，能看见沉在水底的树枝，像一条没人再走的路。
+zh_cn|2|4|我在船舱里找到一只锈坏的指南针，指针还固执地指着北方。曾有人靠它回家。
+zh_cn|2|5|傍晚下雨，雨点打在破了的船板上，像一首旧歌在响。我听到雨停。
+zh_cn|2|6|有渔夫路过，朝我喊话，问我要不要搭船。我摇头，但还是朝他挥了手。
+zh_cn|2|7|夜里我在船头点了一盏小灯。不是在等谁，只是想给这条河留一点光。
+zh_cn|2|8|我用布把帆破掉的一角缝好。它也许再也用不上，但被人弄坏的东西，应该好好留下。
+zh_cn|2|9|离开时，我把旧地图放回箱子里。有些东西属于河，带走它就不礼貌了。
+zh_cn|2|10|河向东流，我往北走。所有告别都是这样，各走各路，却彼此记得一阵子。
+zh_cn|3|3|白天的神殿石头烫手，好像沙漠还在低声说话。
+zh_cn|3|4|我读了墙上的壁画：人们互相递水，星星画得比房子还低。他们曾比我更敬畏夜晚。
+zh_cn|3|5|风把沙子吹进长廊，埋掉一串脚印。有人在我之前也来过这里。
+zh_cn|3|6|我没拿宝库里的金子，只带走一盏再也点不亮的旧灯。旧东西应该去看别的风景，不该留在墓里。
+zh_cn|3|7|夜里沙漠很冷，我背靠着柱子坐到天亮。冷会让人诚实。
+zh_cn|3|8|我听见圣甲虫碰响陶罐，很轻，像心跳。
+zh_cn|3|9|离开前，我把塌在门口的沙堆成小丘。留下记号，就算有人来过。
+zh_cn|3|10|沙漠吞掉所有路，却把天空留下。抬头时，星星比任何地方都近。
+zh_cn|4|3|丛林里的雨不是落下来的，是从叶子里挤出来的。我的衣服很少真正干过。
+zh_cn|4|4|藤蔓吞掉了半座石门，只留下一颗兽形的头，还在守着一扇不存在的门。
+zh_cn|4|5|我跟着猿声找到溪流，喝到最干净的水。味道也是一种记忆。
+zh_cn|4|6|夜里虫子一起叫，我分不清哪一声是谁发的。生命太多，安静反而奢侈。
+zh_cn|4|7|我在树干上刻过一个小记号，后来后悔了。丛林很快会治好伤口，但我想先道歉。
+zh_cn|4|8|我看到一尊长满青苔的石像，手里捧着空。我把一颗野果放进它的掌心。
+zh_cn|4|9|鹦鹉学我说过的话。第一次听见自己的声音从别的嘴里出来，原来我说得那么少。
+zh_cn|4|10|离开时丛林照样热闹，好像我从未来过。这样也好，地方不需要记住旅人。
+zh_cn|5|3|越往下越安静，最后只剩我的脚步和滴水声。黑暗是有层次的，能听出来。
+zh_cn|5|4|铁轨一直铺到灯笼照不到的地方。曾有人用铁把黑暗一寸寸分开。
+zh_cn|5|5|我找到一辆轮子坏掉的矿车，还朝着隧道的方向，像在等一个再没回来的司机。
+zh_cn|5|6|我把灯笼放在轨道上。光很弱，但足够让我看见铁轨转弯的地方。
+zh_cn|5|7|支撑木之间结满了蛛网，露水挂成一串珠子。废墟里，生命也不肯马虎。
+zh_cn|5|8|我听见远处有塌方，很闷。山正在慢慢收回被人挖开的部分。
+zh_cn|5|9|我在木梁上发现一个刻着的名字，用手指描了一遍，又默默念了两遍。
+zh_cn|5|10|离开时我回头看了一眼。矿井和星星正好相反：一个往地下沉，一个在天上挂，可它们都让人在黑暗里找到方向。
+zh_cn|6|3|雪落下来没有声音，回头时脚印已经被填了一半。在雪里走路要快，不然过去会消失。
+zh_cn|6|4|小屋的门没锁。我进去给炉子添了柴，把火留给下一个来的人。
+zh_cn|6|5|窗台上有一只刻了一半的木鸟。我没有替它刻完。别人的等待，应该留给别人。
+zh_cn|6|6|雪停之后，世界安静得能听见自己的呼吸。白色不是空，是所有声音一起被按住。
+zh_cn|6|7|我在门边留了一堆干柴，码得很整齐。雪地里的人懂：码好的柴是一种语言。
+zh_cn|6|8|夜里我睡在炉边。梦里没有虚无，只有一小块很暖的光。
+zh_cn|6|9|早晨发现一行狐狸的脚印，绕着小屋走了一圈，往北去了。它好奇过，但没进来。
+zh_cn|6|10|离开时我把门关上。希望下一个推门的人发现炉子还是温的，就知道有人祝福过他。
+zh_cn|7|3|古城睡在不化的雪下面。越往里走，脚步要越轻，因为黑暗是醒着的。
+zh_cn|7|4|长廊长得望不到头，灯笼照不到尽头。建城的人大概不喜欢看到事物的结尾。
+zh_cn|7|5|我路过一座大厅，中央摆着王座。没有人坐在那里，它却很有气势，好像整座城都在听。
+zh_cn|7|6|墙壁里有类似心脏的东西，跳得很慢很慢。我屏住呼吸陪它跳了一会儿，觉得自己很冒失。
+zh_cn|7|7|我没有点灯，摸着黑走过去。看不见的时候，别的感觉会一个个醒过来。
+zh_cn|7|8|地上摆着整理好的物品，像有人正准备收纳，只是再没回来。
+zh_cn|7|9|出来时天刚亮。我在雪地里坐了很久，不是害怕，是想多听一会儿地面上的安静。
+zh_cn|7|10|古城教会我：沉默不是什么都没有，有时候是所有东西一起用很小的声音说话。
+zh_cn|8|3|水下没有风，却有洋流，把海草轻轻吹弯。海的安静是有形状的。
+zh_cn|8|4|鱼群从窗户里穿过去，像一条流过房子的河。住在这里的人，看过同样的风景。
+zh_cn|8|5|我擦掉窗上的淤泥，透进来的光是蓝色的，照在石砖上像天空。
+zh_cn|8|6|大厅角落立着一尊脸被磨平的石像。海不着急，它把所有东西都慢慢磨。
+zh_cn|8|7|我呼出的气泡升上去破掉。我想象它们在看不见的水面上破裂的样子。
+zh_cn|8|8|我在宝库里找到一颗珍珠，没有拿走。有些光留在黑暗里才是光。
+zh_cn|8|9|离开时我回头，遗迹沉在青蓝色里，像一盏慢慢闭上眼睛的灯。
+zh_cn|8|10|海从不问人从哪里来。它是我去过的最宽容的地方，我在那里学会安静地呼吸。
+zh_cn|9|3|府邸的走廊太长，门太多。每扇门都像在邀请，却没有一扇保证你能出去。
+zh_cn|9|4|我听见某处传来琴键的声音，只有一下，像有人在试钢琴还记不记得音乐。
+zh_cn|9|5|我用炭笔在墙上做记号，后来发现记号被人挪动过。我没有追问——住在这里的，比我更久。
+zh_cn|9|6|在一间摆满玻璃瓶的房间里，我看见自己的影子。我跟它打招呼，它没有回答。镜子比我想象中害羞。
+zh_cn|9|7|府邸的黑暗里有家具：桌子、椅子、楼梯，都摆得整整齐齐。它不荒凉，只是不欢迎客人。
+zh_cn|9|8|我从楼上原路返回，数了十四次转弯。走出大门时，我把每个记号都转回面向墙壁。
+zh_cn|9|9|门口我回头看了一眼。府邸站在林子里，灯全灭着，像从来没有打开过。
+zh_cn|9|10|有些地方不是用来探索的，是用来承认的。我承认了它，它承认了我，就够了。
+zh_cn|10|3|末地城浮在虚空上方，楼梯没有扶手，却比地面上任何房子都稳。
+zh_cn|10|4|紫珀块是温的，好像这地方还记得建造它的手。
+zh_cn|10|5|我站在城市边缘往下看：虚空没有底。我原来的家也是空的，可空和空不一样。
+zh_cn|10|6|这里的风不知道从哪里来，吹过一件没人穿的衣服。
+zh_cn|10|7|我看见有人在末地船之间走动，不急不缓，像带着一件已经用完的永远。
+zh_cn|10|8|我在箱子里找到一座走得很慢的钟。这里的时间比较稠，适合思考。
+zh_cn|10|9|我没有久留。虚空会让人觉得自己很小，而小并不总是舒服的。
+zh_cn|10|10|离开时我抬头。末地的天空没有星星，但我自己带了一颗。
+zh_cn|11|3|下界的热不是火，是空气本身。呼吸就知道这里不适合久留。
+zh_cn|11|4|熔岩沿着墙流，把堡垒照成红色，像一场不会结束的黄昏。
+zh_cn|11|5|我听见远处的桥上有猪灵在数金子。我绕了路——不是怕，是尊重别人的活法。
+zh_cn|11|6|堡垒的桥在熔岩湖上晃。建桥的人显然不怕高，或者不怕火。
+zh_cn|11|7|我把手放在栏杆上，很快缩回来。有些地方用疼痛教人保持距离。
+zh_cn|11|8|我在走廊角落发现一朵从主世界带来的、冻住的花。是谁带它来的？我把它放回原处。
+zh_cn|11|9|恶魂叫了，声音很长，像在烟里迷路的孩子。我走得快了一些。
+zh_cn|11|10|离开堡垒时我回头看了看那片不会结束的黄昏。世界上没有错误的地方，只有还没学会与它相处的人。
+zh_cn|12|3|我回到钟塔。钟还挂着，绳子没人碰。我拉了一下，声音滚过平原。
+zh_cn|12|4|回去的路好像变短了。也许是我长高了，也许是我不再绕开害怕的东西。
+zh_cn|12|5|我重走了草原、河流和沙漠。地方没变，看它们的方式变了。
+zh_cn|12|6|我想过把这些故事讲给某个人听。记忆说出口，就变成礼物。
+zh_cn|12|7|日记快写满了，墨水也快用完。我写得更慢，把最后几页留给现在。
+zh_cn|12|8|我不再害怕虚无。它是我的来处，不是我的去处。
+zh_cn|12|9|如果你也走在自己的路上，愿这些纸页是你路边的一盏小灯。
+zh_cn|12|10|这是最后一页。旅途没有在这里结束，它只是从我的脚下，换到了你的纸上。
+zh_tw|1|3|我把地圖攤在膝上，先記下風的方向。旅行的第一件事不是出發，而是承認自己可能會迷路。
+zh_tw|1|4|村莊的人沒有問我從哪裡來，只給了我一碗熱湯。我沒有說謝謝，只把碗洗得很乾淨。
+zh_tw|1|5|夜裡我數著窗外的星星。數到一半忘記了數字，於是從頭再來，反而覺得安心。
+zh_tw|1|6|我發現自己會記住一些無關緊要的聲音：門軸、腳步、火焰，還有草被風壓低的聲音。
+zh_tw|1|7|如果每一次停留都算一個家，那麼我已經擁有很多個家，只是沒有一個能真正留下我。
+zh_tw|1|8|我試著給自己寫信，開頭總是「今天也平安」。寫到這裡時，我才發現這句話已經足夠珍貴。
+zh_tw|1|9|路上遇到的人大多不會再次見面。可他們說過的話會留在我身上，像口袋裡忘記取出的石子。
+zh_tw|1|10|明天仍然要繼續走。我把這一天折好，夾在日記裡，希望它不會被風帶走。
+zh_tw|2|3|河水很清，能看見沉在水底的樹枝，像一條沒人再走的路。
+zh_tw|2|4|我在船艙裡找到一隻鏽壞的指南針，指針還固執地指著北方。曾有人靠它回家。
+zh_tw|2|5|傍晚下雨，雨點打在破了的船板上，像一首舊歌在響。我聽到雨停。
+zh_tw|2|6|有漁夫路過，朝我喊話，問我要不要搭船。我搖頭，但還是朝他揮了手。
+zh_tw|2|7|夜裡我在船頭點了一盞小燈。不是在等誰，只是想給這條河留一點光。
+zh_tw|2|8|我用布把帆破掉的一角縫好。它也許再也用不上，但被人弄壞的東西，應該好好留下。
+zh_tw|2|9|離開時，我把舊地圖放回箱子裡。有些東西屬於河，帶走它就不禮貌了。
+zh_tw|2|10|河向東流，我往北走。所有告別都是這樣，各走各路，卻彼此記得一陣子。
+zh_tw|3|3|白天的神殿石頭燙手，好像沙漠還在低聲說話。
+zh_tw|3|4|我讀了牆上的壁畫：人們互相遞水，星星畫得比房子還低。他們曾比我更敬畏夜晚。
+zh_tw|3|5|風把沙子吹進長廊，埋掉一串腳印。有人在我之前也來過這裡。
+zh_tw|3|6|我沒拿寶庫裡的金子，只帶走一盞再也點不亮的舊燈。舊東西應該去看別的風景，不該留在墓裡。
+zh_tw|3|7|夜裡沙漠很冷，我背靠著柱子坐到天亮。冷會讓人誠實。
+zh_tw|3|8|我聽見聖甲蟲碰響陶罐，很輕，像心跳。
+zh_tw|3|9|離開前，我把塌在門口的沙堆成小丘。留下記號，就算有人來過。
+zh_tw|3|10|沙漠吞掉所有路，卻把天空留下。抬頭時，星星比任何地方都近。
+zh_tw|4|3|叢林裡的雨不是落下來的，是從葉子裡擠出來的。我的衣服很少真正乾過。
+zh_tw|4|4|藤蔓吞掉了半座石門，只留下一顆獸形的頭，還在守著一扇不存在的門。
+zh_tw|4|5|我跟著猿聲找到溪流，喝到最乾淨的水。味道也是一種記憶。
+zh_tw|4|6|夜裡蟲子一起叫，我分不清哪一聲是誰發的。生命太多，安靜反而奢侈。
+zh_tw|4|7|我在樹幹上刻過一個小記號，後來後悔了。叢林很快會治好傷口，但我想先道歉。
+zh_tw|4|8|我看到一尊長滿青苔的石像，手裡捧著空。我把一顆野果放進它的掌心。
+zh_tw|4|9|鸚鵡學我說過的話。第一次聽見自己的聲音從別的嘴裡出來，原來我說得那麼少。
+zh_tw|4|10|離開時叢林照樣熱鬧，好像我從未來過。這樣也好，地方不需要記住旅人。
+zh_tw|5|3|越往下越安靜，最後只剩我的腳步和滴水聲。黑暗是有層次的，能聽出來。
+zh_tw|5|4|鐵軌一直鋪到燈籠照不到的地方。曾有人用鐵把黑暗一寸寸分開。
+zh_tw|5|5|我找到一輛輪子壞掉的礦車，還朝著隧道的方向，像在等一個再沒回來的司機。
+zh_tw|5|6|我把燈籠放在軌道上。光很弱，但足夠讓我看見鐵軌轉彎的地方。
+zh_tw|5|7|支撐木之間結滿了蛛網，露水掛成一串珠子。廢墟裡，生命也不肯馬虎。
+zh_tw|5|8|我聽見遠處有塌方，很悶。山正在慢慢收回被人挖開的部分。
+zh_tw|5|9|我在木梁上發現一個刻著的名字，用手指描了一遍，又默默念了兩遍。
+zh_tw|5|10|離開時我回頭看了一眼。礦井和星星正好相反：一個往地下沉，一個在天上掛，可它們都讓人在黑暗裡找到方向。
+zh_tw|6|3|雪落下來沒有聲音，回頭時腳印已經被填了一半。在雪裡走路要快，不然過去會消失。
+zh_tw|6|4|小屋的門沒鎖。我進去給爐子添了柴，把火留給下一個來的人。
+zh_tw|6|5|窗台上有一隻刻了一半的木鳥。我沒有替它刻完。別人的等待，應該留給別人。
+zh_tw|6|6|雪停之後，世界安靜得能聽見自己的呼吸。白色不是空，是所有聲音一起被按住。
+zh_tw|6|7|我在門邊留了一堆乾柴，碼得很整齊。雪地裡的人懂：碼好的柴是一種語言。
+zh_tw|6|8|夜裡我睡在爐邊。夢裡沒有虛無，只有一小塊很暖的光。
+zh_tw|6|9|早晨發現一行狐狸的腳印，繞著小屋走了一圈，往北去了。它好奇過，但沒進來。
+zh_tw|6|10|離開時我把門關上。希望下一個推門的人發現爐子還是溫的，就知道有人祝福過他。
+zh_tw|7|3|古城睡在不化的雪下面。越往裡走，腳步要越輕，因為黑暗是醒著的。
+zh_tw|7|4|長廊長得望不到頭，燈籠照不到盡頭。建城的人大概不喜歡看到事物的結尾。
+zh_tw|7|5|我路過一座大廳，中央擺著王座。沒有人坐在那裡，它卻很有氣勢，好像整座城都在聽。
+zh_tw|7|6|牆壁裡有類似心臟的東西，跳得很慢很慢。我屏住呼吸陪它跳了一會兒，覺得自己很冒失。
+zh_tw|7|7|我沒有點燈，摸著黑走過去。看不見的時候，別的感覺會一個個醒過來。
+zh_tw|7|8|地上擺著整理好的物品，像有人正準備收納，只是再沒回來。
+zh_tw|7|9|出來時天剛亮。我在雪地裡坐了很久，不是害怕，是想多聽一會兒地面上的安靜。
+zh_tw|7|10|古城教會我：沉默不是什麼都沒有，有時候是所有東西一起用很小的聲音說話。
+zh_tw|8|3|水下沒有風，卻有洋流，把海草輕輕吹彎。海的安靜是有形狀的。
+zh_tw|8|4|魚群從窗戶裡穿過去，像一條流過房子的河。住在這裡的人，看過同樣的風景。
+zh_tw|8|5|我擦掉窗上的淤泥，透進來的光是藍色的，照在石磚上像天空。
+zh_tw|8|6|大廳角落立著一尊臉被磨平的石像。海不著急，它把所有東西都慢慢磨。
+zh_tw|8|7|我呼出的氣泡升上去破掉。我想像它們在看不見的水面上破裂的樣子。
+zh_tw|8|8|我在寶庫裡找到一顆珍珠，沒有拿走。有些光留在黑暗裡才是光。
+zh_tw|8|9|離開時我回頭，遺跡沉在青藍色裡，像一盞慢慢閉上眼睛的燈。
+zh_tw|8|10|海從不問人從哪裡來。它是我去過的最寬容的地方，我在那裡學會安靜地呼吸。
+zh_tw|9|3|府邸的走廊太長，門太多。每扇門都像在邀請，卻沒有一扇保證你能出去。
+zh_tw|9|4|我聽見某處傳來琴鍵的聲音，只有一下，像有人在試鋼琴還記不記得音樂。
+zh_tw|9|5|我用炭筆在牆上做記號，後來發現記號被人挪動過。我沒有追問——住在這裡的，比我更久。
+zh_tw|9|6|在一間擺滿玻璃瓶的房間裡，我看見自己的影子。我跟它打招呼，它沒有回答。鏡子比我想象中害羞。
+zh_tw|9|7|府邸的黑暗裡有傢俱：桌子、椅子、樓梯，都擺得整整齊齊。它不荒涼，只是不歡迎客人。
+zh_tw|9|8|我從樓上原路返回，數了十四次轉彎。走出大門時，我把每個記號都轉回面向牆壁。
+zh_tw|9|9|門口我回頭看了一眼。府邸站在林子裡，燈全滅著，像從來沒有打開過。
+zh_tw|9|10|有些地方不是用來探索的，是用來承認的。我承認了它，它承認了我，就夠了。
+zh_tw|10|3|末地城浮在虛空上方，樓梯沒有扶手，卻比地面上任何房子都穩。
+zh_tw|10|4|紫珀塊是溫的，好像這地方還記得建造它的手。
+zh_tw|10|5|我站在城市邊緣往下看：虛空沒有底。我原來的家也是空的，可空和空不一樣。
+zh_tw|10|6|這裡的風不知道從哪裡來，吹過一件沒人穿的衣服。
+zh_tw|10|7|我看見有人在末地船之間走動，不急不緩，像帶著一件已經用完的永遠。
+zh_tw|10|8|我在箱子裡找到一座走得很慢的鐘。這裡的時間比較稠，適合思考。
+zh_tw|10|9|我沒有久留。虛空會讓人覺得自己很小，而小並不總是舒服的。
+zh_tw|10|10|離開時我抬頭。末地的天空沒有星星，但我自己帶了一顆。
+zh_tw|11|3|下界的熱不是火，是空氣本身。呼吸就知道這裡不適合久留。
+zh_tw|11|4|熔岩沿著牆流，把堡壘照成紅色，像一場不會結束的黃昏。
+zh_tw|11|5|我聽見遠處的橋上有豬靈在數金子。我繞了路——不是怕，是尊重別人的活法。
+zh_tw|11|6|堡壘的橋在熔岩湖上晃。建橋的人顯然不怕高，或者不怕火。
+zh_tw|11|7|我把手放在欄杆上，很快縮回來。有些地方用疼痛教人保持距離。
+zh_tw|11|8|我在走廊角落發現一朵從主世界帶來的、凍住的花。是誰帶它來的？我把它放回原處。
+zh_tw|11|9|惡魂叫了，聲音很長，像在煙裡迷路的孩子。我走得快了一些。
+zh_tw|11|10|離開堡壘時我回頭看了看那片不會結束的黃昏。世界上沒有錯誤的地方，只有還沒學會與它相處的人。
+zh_tw|12|3|我回到鐘塔。鐘還掛著，繩子沒人碰。我拉了一下，聲音滾過平原。
+zh_tw|12|4|回去的路好像變短了。也許是我長高了，也許是我不再繞開害怕的東西。
+zh_tw|12|5|我重走了草原、河流和沙漠。地方沒變，看它們的方式變了。
+zh_tw|12|6|我想過把這些故事講給某個人聽。記憶說出口，就變成禮物。
+zh_tw|12|7|日記快寫滿了，墨水也快用完。我寫得更慢，把最後幾頁留給現在。
+zh_tw|12|8|我不再害怕虛無。它是我的來處，不是我的去處。
+zh_tw|12|9|如果你也走在自己的路上，願這些紙頁是你路邊的一盞小燈。
+zh_tw|12|10|這是最後一頁。旅途沒有在這裡結束，它只是從我的腳下，換到了你的紙上。
+en_us|1|3|I spread the map across my knees and wrote down the wind first. A journey begins by admitting that I may get lost.
+en_us|1|4|The villagers did not ask where I came from. They only gave me warm soup, and I washed the bowl carefully.
+en_us|1|5|At night I counted the stars, forgot the number, and started again. Somehow that made me feel calm.
+en_us|1|6|I remember small sounds: a door hinge, footsteps, fire, and grass pressed down by the wind.
+en_us|1|7|If every place I stop is a home, then I have many homes, though none can keep me forever.
+en_us|1|8|I tried writing letters to myself. They always began with safe today. That was enough.
+en_us|1|9|Most people on the road will never meet me again. Their words still stay with me like stones in a pocket.
+en_us|1|10|Tomorrow I will keep walking. I folded this day into the diary so the wind would not take it.
+en_us|2|3|The river was so clear I could see sunken branches on the bed, like a road no one walks anymore.
+en_us|2|4|In the cabin I found a rusted compass, its needle still stubbornly pointing north. Someone once went home by it.
+en_us|2|5|Rain fell at dusk and drummed on the broken planks, like an old song. I listened until it stopped.
+en_us|2|6|A fisherman called out and asked if I wanted a ride. I shook my head, but waved back all the same.
+en_us|2|7|At night I lit a small lamp at the bow. I was not waiting for anyone; I just wanted to leave some light on the river.
+en_us|2|8|I stitched the torn corner of a sail. It may never be used again, but things broken by people deserve a careful end.
+en_us|2|9|When I left, I put the old map back in the chest. Some things belong to the river, and taking them would be rude.
+en_us|2|10|The river runs east and I walk north. Every farewell is like this: separate roads, yet remembering each other for a while.
+en_us|3|3|By day the temple stones were hot to the touch, as if the desert were still speaking in a low voice.
+en_us|3|4|I read the murals: people passing water to one another, stars drawn lower than houses. They once revered the night more than the sun.
+en_us|3|5|Wind carried sand down the corridor and buried a line of footprints. Someone had come this way before me.
+en_us|3|6|I took no gold from the treasury, only an old lamp that would never light again. Old things should see places other than tombs.
+en_us|3|7|The desert is cold at night. I leaned against a pillar until dawn. Cold makes people honest.
+en_us|3|8|I heard a scarab knock against a pot, very softly, like a heartbeat.
+en_us|3|9|Before leaving I piled the collapsed sand into a small mound. A mark means someone was here.
+en_us|3|10|The desert swallows every road but leaves the sky. Looking up, the stars are closer than anywhere else.
+en_us|4|3|In the jungle, rain does not fall; it is squeezed out of the leaves. My clothes were rarely truly dry.
+en_us|4|4|Vines had swallowed half a stone gate, leaving only a beast's head still guarding a door that no longer exists.
+en_us|4|5|I followed the apes to a stream and drank the cleanest water I have ever tasted. Taste is a kind of memory too.
+en_us|4|6|At night the insects sang all at once, and I could not pick out a single voice. With so much life, quiet becomes a luxury.
+en_us|4|7|I once carved a small mark on a trunk and then regretted it. The jungle heals wounds quickly, but I wanted to apologize first.
+en_us|4|8|I found a moss-covered statue with open palms. I placed a wild fruit in its hand.
+en_us|4|9|A parrot repeated my words. Hearing my own voice from another mouth, I realized how little I had ever said.
+en_us|4|10|When I left, the jungle was as busy as ever, as if I had never come. That is fine. Places need not remember travelers.
+en_us|5|3|The deeper I went, the quieter it became, until only my steps and dripping water were left. Darkness has layers you can hear.
+en_us|5|4|The rails ran on past where my lantern could reach. Someone once cut the darkness apart, inch by inch, with iron.
+en_us|5|5|I found a minecart with a broken wheel, still facing the tunnel, as if waiting for a driver who never came back.
+en_us|5|6|I set my lantern on the rails. The light was weak, but enough to show where the track turned.
+en_us|5|7|Spider webs filled the supports, dew hanging on them like beads. Even in ruins, life refuses to be careless.
+en_us|5|8|Far away I heard a collapse, dull and soft. The mountain is slowly taking back what was carved out of it.
+en_us|5|9|On a beam I found a name carved by someone. I traced it with my finger and read it twice, silently.
+en_us|5|10|I looked back once when leaving. A mine is the opposite of a star: one sinks into the earth, one hangs in the sky, yet both give direction to those in the dark.
+en_us|6|3|Snow falls without sound. When I turned, my footprints were already half filled. In snow, walk quickly, or the past disappears.
+en_us|6|4|The cabin door was unlocked. I went in, fed the stove, and left the fire for whoever came next.
+en_us|6|5|On the sill sat a wooden bird, carved only halfway. I did not finish it. Someone else's waiting should be left to them.
+en_us|6|6|When the snow stopped, the world was quiet enough to hear my own breathing. White is not emptiness; it is every sound held down at once.
+en_us|6|7|I stacked dry firewood by the door, neatly. People of the snow understand: stacked wood is a language.
+en_us|6|8|I slept by the stove that night. My dream held no void, only a small, warm patch of light.
+en_us|6|9|In the morning, fox tracks circled the cabin once and ran north. It had been curious, but it did not come in.
+en_us|6|10|I closed the door behind me. May whoever opens it next find the stove still warm, and know someone wished them well.
+en_us|7|3|The ancient city sleeps under snow that never melts. The deeper I went, the softer my steps had to be, for the darkness down there is awake.
+en_us|7|4|The corridors stretched beyond my lantern. Whoever built this city must have disliked seeing the end of things.
+en_us|7|5|I passed a great hall with a throne at its center. No one sat there, yet it commanded the room, as if the whole city were listening.
+en_us|7|6|Inside the walls something like a heart beat, very slowly. I held my breath and kept it company, feeling like an intruder.
+en_us|7|7|I did not light my lamp and walked by touch. When sight is taken, other senses wake up one by one.
+en_us|7|8|On the floor lay items arranged with care, as if someone had paused mid-task and never returned.
+en_us|7|9|I emerged at first light and sat in the snow a long time. Not from fear, but wanting to hear the quiet above ground a while longer.
+en_us|7|10|The ancient city taught me this: silence is not the absence of everything. Sometimes it is everything speaking at once, in very low voices.
+en_us|8|3|Underwater there is no wind, only currents bending the seaweed. The sea's silence has a shape.
+en_us|8|4|A school of fish poured through a window like a river through a house. Whoever lived here watched the same sight.
+en_us|8|5|I wiped the silt from a window. The light that entered was blue, and the stone bricks it touched looked like sky.
+en_us|8|6|In a corner of the hall stood a statue with its face worn smooth. The sea is never in a hurry; it polishes everything slowly.
+en_us|8|7|My bubbles rose and burst. I imagined them breaking on a surface I could not see.
+en_us|8|8|I found a pearl in the treasury and left it there. Some lights are only lights when kept in the dark.
+en_us|8|9|Looking back as I left, the monument sank into blue-green, like a lamp slowly closing its eyes.
+en_us|8|10|The sea never asks where you came from. It was the most tolerant place I had visited, and there I learned to breathe in silence.
+en_us|9|3|The mansion's corridors were too long, its doors too many. Every door seemed to invite you in, yet none promised a way out.
+en_us|9|4|From somewhere came a single piano key, struck once, as if someone were testing whether the piano still remembered music.
+en_us|9|5|I marked the walls with charcoal, and later found the marks moved. I asked no questions. Whatever lives here has stayed longer than I could.
+en_us|9|6|In a room of glass jars I saw my own shadow. I greeted it; it did not answer. Mirrors are shyer than I thought.
+en_us|9|7|The darkness inside was furnished: tables, chairs, stairs, all in order. It was not desolate, merely unwelcoming.
+en_us|9|8|I retraced my steps from the upper floor, counting fourteen turns. On the way out, I turned each of my marks back to face the wall.
+en_us|9|9|At the gate I looked back. The mansion stood in the forest, all its lights off, as if it had never opened.
+en_us|9|10|Some places are not meant to be explored, only acknowledged. I acknowledged it, it acknowledged me, and that was enough.
+en_us|10|3|The End city floats above the void. Its stairs have no railings, yet it stands steadier than any house on the ground.
+en_us|10|4|The purpur blocks were warm, as if the place still remembered the hands that built it.
+en_us|10|5|I stood at the edge and looked down: the void has no bottom. My first home was empty too, but emptiness and emptiness are not the same.
+en_us|10|6|The wind here comes from nowhere and passes over robes no one wears.
+en_us|10|7|I saw someone walking between the End ships, unhurried, as if carrying an eternity already used up.
+en_us|10|8|In a chest I found a clock that ticked very slowly. Time here is thicker, and good for thinking.
+en_us|10|9|I did not stay long. The void makes you feel small, and feeling small is not always comfortable.
+en_us|10|10|As I left, I looked up. The End sky has no stars, but I carry my own.
+en_us|11|3|The Nether's heat is not fire but the air itself. One breath tells you this is no place to linger.
+en_us|11|4|Lava ran along the walls and lit the fortress red, like a dusk that never ends.
+en_us|11|5|On a distant bridge I heard piglins counting gold. I took another path, not from fear, but respect for how others live.
+en_us|11|6|The fortress bridge swayed over a lake of lava. Its builders clearly feared no height, or no fire.
+en_us|11|7|I touched the railing and pulled my hand back quickly. Some places teach distance through pain.
+en_us|11|8|In a corner of the walkway I found a frozen flower from the overworld. Who had carried it here? I put it back where it was.
+en_us|11|9|A ghast cried out, its voice long and thin, like a child lost in smoke. I walked a little faster.
+en_us|11|10|Leaving the fortress, I looked back at that endless dusk. No place in this world is wrong; there are only people who have not yet learned to live beside it.
+en_us|12|3|I returned to the bell tower. The bell still hung there, its rope untouched. I pulled it once, and the sound rolled across the plain.
+en_us|12|4|The road back seemed shorter than before. Perhaps I have grown, or perhaps I no longer walk around the things I fear.
+en_us|12|5|I revisited the grassland, the river, and the desert. The places had not changed; my eyes had.
+en_us|12|6|I thought about telling these stories to someone. A memory spoken aloud becomes a gift.
+en_us|12|7|The diary is nearly full and the ink is running low. I write more slowly now, saving the last pages for the present.
+en_us|12|8|I am no longer afraid of the void. It is where I came from, not where I am going.
+en_us|12|9|If you are walking your own road as you read this, may these pages be a small lamp beside it.
+en_us|12|10|This is the last page. The journey does not end here; it only moves from my feet onto your paper.

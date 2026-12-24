@@ -387,9 +387,11 @@ public final class ZombieGirlCampEvents {
                 Math.max(origin.getZ(), end.getZ()));
 
         int containers = 0;
+        boolean diaryPlaced = false;
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
             if (level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container) {
-                fillCampLoot(level, container, random);
+                fillCampLoot(level, container, random, !diaryPlaced);
+                diaryPlaced = true;
                 container.setChanged();
                 containers++;
             }
@@ -413,13 +415,18 @@ public final class ZombieGirlCampEvents {
     };
 
     private static void fillCampLoot(ServerLevel level, RandomizableContainerBlockEntity container,
-                                     RandomSource random) {
+                                     RandomSource random, boolean placeDiary) {
+        // 营地为十二篇之一的固定来源，保证至少一个箱子保留第一篇。
+        if (placeDiary && container.getContainerSize() > 0) {
+            int slot = random.nextInt(container.getContainerSize());
+            container.setItem(slot, SorceressDiaries.createDiary(level, 1));
+        }
         // 每个容器在原有 2～4 次抽取的基础上提高到 3～6 次，平均物资量约为原来的 150%。
         int rolls = 3 + random.nextInt(4);
         for (int i = 0; i < rolls; i++) {
             ItemStack stack = rollCampLoot(level, random);
             int slot = random.nextInt(container.getContainerSize());
-            container.setItem(slot, stack);
+            if (container.getItem(slot).isEmpty()) container.setItem(slot, stack);
         }
     }
 

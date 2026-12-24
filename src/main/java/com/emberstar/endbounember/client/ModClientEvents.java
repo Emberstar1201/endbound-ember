@@ -497,7 +497,7 @@ public class ModClientEvents {
             // 使用 Alex（纤细）模型，贴合星尘魔女的形象设定。
             super(context, new PlayerModel<>(context.bakeLayer(EMBERSTAR_SORCERESS_LAYER), true), 0.5F);
             this.addLayer(new SorceressHaloLayer(this));
-            ysmRenderer = ModList.get().isLoaded("touhou_little_maid") && SorceressYsmRenderer.isSupported()
+            ysmRenderer = SorceressYsmRenderer.isSupported()
                     ? new SorceressYsmRenderer(context) : null;
         }
 
@@ -505,13 +505,12 @@ public class ModClientEvents {
         public void render(EmberStarSorceress entity, float yaw, float partialTick,
                 PoseStack pose, MultiBufferSource buffers, int packedLight) {
             // #region debug-point sorceress-ysm-gate
-            if (ysmRenderer == null && !loggedYsmUnavailable
-                    && (ModList.get().isLoaded("touhou_little_maid") || ModList.get().isLoaded("yes_steve_model"))) {
+            if (ysmRenderer == null && !loggedYsmUnavailable && ModList.get().isLoaded("yes_steve_model")) {
                 loggedYsmUnavailable = true;
                 var version = ModList.get().getModContainerById("yes_steve_model")
                         .map(mod -> mod.getModInfo().getVersion().toString()).orElse("absent");
-                EndboundEmber.LOGGER.info("[Sorceress YSM] gate-rejected: TLM={}, YSM={}",
-                        ModList.get().isLoaded("touhou_little_maid"), version);
+                EndboundEmber.LOGGER.info("[Sorceress YSM] gate-rejected: YSM={}（仅支持 {}）",
+                        version, "2.6.5");
             }
             // #endregion
             if (ysmRenderer == null || !ysmRenderer.render(entity, yaw, partialTick, pose, buffers, packedLight)) {

@@ -114,6 +114,20 @@ public final class YsmSymbols {
     static final String CLIENT_MODEL_READY = "OOO0oooOOo00OOooo0OooOOo"; // () -> boolean
     static final String CLIENT_ANIMATION_FRAME = "oOoo00O0o0oO0o0oO00OO0O0"; // (float) -> nullable frame
 
+    // YSM 2.6.5 NeoForge：玩家渲染器路线（不依赖车万女仆）所需的混淆符号。
+    /** YSM 的玩家实体渲染器（混淆名），继承通用实体渲染基类，只绘制 YSM 模型，不画原版皮肤层。 */
+    static final String PLAYER_RENDERER = "com.elfmcys.yesstevemodel.Oo00o00OOooooO0OooooOooO";
+    /** 玩家渲染器的渲染入口，描述符 {@code (Player,F,F,PoseStack,MultiBufferSource,I)V}。 */
+    static final String PLAYER_RENDER_ENTRY = "oOo0OO0O0o000OO0O000oo0o";
+    /** 玩家动画附件（混淆名），持有当前模型 id、材质与动画状态。 */
+    static final String PLAYER_ATTACHMENT = "com.elfmcys.yesstevemodel.OoooO0OO0000O00oo0Oo00OO";
+    /** 附件静态访问器，描述符 {@code (Player) -> Optional<附件>}，取不到时惰性创建。 */
+    static final String PLAYER_ATTACHMENT_LOOKUP = "oOoo00O0o0oO0o0oO00OO0O0";
+    /** 动画对象基类（混淆名），提供设置模型与材质的公共入口。 */
+    static final String ANIMATABLE_BASE = "com.elfmcys.yesstevemodel.O0OOoooOOoOo0O00O0oOoo0O";
+    /** 设置模型的方法，描述符 {@code (String modelId, String textureId)V}。 */
+    static final String ANIMATABLE_SET_MODEL = "oOo0OO0O0o000OO0O000oo0o";
+
     private YsmSymbols() {
     }
 }

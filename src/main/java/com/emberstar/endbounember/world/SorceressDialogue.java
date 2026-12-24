@@ -42,6 +42,7 @@ public final class SorceressDialogue {
     private static final int ACTION_BYE = 8;
     private static final int ACTION_ANAHITA = 9;
     private static final int ACTION_STELLAR = 10;
+    private static final int ACTION_BLESSING = 11;
     private SorceressDialogue() {}
 
     private static final class Progress {
@@ -49,6 +50,7 @@ public final class SorceressDialogue {
         int hints;
         int ending = -1;
         boolean claimed;
+        int diaryMask;
         long reunionNotBefore;
         UUID token = UUID.randomUUID();
         UUID entity;
@@ -75,6 +77,7 @@ public final class SorceressDialogue {
                 p.hints = Math.clamp(entry.getInt("Hints"), 0, 2);
                 p.ending = p.answers.size() == 5 ? ending(p.answers) : -1;
                 p.claimed = p.ending >= 0 && entry.getBoolean("Claimed");
+                p.diaryMask = entry.getInt("DiaryMask") & 0xFFF;
                 // 旧档缺少此字段时 getLong 返回 0，不补发奖励或重新等待。
                 p.reunionNotBefore = Math.max(0L, entry.getLong("ReunionNotBefore"));
                 // 重启后旧界面令牌失效；右键会按已保存的答案恢复新会话。
@@ -92,6 +95,7 @@ public final class SorceressDialogue {
                 entry.putInt("Hints", p.hints);
                 entry.putInt("Ending", p.ending);
                 entry.putBoolean("Claimed", p.claimed);
+                entry.putInt("DiaryMask", p.diaryMask);
                 entry.putLong("ReunionNotBefore", p.reunionNotBefore);
                 list.add(entry);
             });
@@ -101,6 +105,27 @@ public final class SorceressDialogue {
     }
 
     private enum ClaimResult { CLAIMED, FULL, UNAVAILABLE }
+
+    public static int diaryBit(int diaryId) {
+        return 1 << (diaryId - 1);
+    }
+
+    public static void recordDiary(ServerPlayer player, int diaryId) {
+        if (diaryId < 1 || diaryId > 12) return;
+        DialogueData data = DialogueData.get(player.getServer());
+        Progress progress = data.players.computeIfAbsent(player.getUUID(), id -> new Progress());
+        int bit = diaryBit(diaryId);
+        if ((progress.diaryMask & bit) == 0) {
+            progress.diaryMask |= bit;
+            data.setDirty();
+            player.displayClientMessage(Component.translatable(KEY + "diary.found", diaryId,
+                    Integer.bitCount(progress.diaryMask)), false);
+        }
+    }
+
+    private static boolean hasAllDiaries(Progress progress) {
+        return progress.diaryMask == 0xFFF;
+    }
 
     private record ClaimOutcome(ClaimResult result, List<Component> lines) {}
 
@@ -140,7 +165,7 @@ public final class SorceressDialogue {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .then(Commands.argument("token", StringArgumentType.word())
                 .then(Commands.argument("question", IntegerArgumentType.integer(0, 5))
-                .then(Commands.argument("action", IntegerArgumentType.integer(0, 10))
+                .then(Commands.argument("action", IntegerArgumentType.integer(0, 11))
                 .executes(context -> act(context.getSource().getPlayerOrException(),
                         StringArgumentType.getString(context, "token"),
                         IntegerArgumentType.getInteger(context, "question"),
@@ -162,7 +187,7 @@ public final class SorceressDialogue {
             return 0;
         }
         if (p.claimed) {
-            if (!validReunionAction(action)) {
+            if (!validReunionAction(action) || (action == ACTION_BLESSING && !hasAllDiaries(p))) {
                 notice(player, token, "stale");
                 return 0;
             }
@@ -192,6 +217,9 @@ public final class SorceressDialogue {
         } else if (question < 5 && action == ACTION_HINT && p.hints < 2) {
             lead.add(key("hint." + p.hints));
             p.hints++;
+        } else if (question < 5 && action == ACTION_BLESSING && hasAllDiaries(p)) {
+            lead.add(key("blessing.0"));
+            lead.add(key("blessing.1"));
         } else if (question == 5 && action == ACTION_CLAIM) {
             ClaimOutcome outcome = claim(player, p, entity);
             if (outcome.result() == ClaimResult.CLAIMED) {
@@ -214,11 +242,13 @@ public final class SorceressDialogue {
     }
 
     private static boolean validReunionAction(int action) {
+        if (action == ACTION_BLESSING) return true;
         if (action < ACTION_RECENT || action > ACTION_STELLAR) return false;
         return action != ACTION_STELLAR || ModList.get().isLoaded(MAID_SPELL_MODID);
     }
 
     private static List<Component> reunionLines(int action) {
+        if (action == ACTION_BLESSING) return List.of(key("blessing.0"), key("blessing.1"));
         return switch (action) {
             case ACTION_RECENT -> List.of(key("reunion.recent"));
             case ACTION_PLACE -> List.of(key("reunion.place"));
@@ -257,11 +287,19 @@ public final class SorceressDialogue {
                 options.add(option("reunion.stellar_option", ACTION_STELLAR));
             }
             options.add(option("reunion.bye_option", ACTION_BYE));
+            if (hasAllDiaries(p)) {
+                // 重逢菜单中的祝福选项由 act() 处理为单次对话，不改变既有重逢菜单状态。
+                options.add(option("blessing_option", ACTION_BLESSING));
+            }
         } else if (p.ending >= 0) {
             lines.add(key("ending." + p.ending));
             lines.add(key("pending"));
             options.add(option("claim_option", ACTION_CLAIM));
         } else {
+            if (hasAllDiaries(p)) {
+                lines.add(key("diary.complete"));
+                options.add(option("blessing_option", ACTION_BLESSING));
+            }
             lines.add(Component.translatable(KEY + "question", p.answers.size() + 1,
                     Component.translatable(KEY + "q." + p.answers.size())));
             if (p.hints < 2) lines.add(Component.translatable(KEY + "hints", 2 - p.hints));

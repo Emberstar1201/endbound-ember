@@ -92,7 +92,6 @@ public final class ChainMiningEvents {
         ItemStack tool = player.getMainHandItem();
         if (!isEligible(target, level, origin) || !player.getAbilities().mayBuild
                 || !player.mayUseItemAt(origin, Direction.UP, tool)) return;
-        if (!creativeMode && tool.isEmpty()) return;
 
         List<BlockPos> candidates = findCandidates(level, player, origin, target, playerState.mode());
         if (candidates.isEmpty()) return;
@@ -105,7 +104,7 @@ public final class ChainMiningEvents {
                 if (!creativeMode && !player.mayUseItemAt(pos, Direction.UP, tool)) continue;
                 BlockState state = level.getBlockState(pos);
                 if (!sameFamily(target, state) || !isEligible(state, level, pos)
-                        || (!creativeMode && state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state))) continue;
+                        || !canBreakWithTool(state, tool, creativeMode)) continue;
                 List<ItemStack> drops = creativeMode ? List.of()
                         : Block.getDrops(state, level, pos, null, player, tool);
                 // 自动冶炼：连锁方块不走 BreakEvent，这里直接按附魔规则把粗矿换成锭。
@@ -281,6 +280,14 @@ public final class ChainMiningEvents {
     public static boolean isEligible(BlockState state, Level level, BlockPos pos) {
         return !state.isAir() && state.getDestroySpeed(level, pos) >= 0.0F && !state.hasBlockEntity()
                 && level.getBlockEntity(pos) == null;
+    }
+
+    /**
+     * 当前手持工具能否连锁破坏该方块（客户端预览复用同一判定）。
+     * 空手同样允许连锁：需要正确工具的方块会被逐块过滤掉，其余方块照常连锁并结算原版随机掉落。
+     */
+    public static boolean canBreakWithTool(BlockState state, ItemStack tool, boolean creative) {
+        return creative || !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
     }
 
     /**

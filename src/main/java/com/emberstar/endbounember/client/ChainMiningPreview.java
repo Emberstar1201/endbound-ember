@@ -1,5 +1,6 @@
 package com.emberstar.endbounember.client;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -25,6 +26,7 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -126,15 +128,20 @@ public final class ChainMiningPreview {
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
         if (level == null || player == null || player.isSpectator() || !player.getAbilities().mayBuild) return;
-        // 与服务端一致：生存模式空手不会触发连锁，也就不显示白框
-        if (!player.isCreative() && player.getMainHandItem().isEmpty()) return;
-
         BlockPos origin = event.getTarget().getBlockPos();
         BlockState target = level.getBlockState(origin);
         if (!ChainMiningEvents.isEligible(target, level, origin)) return;
 
-        // 与真正破坏时调用的是同一个方法，预览结果 = 实际结果
-        List<BlockPos> candidates = ChainMiningEvents.findCandidates(level, player, origin, target, mode);
+        // 与真正破坏时调用的是同一套判定，预览结果 = 实际结果。
+        // 空手同样允许连锁（服务端会逐块过滤需要正确工具的方块），这里复用同一过滤保持一致。
+        ItemStack tool = player.getMainHandItem();
+        boolean creative = player.isCreative();
+        List<BlockPos> candidates = new ArrayList<>();
+        for (BlockPos pos : ChainMiningEvents.findCandidates(level, player, origin, target, mode)) {
+            if (ChainMiningEvents.canBreakWithTool(level.getBlockState(pos), tool, creative)) {
+                candidates.add(pos);
+            }
+        }
         if (candidates.isEmpty()) return;
 
         Set<BlockPos> selected = new HashSet<>(candidates.size() + 1);
