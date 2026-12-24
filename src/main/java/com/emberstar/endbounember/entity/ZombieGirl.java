@@ -533,6 +533,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     @Override
     public void setTarget(@Nullable LivingEntity target) {
+        // 少女的设计规则是永不攻击玩家；直接丢弃外部模组（如 TaCZ 枪声激怒）写入的玩家目标。
+        if (target instanceof Player) return;
         if (target == null || !isProtectedNightSleep()) super.setTarget(target);
     }
 

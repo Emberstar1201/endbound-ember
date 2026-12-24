@@ -43,6 +43,8 @@ public final class SorceressDialogue {
     private static final int ACTION_ANAHITA = 9;
     private static final int ACTION_STELLAR = 10;
     private static final int ACTION_BLESSING = 11;
+    private static final int ACTION_MORE = 12;
+    private static final int ACTION_FREE_WILL = 13;
     private SorceressDialogue() {}
 
     private static final class Progress {
@@ -51,6 +53,7 @@ public final class SorceressDialogue {
         int ending = -1;
         boolean claimed;
         int diaryMask;
+        int reunionPage;
         long reunionNotBefore;
         UUID token = UUID.randomUUID();
         UUID entity;
@@ -154,6 +157,7 @@ public final class SorceressDialogue {
         DialogueData data = DialogueData.get(player.getServer());
         Progress p = data.players.computeIfAbsent(player.getUUID(), id -> new Progress());
         p.entity = entity.getUUID();
+        p.reunionPage = 0;
         p.token = UUID.randomUUID();
         show(player, p, p.ending < 0 ? List.of(key("intro")) : List.of());
     }
@@ -165,7 +169,7 @@ public final class SorceressDialogue {
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
                 .then(Commands.argument("token", StringArgumentType.word())
                 .then(Commands.argument("question", IntegerArgumentType.integer(0, 5))
-                .then(Commands.argument("action", IntegerArgumentType.integer(0, 11))
+                .then(Commands.argument("action", IntegerArgumentType.integer(0, ACTION_FREE_WILL))
                 .executes(context -> act(context.getSource().getPlayerOrException(),
                         StringArgumentType.getString(context, "token"),
                         IntegerArgumentType.getInteger(context, "question"),
@@ -197,6 +201,7 @@ public final class SorceressDialogue {
                 sendState(player, p, List.of(key("reunion.bye")), List.of());
                 return 1;
             }
+            if (action == ACTION_MORE) p.reunionPage++;
             show(player, p, reunionLines(action));
             return 1;
         }
@@ -242,7 +247,7 @@ public final class SorceressDialogue {
     }
 
     private static boolean validReunionAction(int action) {
-        if (action == ACTION_BLESSING) return true;
+        if (action == ACTION_BLESSING || action == ACTION_MORE || action == ACTION_FREE_WILL) return true;
         if (action < ACTION_RECENT || action > ACTION_STELLAR) return false;
         return action != ACTION_STELLAR || ModList.get().isLoaded(MAID_SPELL_MODID);
     }
@@ -250,6 +255,8 @@ public final class SorceressDialogue {
     private static List<Component> reunionLines(int action) {
         if (action == ACTION_BLESSING) return List.of(key("blessing.0"), key("blessing.1"));
         return switch (action) {
+            case ACTION_FREE_WILL -> List.of(key("reunion.free_will.0"), key("reunion.free_will.1"),
+                    key("reunion.free_will.2"));
             case ACTION_RECENT -> List.of(key("reunion.recent"));
             case ACTION_PLACE -> List.of(key("reunion.place"));
             case ACTION_SIN -> List.of(key("reunion.sin.0"), key("reunion.sin.1"), key("reunion.sin.2"));
@@ -279,18 +286,24 @@ public final class SorceressDialogue {
         List<SorceressDialoguePayload.Option> options = new ArrayList<>();
         if (p.claimed) {
             lines.add(key("reunion.menu"));
-            options.add(option("reunion.recent_option", ACTION_RECENT));
-            options.add(option("reunion.place_option", ACTION_PLACE));
-            options.add(option("reunion.sin_option", ACTION_SIN));
-            options.add(option("reunion.anahita_option", ACTION_ANAHITA));
+            List<SorceressDialoguePayload.Option> topics = new ArrayList<>();
+            topics.add(option("reunion.recent_option", ACTION_RECENT));
+            topics.add(option("reunion.place_option", ACTION_PLACE));
+            topics.add(option("reunion.sin_option", ACTION_SIN));
+            topics.add(option("reunion.anahita_option", ACTION_ANAHITA));
+            topics.add(option("reunion.free_will_option", ACTION_FREE_WILL));
             if (ModList.get().isLoaded(MAID_SPELL_MODID)) {
-                options.add(option("reunion.stellar_option", ACTION_STELLAR));
+                topics.add(option("reunion.stellar_option", ACTION_STELLAR));
             }
-            options.add(option("reunion.bye_option", ACTION_BYE));
             if (hasAllDiaries(p)) {
-                // 重逢菜单中的祝福选项由 act() 处理为单次对话，不改变既有重逢菜单状态。
-                options.add(option("blessing_option", ACTION_BLESSING));
+                topics.add(option("blessing_option", ACTION_BLESSING));
             }
+            // 每页只展示两个话题，新增话题自动参与分页；末页后循环回首页。
+            p.reunionPage = Math.floorMod(p.reunionPage, (topics.size() + 1) / 2);
+            int start = p.reunionPage * 2;
+            options.addAll(topics.subList(start, Math.min(start + 2, topics.size())));
+            options.add(option("reunion.more_option", ACTION_MORE));
+            options.add(option("reunion.bye_option", ACTION_BYE));
         } else if (p.ending >= 0) {
             lines.add(key("ending." + p.ending));
             lines.add(key("pending"));

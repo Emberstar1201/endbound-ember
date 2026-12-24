@@ -1,17 +1,14 @@
 package com.emberstar.endbounember.entity;
 
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.enchantment.CraftsmanshipEnchantment;
-import com.emberstar.endbounember.enchantment.DurabilityBoostEnchantment;
-import com.emberstar.endbounember.enchantment.ElegantCatwalkEnchantment;
-import com.emberstar.endbounember.enchantment.FallingStarGuidanceEnchantment;
-import com.emberstar.endbounember.enchantment.LightweightEnchantment;
 import com.emberstar.endbounember.world.ChronoAnchorSavedData;
 import com.emberstar.endbounember.world.ModAdvancements;
 import com.emberstar.endbounember.world.SorceressDialogue;
 import com.emberstar.endbounember.world.TimeTurbulenceLevels;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -19,7 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +65,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /** 星尘女巫的服务端生成、生命周期、粒子和奖励逻辑。 */
 @EventBusSubscriber(modid = EndboundEmber.MODID)
@@ -121,13 +119,29 @@ public final class EmberStarSorceressEvents {
         }
     }
 
-    /** 消失赠礼中附魔书的候选附魔与最大等级。 */
-    private static final List<Map.Entry<ResourceKey<Enchantment>, Integer>> BOOK_POOL = List.of(
-            Map.entry(DurabilityBoostEnchantment.DURABILITY_BOOST, 3),
-            Map.entry(CraftsmanshipEnchantment.KEY, 1),
-            Map.entry(FallingStarGuidanceEnchantment.KEY, 3),
-            Map.entry(LightweightEnchantment.KEY, 3),
-            Map.entry(ElegantCatwalkEnchantment.KEY, 1));
+    /** 赠礼权重池的一项：抽取权重与掉落物生成逻辑。 */
+    private record GiftEntry(int weight, Function<ServerLevel, ItemStack> item) {
+    }
+
+    /**
+     * 星尘魔女消失时掉落的赠礼权重池（总权重 120）。
+     * 附魔书权重最高，并在原版与模组附魔中随机抽取；下界合金锭、不死图腾、虚无星尘为稀有档。
+     */
+    private static final List<GiftEntry> GIFT_POOL = List.of(
+            new GiftEntry(24, EmberStarSorceressEvents::randomEnchantedBook),
+            new GiftEntry(12, level -> new ItemStack(Items.DIAMOND, 2 + level.random.nextInt(3))),
+            new GiftEntry(12, level -> randomStardust(level, 1 + level.random.nextInt(2))),
+            new GiftEntry(12, level -> new ItemStack(Items.IRON_INGOT, 8 + level.random.nextInt(9))),
+            new GiftEntry(10, level -> new ItemStack(Items.GOLD_INGOT, 4 + level.random.nextInt(5))),
+            new GiftEntry(10, level -> new ItemStack(Items.EMERALD, 4 + level.random.nextInt(5))),
+            new GiftEntry(10, level -> new ItemStack(Items.LAPIS_LAZULI, 4 + level.random.nextInt(7))),
+            new GiftEntry(6, level -> new ItemStack(EndboundEmber.UNOWNED_STARDUST.get())),
+            new GiftEntry(6, level -> new ItemStack(Items.NETHERITE_SCRAP, 1 + level.random.nextInt(2))),
+            new GiftEntry(6, level -> new ItemStack(EndboundEmber.STARLIGHT_STAR.get())),
+            new GiftEntry(4, level -> new ItemStack(Items.ANCIENT_DEBRIS, 1 + level.random.nextInt(2))),
+            new GiftEntry(3, level -> new ItemStack(Items.NETHERITE_INGOT)),
+            new GiftEntry(3, level -> new ItemStack(Items.TOTEM_OF_UNDYING)),
+            new GiftEntry(2, level -> new ItemStack(EndboundEmber.VOID_EMBERSTAR.get())));
 
     private EmberStarSorceressEvents() {
     }
@@ -763,23 +777,52 @@ public final class EmberStarSorceressEvents {
     }
 
     private static void dropReward(ServerLevel level, Entity entity) {
-        ItemStack reward;
-        switch (level.random.nextInt(6)) {
-            case 0 -> reward = new ItemStack(Items.DIAMOND, 3);
-            case 1 -> reward = new ItemStack(Items.NETHERITE_INGOT);
-            case 2 -> reward = randomStardust(level, 1);
-            case 3 -> reward = randomEnchantedBook(level);
-            case 4 -> reward = new ItemStack(EndboundEmber.UNOWNED_STARDUST.get());
-            default -> reward = new ItemStack(EndboundEmber.STARLIGHT_STAR.get());
-        }
+        ItemStack reward = rollGift(level);
         level.addFreshEntity(new ItemEntity(level, entity.getX(), entity.getY() + 0.5D, entity.getZ(), reward));
     }
 
-    /** 从候选池中随机抽取一本本模组附魔书，等级在合法范围内随机。 */
+    /** 按权重从赠礼池中抽取一件掉落物。 */
+    private static ItemStack rollGift(ServerLevel level) {
+        int totalWeight = GIFT_POOL.stream().mapToInt(GiftEntry::weight).sum();
+        int roll = level.random.nextInt(totalWeight);
+        for (GiftEntry entry : GIFT_POOL) {
+            if (roll < entry.weight()) {
+                return entry.item().apply(level);
+            }
+            roll -= entry.weight();
+        }
+        // 理论上不可达：权重总和始终大于 0。
+        return randomStardust(level, 1);
+    }
+
+    /**
+     * 随机抽取一本附魔书，候选范围覆盖全部原版非诅咒附魔与全部模组附魔。
+     * 拂晓需要玩家专属成长数据，不能走通用附魔书路径，故排除。
+     */
     private static ItemStack randomEnchantedBook(ServerLevel level) {
-        Map.Entry<ResourceKey<Enchantment>, Integer> entry = BOOK_POOL.get(level.random.nextInt(BOOK_POOL.size()));
-        int enchantLevel = 1 + level.random.nextInt(entry.getValue());
-        return EndboundEmber.createEnchantedBook(level.registryAccess(), entry.getKey(), enchantLevel);
+        List<Holder<Enchantment>> candidates = new ArrayList<>();
+        level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().forEach(holder -> {
+            if (isGiftBookEnchantment(holder.key().location())) {
+                candidates.add(holder);
+            }
+        });
+        if (candidates.isEmpty()) {
+            return new ItemStack(Items.ENCHANTED_BOOK);
+        }
+        Holder<Enchantment> enchantment = candidates.get(level.random.nextInt(candidates.size()));
+        int enchantLevel = 1 + level.random.nextInt(Math.max(1, enchantment.value().getMaxLevel()));
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        book.enchant(enchantment, enchantLevel);
+        return book;
+    }
+
+    /** 判断某附魔是否可放入赠礼附魔书候选池。 */
+    private static boolean isGiftBookEnchantment(ResourceLocation id) {
+        if ("minecraft".equals(id.getNamespace())) {
+            // 排除绑定诅咒与消失诅咒，避免赠礼开出负面附魔书。
+            return !id.getPath().equals("binding_curse") && !id.getPath().equals("vanishing_curse");
+        }
+        return EndboundEmber.MODID.equals(id.getNamespace()) && !id.getPath().equals("dawn");
     }
 
     private static boolean isAllowedDimension(ServerLevel level) {

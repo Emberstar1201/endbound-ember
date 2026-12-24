@@ -138,9 +138,11 @@ public class ZombieGirlEvents {
      */
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        // 野生少女不攻击玩家，包括外部模组通过枪声等机制直接设定的目标。
+        // 所有少女（无论野生还是驯服）都不把玩家设为攻击目标。
+        // 驯服少女此前被排除在该规则外，TaCZ 枪声激怒会直接 setTarget(玩家)，
+        // 导致持枪少女瞄准玩家眼位（头部）开火，因此这里不能再用 isTamed 区分。
         if (event.getEntity() instanceof ZombieGirl girl
-                && ((!girl.isTamed() && event.getNewAboutToBeSetTarget() instanceof Player)
+                && (event.getNewAboutToBeSetTarget() instanceof Player
                 || event.getNewAboutToBeSetTarget() instanceof ZombieGirl
                 || event.getNewAboutToBeSetTarget() instanceof Anahita boss
                         && !boss.isChallengerCompanion(girl))) {
@@ -164,6 +166,13 @@ public class ZombieGirlEvents {
                         && !boss.isChallengerCompanion(girl)
                 || event.getSource().getDirectEntity() instanceof ZombieGirl directGirl
                         && !boss.isChallengerCompanion(directGirl))) {
+            event.setCanceled(true);
+            return;
+        }
+        // 目标事件被外部模组绕过或目标存续期间，仍禁止少女对玩家造成任何伤害（近战、投射物与枪械子弹）。
+        if (event.getEntity() instanceof Player
+                && (event.getSource().getEntity() instanceof ZombieGirl
+                || event.getSource().getDirectEntity() instanceof ZombieGirl)) {
             event.setCanceled(true);
             return;
         }

@@ -22,17 +22,8 @@ public final class SorceressDialogueScreen extends Screen {
     private static final int BOX_PADDING_X = 14;
     private static final int BOX_PADDING_TOP = 12;
     private static final int BOX_PADDING_BOTTOM = 22;
-    private static final int COLOR_PANEL_SHADOW = 0x66000000;
-    private static final int COLOR_PANEL = 0xD0131024;
-    private static final int COLOR_BORDER = 0xB08E7CE0;
-    private static final int COLOR_ACCENT = 0xFFE8C87A;
     private static final int COLOR_TEXT = 0xFFEDE7FF;
     private static final int COLOR_HINT = 0xFF9E95CC;
-    private static final int COLOR_OPTION = 0xB8181430;
-    private static final int COLOR_OPTION_HOVER = 0xE8322A5C;
-    private static final int COLOR_OPTION_PENDING = 0x70181430;
-    private static final int COLOR_OPTION_BORDER = 0xC07A6BC8;
-    private static final int COLOR_OPTION_BORDER_HOVER = 0xFFFFE0A0;
     private static final int COLOR_OPTION_TEXT = 0xFFE8E2FF;
     private static final int COLOR_OPTION_TEXT_HOVER = 0xFFFFF6D4;
     private static final int COLOR_OPTION_TEXT_PENDING = 0xFF8E88A8;
@@ -134,41 +125,23 @@ public final class SorceressDialogueScreen extends Screen {
         this.renderBackground(graphics, mouseX, mouseY, partialTick);
         Layout layout = layout();
 
-        graphics.fill(layout.boxLeft() - 3, layout.boxTop() - 3,
-                layout.boxRight() + 3, layout.boxBottom() + 3, COLOR_PANEL_SHADOW);
-        graphics.fill(layout.boxLeft(), layout.boxTop(), layout.boxRight(), layout.boxBottom(), COLOR_PANEL);
-        graphics.fill(layout.boxLeft(), layout.boxTop(), layout.boxRight(), layout.boxTop() + 1, COLOR_ACCENT);
-        graphics.fill(layout.boxLeft(), layout.boxBottom() - 1, layout.boxRight(), layout.boxBottom(), COLOR_BORDER);
-        graphics.fill(layout.boxLeft(), layout.boxTop(), layout.boxLeft() + 1, layout.boxBottom(), COLOR_BORDER);
-        graphics.fill(layout.boxRight() - 1, layout.boxTop(), layout.boxRight(), layout.boxBottom(), COLOR_BORDER);
-
         int textY = layout.boxTop() + BOX_PADDING_TOP;
         for (FormattedCharSequence line : layout.text()) {
-            graphics.drawString(this.font, line, layout.boxLeft() + BOX_PADDING_X, textY, COLOR_TEXT, false);
+            graphics.drawString(this.font, line, layout.boxLeft() + BOX_PADDING_X, textY, COLOR_TEXT, true);
             textY += TEXT_LINE_HEIGHT;
         }
 
         String hint = Component.translatable(KEY + hintKey()).getString();
         graphics.drawString(this.font, hint, layout.boxRight() - BOX_PADDING_X - this.font.width(hint),
-                layout.boxBottom() - 16, COLOR_HINT, false);
+                layout.boxBottom() - 16, COLOR_HINT, true);
 
         for (Choice choice : layout.choices()) {
             boolean hover = !this.actionPending && choice.contains(mouseX, mouseY);
-            int background = this.actionPending ? COLOR_OPTION_PENDING
-                    : hover ? COLOR_OPTION_HOVER : COLOR_OPTION;
-            int border = this.actionPending ? COLOR_OPTION_BORDER
-                    : hover ? COLOR_OPTION_BORDER_HOVER : COLOR_OPTION_BORDER;
-            graphics.fill(choice.left(), choice.top(), choice.right(), choice.bottom(), background);
-            graphics.fill(choice.left(), choice.top(), choice.right(), choice.top() + 1, border);
-            graphics.fill(choice.left(), choice.bottom() - 1, choice.right(), choice.bottom(), border);
-            graphics.fill(choice.left(), choice.top(), choice.left() + 1, choice.bottom(), border);
-            graphics.fill(choice.right() - 1, choice.top(), choice.right(), choice.bottom(), border);
-            graphics.fill(choice.left() + 2, choice.top() + 2, choice.left() + 4, choice.bottom() - 2, border);
             int color = this.actionPending ? COLOR_OPTION_TEXT_PENDING
                     : hover ? COLOR_OPTION_TEXT_HOVER : COLOR_OPTION_TEXT;
             int y = choice.top() + 5;
             for (FormattedCharSequence line : choice.lines()) {
-                graphics.drawString(this.font, line, choice.left() + 10, y, color, false);
+                graphics.drawString(this.font, line, choice.left() + 10, y, color, true);
                 y += OPTION_LINE_HEIGHT;
             }
         }
