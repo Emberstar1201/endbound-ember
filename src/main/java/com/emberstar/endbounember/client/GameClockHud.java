@@ -7,6 +7,7 @@ import com.emberstar.endbounember.EndboundEmber;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -39,8 +40,10 @@ public final class GameClockHud {
         long dayTicks = Math.floorMod(minecraft.level.getDayTime(), TICKS_PER_DAY);
         long seconds = Math.floorMod(Math.round(dayTicks * (double) SECONDS_PER_DAY / TICKS_PER_DAY) + DAWN_OFFSET,
                 SECONDS_PER_DAY);
-        String text = String.format(Locale.ROOT, "%02d:%02d:%02d",
+        String time = String.format(Locale.ROOT, "%02d:%02d:%02d",
                 seconds / 3600L, seconds % 3600L / 60L, seconds % 60L);
+        String text = Component.translatable("endbound_ember.fps_hud.clock",
+                Math.floorDiv(minecraft.level.getDayTime(), TICKS_PER_DAY), time).getString();
 
         GuiGraphics graphics = event.getGuiGraphics();
         int x = graphics.guiWidth() - minecraft.font.width(text) - MARGIN;

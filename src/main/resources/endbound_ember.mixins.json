@@ -61,6 +61,9 @@
   "client": [
     "AnvilScreenMixin",
     "DebugScreenOverlayMixin",
+    "MinecraftGpuTimingMixin",
+    "XaeroMinimapHudMixin",
+    "JourneyMapHudMixin",
     "OffhandHotbarMixin",
     "EnchantmentScreenPreviewMixin",
     "AdvancementToastMixin",

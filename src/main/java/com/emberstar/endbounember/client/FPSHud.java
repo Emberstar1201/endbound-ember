@@ -1,15 +1,21 @@
+/*
+ * Hardware queries and GPU utilization formatting follow BetterF3 SystemModule.
+ * Copyright (c) 2020 - 2024 cominixo / TreyRuffy
+ * MIT License — full notice: META-INF/licenses/BetterF3-MIT.txt
+ * https://github.com/TreyRuffy/BetterF3
+ */
 package com.emberstar.endbounember.client;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import com.mojang.blaze3d.platform.GlUtil;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LightLayer;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
@@ -38,9 +44,8 @@ public final class FPSHud {
     private static final int MARGIN = 6;
     private static final int ROW_GAP = 2;
 
-    private static final int LABEL_COLOR = 0xFF9AA0A6;
+    private static final int LABEL_COLOR = 0xFFCCCCCC;
     private static final int VALUE_COLOR = 0xFFF2F2F2;
-    private static final int SEPARATOR_COLOR = 0xFF555555;
 
     /** 帧率低于该值显示红色。 */
     private static final int FPS_LOW_THRESHOLD = 30;
@@ -50,177 +55,293 @@ public final class FPSHud {
     private static final int FPS_MID_COLOR = 0xFFFFFFFF;
     private static final int FPS_HIGH_COLOR = 0xFF55FF55;
 
-    private static final Segment SEPARATOR = new Segment(" | ", SEPARATOR_COLOR);
 
-    // ===== 帧率采样 =====
-
-    /** 采样窗口约 10 秒（每个客户端 tick 采一次，20 tick/秒）。 */
-    private static final int SAMPLE_WINDOW = 200;
-    private static final int[] SAMPLES = new int[SAMPLE_WINDOW];
-    private static final int[] SORT_SCRATCH = new int[SAMPLE_WINDOW];
+    // 独立实现；信息分组参考 BetterF3（TreyRuffy / cominixo，MIT）。
+    // 上游：https://github.com/TreyRuffy/BetterF3 ，不加载其代码或 Cloth Config。
+    /** 最近 1200 个实际渲染帧，而不是固定秒数或每 tick 重复采集的 FPS。 */
+    private static final int SAMPLE_WINDOW = 1200;
+    private static final long[] SAMPLES = new long[SAMPLE_WINDOW];
+    private static final long[] SORT_SCRATCH = new long[SAMPLE_WINDOW];
     private static int sampleCursor;
     private static int sampleCount;
-
-    private static int maxFps;
+    private static long lastFrameNanos;
+    private static long lastRefreshNanos;
+    private static Object sampledLevel;
     private static int onePercentLowFps;
-    private static float avgFps;
-
-    // ===== 系统信息（由后台线程刷新，渲染线程只读） =====
-
-    private static final ScheduledExecutorService SYSTEM_SAMPLER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "endbound-ember-system-monitor");
-        thread.setDaemon(true);
-        thread.setPriority(Thread.MIN_PRIORITY);
-        return thread;
-    });
-
-    private static volatile String cpuText = "--";
-    private static volatile String gpuText = "--";
-    private static volatile String memoryText = "--";
-    /** 信息栏当前是否可见；后台线程据此决定要不要做开销较大的查询。 */
-    private static volatile boolean samplingActive;
-    private static boolean samplerStarted;
-
-    private static final com.sun.management.OperatingSystemMXBean SYSTEM_BEAN = resolveSystemBean();
+    private static int averageFps;
+    private static List<List<Segment>> cachedRows = List.of(List.of(new Segment("FPS --", VALUE_COLOR)));
+    private static int performanceRow;
+    private static final java.lang.management.OperatingSystemMXBean OPERATING_SYSTEM = ManagementFactory.getOperatingSystemMXBean();
+    private static long lastHardwareRefreshNanos;
+    private static double cpuLoad = -1.0;
+    private static String cpuModel;
+    private static String gpuModel;
 
     private FPSHud() {
     }
 
     private static boolean visible;
+    private static final long SLIDE_DURATION_NANOS = 350_000_000L;
+    private static float animationProgress;
+    private static long lastAnimationNanos;
 
     public static void toggleVisibility() {
+        updateAnimation(System.nanoTime());
         visible = !visible;
+        lastRefreshNanos = 0L;
+    }
+
+    private static void updateAnimation(long now) {
+        if (lastAnimationNanos != 0L) {
+            float step = (now - lastAnimationNanos) / (float) SLIDE_DURATION_NANOS;
+            animationProgress = Mth.clamp(animationProgress + (visible ? step : -step), 0.0F, 1.0F);
+        }
+        lastAnimationNanos = now;
+    }
+
+    /** 入场开始即隐藏小地图，退场结束才释放；不触碰小地图自身的开关和配置。 */
+    public static boolean shouldHideMinimap() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return isVisible(minecraft) || (isEnabled() && minecraft.level != null
+                && minecraft.screen instanceof PositionScreen);
     }
 
     public static void resetVisibility() {
         visible = false;
+        animationProgress = 0.0F;
+        lastAnimationNanos = 0L;
+        lastFrameNanos = lastRefreshNanos = 0L;
+        sampleCount = sampleCursor = 0;
+        averageFps = onePercentLowFps = 0;
+        cachedRows = List.of(List.of(new Segment("FPS --", VALUE_COLOR)));
     }
 
     private static boolean isVisible(Minecraft minecraft) {
-        return visible && minecraft.player != null && Config.FPS_HUD_ENABLED.get()
+        return (visible || animationProgress > 0.0F) && minecraft.player != null && isEnabled()
                 && !minecraft.options.hideGui && !minecraft.getDebugOverlay().showDebugScreen();
+    }
+
+    /** 只让原版渲染循环开启 GPU 计时，不改变其他 HUD 读取到的 F3 状态。 */
+    public static boolean needsGpuTiming() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return isEnabled() && minecraft.level != null
+                && (isVisible(minecraft) || minecraft.screen instanceof PositionScreen);
     }
 
     // ==================== 采样 ====================
 
+    public static boolean isEnabled() {
+        return Config.FPS_HUD_ENABLED.get() && !ModList.get().isLoaded("betterf3");
+    }
+
+    @SubscribeEvent
+    public static void onFrame(RenderFrameEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!isEnabled() || minecraft.level == null) {
+            resetVisibility();
+            return;
+        }
+        updateAnimation(System.nanoTime());
+        boolean active = isEnabled() && minecraft.level != null && !minecraft.isPaused()
+                && (isVisible(minecraft) || minecraft.screen instanceof PositionScreen);
+        if (!active || sampledLevel != minecraft.level) {
+            lastFrameNanos = 0L;
+            sampleCount = sampleCursor = 0;
+            averageFps = onePercentLowFps = 0;
+            sampledLevel = minecraft.level;
+        }
+        if (!active) return;
+        long now = System.nanoTime();
+        if (lastFrameNanos != 0L && now > lastFrameNanos) {
+            SAMPLES[sampleCursor] = now - lastFrameNanos;
+            sampleCursor = (sampleCursor + 1) % SAMPLE_WINDOW;
+            sampleCount = Math.min(sampleCount + 1, SAMPLE_WINDOW);
+        }
+        lastFrameNanos = now;
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null) recordSample(minecraft.getFps());
-
-        if (!Config.FPS_HUD_ENABLED.get()) resetVisibility();
-        boolean active = minecraft.screen instanceof PositionScreen || isVisible(minecraft);
-        samplingActive = active;
-        if (active) startSampler();
-    }
-
-    private static void recordSample(int fps) {
-        // 启动、切换世界时可能出现 0 或负数，直接丢弃
-        if (fps <= 0) return;
-        SAMPLES[sampleCursor] = fps;
-        sampleCursor = (sampleCursor + 1) % SAMPLE_WINDOW;
-        if (sampleCount < SAMPLE_WINDOW) {
-            sampleCount++;
-        }
+        if (!isEnabled()) resetVisibility();
+        if (!(isVisible(minecraft) || minecraft.screen instanceof PositionScreen)) return;
+        long now = System.nanoTime();
+        if (now - lastRefreshNanos < 250_000_000L) return;
+        lastRefreshNanos = now;
         recomputeStats();
+        // 型号沿用 BetterF3 SystemModule 的 GlUtil 接口，只获取一次；系统 CPU 每秒采样一次。
+        if (cpuModel == null) {
+            cpuModel = compactHardwareName(GlUtil.getCpuInfo());
+            gpuModel = compactHardwareName(GlUtil.getRenderer());
+        }
+        if (now - lastHardwareRefreshNanos >= 1_000_000_000L) {
+            lastHardwareRefreshNanos = now;
+            if (OPERATING_SYSTEM instanceof com.sun.management.OperatingSystemMXBean system) {
+                cpuLoad = system.getCpuLoad();
+            }
+        }
+        // 世界查询和文本构建仅每秒四次，渲染线程逐帧只绘制缓存。
+        cachedRows = buildRows(minecraft);
     }
 
-    /** 每一 tick 重算一次统计量（约 20 次/秒），避免随帧率放大开销。 */
     private static void recomputeStats() {
-        if (sampleCount == 0) {
-            maxFps = 0;
-            onePercentLowFps = 0;
-            avgFps = 0.0F;
-            return;
-        }
-
+        if (sampleCount == 0) return;
         System.arraycopy(SAMPLES, 0, SORT_SCRATCH, 0, sampleCount);
         Arrays.sort(SORT_SCRATCH, 0, sampleCount);
-
-        long sum = 0L;
-        for (int index = 0; index < sampleCount; index++) {
-            sum += SORT_SCRATCH[index];
-        }
-        maxFps = SORT_SCRATCH[sampleCount - 1];
-        avgFps = (float) sum / sampleCount;
-
-        // 1% 最低帧：取窗口内最慢的 1% 样本求平均，比单点最小值更能反映卡顿
-        int lowCount = Math.max(1, Math.round(sampleCount * 0.01F));
-        long lowSum = 0L;
-        for (int index = 0; index < lowCount; index++) {
-            lowSum += SORT_SCRATCH[index];
-        }
-        onePercentLowFps = Math.round((float) lowSum / lowCount);
+        double total = 0;
+        for (int i = 0; i < sampleCount; i++) total += SORT_SCRATCH[i];
+        double averageNanos = total / sampleCount;
+        averageFps = (int) Math.round(1_000_000_000.0 / averageNanos);
+        // 1% low 定义为最慢 1% 帧耗时的平均值取倒数，不是 FPS 整数的分位数。
+        int slowCount = Math.max(1, (int) Math.ceil(sampleCount * 0.01));
+        double slowTotal = 0;
+        for (int i = sampleCount - slowCount; i < sampleCount; i++) slowTotal += SORT_SCRATCH[i];
+        onePercentLowFps = (int) Math.round(1_000_000_000.0 * slowCount / slowTotal);
     }
 
     // ==================== 渲染 ====================
+
+    @SubscribeEvent
+    public static void hideYsmPaperDoll(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        // YSM 2.6.5 的纸娃娃是独立 GUI 层；仅跳过本次绘制，不修改其开关或世界模型渲染。
+        var layer = event.getName();
+        if (layer.getNamespace().equals("yes_steve_model") && layer.getPath().equals("ysm_extra_player")
+                && shouldHideMinimap()) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     public static void render(RenderGuiEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!isVisible(minecraft) || minecraft.screen instanceof PositionScreen) return;
         GuiGraphics graphics = event.getGuiGraphics();
-        drawReadout(graphics, minecraft, Config.FPS_HUD_X.get(), Config.FPS_HUD_Y.get(), false);
+        // 独立的时间驱动平滑曲线：不依赖 FPS，开关中途可连续反向，关闭时保留缓存供退场绘制。
+        float openness = animationProgress * animationProgress * (3.0F - 2.0F * animationProgress);
+        drawReadout(graphics, minecraft, Config.FPS_HUD_X.get(), Config.FPS_HUD_Y.get(), true, openness);
     }
 
     private static Bounds drawReadout(GuiGraphics graphics, Minecraft minecraft, int horizontal, int vertical,
-            boolean shadow) {
+            boolean shadow, float openness) {
         Font font = minecraft.font;
-        List<List<Segment>> rows = buildRows(minecraft);
-        int width = 0;
-        for (List<Segment> row : rows) {
+        List<List<Segment>> rows = cachedRows;
+        int split = Math.min(performanceRow, rows.size());
+        int leftWidth = 0;
+        int rightWidth = 0;
+        for (int index = 0; index < rows.size(); index++) {
             int rowWidth = 0;
-            for (Segment segment : row) rowWidth += font.width(segment.text());
-            width = Math.max(width, rowWidth);
+            for (Segment segment : rows.get(index)) rowWidth += font.width(segment.text());
+            if (index < split) leftWidth = Math.max(leftWidth, rowWidth);
+            else rightWidth = Math.max(rightWidth, rowWidth);
         }
+        // 两栏共享缩放，始终留出中缝；宽屏保持左右靠边，小窗口等比例收缩避免相互覆盖。
+        int columnGap = 32;
+        int width = leftWidth + columnGap + rightWidth;
         int rowStep = font.lineHeight + ROW_GAP;
-        int height = rows.size() * rowStep - ROW_GAP;
-        float scale = Math.min(1.0F, Math.max(1, graphics.guiWidth() - 2 * MARGIN - 1) / (float) width);
-        int drawWidth = Mth.ceil(width * scale);
+        int height = Math.max(split, rows.size() - split) * rowStep + ROW_GAP * 2;
+        float scale = Math.min(1.0F, Math.min(
+                Math.max(1, graphics.guiWidth() - 2 * MARGIN - 1) / (float) Math.max(1, width),
+                Math.max(1, graphics.guiHeight() - 2 * MARGIN - 60) / (float) Math.max(1, height)));
+        // 默认布局横向铺开：左栏靠左、右栏靠右；仍保留整组的垂直拖动位置。
+        int drawWidth = Math.max(Mth.ceil(width * scale), graphics.guiWidth() - 2 * MARGIN - 1);
+        float rightEdge = drawWidth / scale;
         int drawHeight = Mth.ceil(height * scale);
         int roomX = Math.max(0, graphics.guiWidth() - 2 * MARGIN - drawWidth - 1);
-        int roomY = Math.max(0, graphics.guiHeight() - 2 * MARGIN - drawHeight);
+        // 顶部预留两行普通 HUD 的空间，避免与连锁挖掘提示等左上角叠层直接重合。
+        int topInset = MARGIN + 24;
+        int roomY = Math.max(0, graphics.guiHeight() - topInset - MARGIN - drawHeight);
         int x = MARGIN + Math.round(roomX * (horizontal / (float) Config.FPS_HUD_POSITION_SCALE));
-        int y = MARGIN + Math.round(roomY * (vertical / (float) Config.FPS_HUD_POSITION_SCALE));
+        int y = topInset + Math.round(roomY * (vertical / (float) Config.FPS_HUD_POSITION_SCALE));
 
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0);
         graphics.pose().scale(scale, scale, 1.0F);
         for (int index = 0; index < rows.size(); index++) {
-            int offset = 0;
+            boolean right = index >= split;
+            int rowIndex = right ? index - split : index;
+            int rowWidth = 0;
+            for (Segment segment : rows.get(index)) rowWidth += font.width(segment.text());
+            int offset = right ? Math.round(rightEdge) - rowWidth : 0;
+            // 两栏分别从最近的屏幕边缘滑动，整栏共用位移，避免不同行长导致参差移动。
+            float slide = (1.0F - openness) * ((right ? rightWidth : leftWidth) + (MARGIN + 2) / scale);
+            graphics.pose().pushPose();
+            graphics.pose().translate(right ? slide : -slide, 0, 0);
+            // 标题后增加留白；右栏每行按文字实际宽度右对齐，沿用 F3 的阅读方向。
+            int rowY = rowIndex * rowStep + (rowIndex == 0 ? 0 : ROW_GAP * 2);
             for (Segment segment : rows.get(index)) {
-                graphics.drawString(font, segment.text(), offset, index * rowStep, segment.color(), shadow);
+                graphics.drawString(font, segment.text(), offset, rowY, segment.color(), shadow);
                 offset += font.width(segment.text());
             }
+            graphics.pose().popPose();
         }
         graphics.pose().popPose();
         return new Bounds(x, y, drawWidth, drawHeight, roomX, roomY);
     }
 
     private static List<List<Segment>> buildRows(Minecraft minecraft) {
-        List<Segment> segments = new ArrayList<>(11);
+        List<List<Segment>> rows = new ArrayList<>();
+        rows.add(List.of(new Segment(label("exploration"), 0xFF80CBC4)));
+        if (minecraft.player != null && minecraft.level != null && !minecraft.player.isReducedDebugInfo()) {
+            var player = minecraft.player;
+            var level = minecraft.level;
+            BlockPos pos = player.blockPosition();
+            rows.add(row("coordinates", String.format(Locale.ROOT, "%.1f / %.1f / %.1f", player.getX(), player.getY(), player.getZ())));
+            rows.add(row("block", pos.getX() + " / " + pos.getY() + " / " + pos.getZ()));
+            var direction = player.getDirection();
+            rows.add(row("facing", Component.translatable("endbound_ember.fps_hud.direction." + direction.getName()).getString()));
+            String biome = level.getBiome(pos).unwrapKey().map(key -> Component.translatable(
+                    "biome." + key.location().getNamespace() + "." + key.location().getPath().replace('/', '.')).getString()).orElse("--");
+            rows.add(row("biome", biome));
+            rows.add(row("light", Component.translatable("endbound_ember.fps_hud.light_values",
+                    level.getBrightness(LightLayer.SKY, pos), level.getBrightness(LightLayer.BLOCK, pos)).getString()));
+        } else {
+            rows.add(row("world", label(minecraft.player == null ? "no_world" : "restricted")));
+        }
+        performanceRow = rows.size();
+        rows.add(List.of(new Segment(label("performance"), 0xFFFFCC80)));
+        List<Segment> fps = new ArrayList<>();
+        addMetric(fps, label("fps"), minecraft.getFps(), fpsColor(minecraft.getFps()));
+        rows.add(List.copyOf(fps));
+        rows.add(row("average", Integer.toString(averageFps)));
+        rows.add(row("one_percent_low", sampleCount < 100 ? "--" : Integer.toString(onePercentLowFps)));
+        Runtime runtime = Runtime.getRuntime();
+        long mib = 1024 * 1024;
+        rows.add(row("heap", (runtime.totalMemory() - runtime.freeMemory()) / mib + " / "
+                + runtime.maxMemory() / mib + " MiB"));
+        rows.add(row("cpu", localizedHardwareName(cpuModel)));
+        rows.add(row("cpu_load", cpuLoad < 0 ? "--" : Math.round(cpuLoad * 100.0) + "%"));
+        rows.add(row("gpu", localizedHardwareName(gpuModel)));
+        // 与 BetterF3 一样读取原版 GPU 帧计时占比，而非驱动提供的整卡负载；不支持计时则显示 --。
+        double gpuLoad = minecraft.getGpuUtilization();
+        rows.add(row("gpu_load", gpuLoad > 0 ? Math.min(100L, Math.round(gpuLoad)) + "%" : "--"));
+        return List.copyOf(rows);
+    }
 
-        int currentFps = minecraft.getFps();
-        addMetric(segments, label("fps"), currentFps, fpsColor(currentFps));
-        segments.add(SEPARATOR);
-        addMetric(segments, label("one_percent_low"), onePercentLowFps, fpsColor(onePercentLowFps));
-        segments.add(SEPARATOR);
-        addMetric(segments, label("average"), Math.round(avgFps), fpsColor(Math.round(avgFps)));
-        segments.add(SEPARATOR);
-        addMetric(segments, label("maximum"), maxFps, fpsColor(maxFps));
-        List<Segment> fps = segments;
+    private static String compactHardwareName(String name) {
+        // 只清理描述性冗余，不截断型号：HX、X3D、Ti、SUPER、Laptop 等仍有识别意义。
+        return name.replaceAll("(?i)\\((?:R|TM)\\)|[®™]", "")
+                .replaceAll("(?i)^\\s*\\d+\\s*x\\s+", "")
+                .replaceAll("(?i)\\b\\d+(?:st|nd|rd|th)\\s+Gen(?:eration)?\\s*", "")
+                .replaceAll("(?i)\\bCore\\s+(?=i[3579]\\b)", "")
+                .replaceAll("(?i)\\bGeForce\\s+", "")
+                .replaceAll("(?i)\\s+@\\s*\\d+(?:\\.\\d+)?\\s*[GM]Hz\\b", "")
+                .replaceAll("(?i)\\s+\\d+[- ]Core\\s+Processor\\b|\\s+(?:CPU|Processor)\\b", "")
+                .replaceAll("(?i)\\s+with\\s+Radeon\\b.*$", "")
+                .replaceAll("(?i)/(?:PCIe|SSE2)(?:/.*)?$", "")
+                .replaceAll("\\s+", " ").trim();
+    }
 
-        segments = new ArrayList<>(8);
-        addText(segments, label("cpu"), LABEL_COLOR);
-        addText(segments, cpuText, VALUE_COLOR);
-        segments.add(SEPARATOR);
-        addText(segments, label("gpu"), LABEL_COLOR);
-        addText(segments, gpuText, VALUE_COLOR);
-        segments.add(SEPARATOR);
-        addText(segments, label("memory"), LABEL_COLOR);
-        addText(segments, memoryText, VALUE_COLOR);
-
-        return List.of(segments, fps);
+    private static String localizedHardwareName(String model) {
+        if (model == null) return "--";
+        // 缓存中保留英文厂商标识，构建文本时翻译，切换语言无需重新查询硬件。
+        for (String vendor : List.of("Intel", "NVIDIA", "AMD", "Apple")) {
+            if (model.regionMatches(true, 0, vendor, 0, vendor.length())
+                    && (model.length() == vendor.length() || model.charAt(vendor.length()) == ' ')) {
+                return Component.translatable("endbound_ember.fps_hud.vendor." + vendor.toLowerCase(Locale.ROOT)).getString()
+                        + model.substring(vendor.length());
+            }
+        }
+        return model;
     }
 
     /** 读数标签跟随游戏语言，避免玩家看不懂缩写。 */
@@ -244,115 +365,8 @@ public final class FPSHud {
         return FPS_MID_COLOR;
     }
 
-    // ==================== 系统信息采样 ====================
-
-    private static void startSampler() {
-        if (samplerStarted) return;
-        samplerStarted = true;
-        SYSTEM_SAMPLER.scheduleWithFixedDelay(FPSHud::sampleSystem, 0L, 1000L, TimeUnit.MILLISECONDS);
-    }
-
-    /** 在后台线程执行：每秒刷新一次 CPU / 内存 / GPU，渲染线程只读结果。 */
-    private static void sampleSystem() {
-        if (!samplingActive) {
-            cpuText = "--";
-            gpuText = "--";
-            memoryText = "--";
-            return;
-        }
-        cpuText = readCpuPercent();
-        memoryText = readMemoryPercent();
-        gpuText = readGpuPercent();
-    }
-
-    private static com.sun.management.OperatingSystemMXBean resolveSystemBean() {
-        try {
-            java.lang.management.OperatingSystemMXBean bean = ManagementFactory.getOperatingSystemMXBean();
-            if (bean instanceof com.sun.management.OperatingSystemMXBean sunBean) {
-                return sunBean;
-            }
-        } catch (Throwable ignored) {
-            // 精简版 JRE 或安全策略可能屏蔽该扩展
-        }
-        return null;
-    }
-
-    private static String readCpuPercent() {
-        if (SYSTEM_BEAN == null) return "--";
-        try {
-            // getCpuLoad() 是整个系统的负载（0~1），负数或 NaN 表示当前平台不可用
-            double load = SYSTEM_BEAN.getCpuLoad();
-            if (load < 0.0D || Double.isNaN(load)) return "--";
-            return String.format(Locale.ROOT, "%.0f%%", load * 100.0D);
-        } catch (Throwable t) {
-            return "--";
-        }
-    }
-
-    private static String readMemoryPercent() {
-        if (SYSTEM_BEAN == null) return "--";
-        try {
-            long total = SYSTEM_BEAN.getTotalMemorySize();
-            long free = SYSTEM_BEAN.getFreeMemorySize();
-            if (total <= 0L) return "--";
-            return String.format(Locale.ROOT, "%.0f%%", 100.0D * (total - free) / total);
-        } catch (Throwable t) {
-            return "--";
-        }
-    }
-
-    /** nvidia-smi 连续失败达到该次数后不再尝试，避免每秒拉起一个必然失败的进程。 */
-    private static final int GPU_FAILURE_LIMIT = 3;
-    private static int gpuFailures;
-    private static boolean gpuSupported = true;
-
-    /**
-     * GPU 占用率：Java 标准库没有可移植的查询方式，这里只探测 NVIDIA 驱动提供的 nvidia-smi。
-     * 其他显卡或未安装驱动的机器显示 "--"。
-     */
-    private static String readGpuPercent() {
-        if (!gpuSupported) return "--";
-        try {
-            ProcessBuilder builder = new ProcessBuilder("nvidia-smi",
-                    "--query-gpu=utilization.gpu",
-                    "--format=csv,noheader,nounits");
-            builder.redirectErrorStream(true);
-            Process process = builder.start();
-            try {
-                if (!process.waitFor(800L, TimeUnit.MILLISECONDS)) {
-                    process.destroyForcibly();
-                    return "--";
-                }
-                if (process.exitValue() != 0) {
-                    markGpuFailure();
-                    return "--";
-                }
-                String line;
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream()))) {
-                    line = reader.readLine();
-                }
-                if (line == null || line.isBlank()) return "--";
-                // 多卡时只取第一张卡
-                String value = line.trim().split(",")[0].trim();
-                gpuFailures = 0;
-                return String.format(Locale.ROOT, "%.0f%%", Double.parseDouble(value));
-            } finally {
-                process.destroyForcibly();
-            }
-        } catch (Throwable t) {
-            markGpuFailure();
-            return "--";
-        }
-    }
-
-    private static void markGpuFailure() {
-        if (gpuFailures < GPU_FAILURE_LIMIT) {
-            gpuFailures++;
-        }
-        if (gpuFailures >= GPU_FAILURE_LIMIT) {
-            gpuSupported = false;
-        }
+    private static List<Segment> row(String key, String value) {
+        return List.of(new Segment(label(key), LABEL_COLOR), new Segment(value, VALUE_COLOR));
     }
 
     /** 信息栏里的一段文字及其颜色。 */
@@ -393,16 +407,18 @@ public final class FPSHud {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            // 不调用原版 renderBackground：它会整屏模糊世界并再盖一层背景纹理，读数会跟着发虚。
-            // 这里只铺一层半透明深色，保证读数在明亮地形上也清晰可读。
-            graphics.fill(0, 0, this.width, this.height, 0x66000000);
-            bounds = drawReadout(graphics, this.minecraft, this.horizontal, this.vertical, true);
+            // 保持世界画面透明清晰，不绘制遮罩，也不调用原版 renderBackground 的模糊效果。
+            bounds = drawReadout(graphics, this.minecraft, this.horizontal, this.vertical, true, 1.0F);
             boolean highlighted = this.dragging || bounds.contains(mouseX, mouseY);
             graphics.renderOutline(bounds.x() - 2, bounds.y() - 2, bounds.width() + 4, bounds.height() + 4,
                     highlighted ? 0xFFFFFFFF : 0x80FFFFFF);
             graphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
             graphics.drawCenteredString(this.font, Component.translatable("endbound_ember.fps_hud.position.hint"),
                     this.width / 2, 34, 0xFFA0A0A0);
+            graphics.drawCenteredString(this.font, "Layout inspired by BetterF3 — TreyRuffy / cominixo (MIT)",
+                    this.width / 2, this.height - 54, 0xFFA0A0A0);
+            graphics.drawCenteredString(this.font, "https://github.com/TreyRuffy/BetterF3",
+                    this.width / 2, this.height - 43, 0xFFA0A0A0);
             // 只绘制按钮等控件，跳过会再次绘制背景的 super.render
             for (Renderable renderable : this.renderables) {
                 renderable.render(graphics, mouseX, mouseY, partialTick);
@@ -434,7 +450,7 @@ public final class FPSHud {
             if (this.dragging && bounds != null) {
                 // 把鼠标位置换算成 0~SCALE 的归一化坐标，窗口大小变化后位置依然合理
                 this.horizontal = toNormalized(mouseX - this.dragOffsetX - MARGIN, bounds.roomX());
-                this.vertical = toNormalized(mouseY - this.dragOffsetY - MARGIN, bounds.roomY());
+                this.vertical = toNormalized(mouseY - this.dragOffsetY - MARGIN - 24, bounds.roomY());
                 return true;
             }
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);

@@ -533,8 +533,11 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     @Override
     public void setTarget(@Nullable LivingEntity target) {
-        // 少女的设计规则是永不攻击玩家；直接丢弃外部模组（如 TaCZ 枪声激怒）写入的玩家目标。
-        if (target instanceof Player) return;
+        // 统一在目标入口拒绝友方目标，不取消全局目标事件。
+        // 枪声激怒尝试写入玩家时保留现有敌人，避免打断正在进行的瞄准与射击。
+        // null 仍正常交给原版处理，保证驯服、目标死亡和 AI 停止时可以清理旧目标。
+        if (target instanceof Player || target instanceof ZombieGirl
+                || target instanceof Anahita boss && !boss.isChallengerCompanion(this)) return;
         if (target == null || !isProtectedNightSleep()) super.setTarget(target);
     }
 
@@ -997,6 +1000,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         this.owner = owner;
         this.entityData.set(OWNER_UUID, owner == null ? "" : owner.toString());
     }
+
     @Nullable
     public Player getOwnerPlayer() {
         UUID ownerId = this.getOwnerUUID();

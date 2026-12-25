@@ -217,6 +217,35 @@ public class ZombieGirlTargetingGoal extends TargetGoal {
             clearTarget();
             return false;
         }
+        // 持枪时先清理挡在当前敌人前方的同类敌怪，避免双方重叠导致一直等待射界。
+        // 只切换到原本就允许攻击且更近的目标，不放宽玩家、同伴与女仆白名单。
+        if (this.mob instanceof ZombieGirl girl
+                && com.emberstar.endbounember.compat.TaczCompat.isGun(girl.getMainHandItem())
+                && this.mob.tickCount % 10 == 0) {
+            Vec3 eye = this.mob.getEyePosition();
+            Vec3 end = target.getEyePosition();
+            EntityType<?> targetType = target.getType();
+            LivingEntity nearest = target;
+            double nearestDistance = this.mob.distanceToSqr(target);
+            for (LivingEntity candidate : this.mob.level().getEntitiesOfClass(LivingEntity.class,
+                    new AABB(eye, end).inflate(0.3),
+                    entity -> entity != this.mob && entity.getType() == targetType)) {
+                double distance = this.mob.distanceToSqr(candidate);
+                if (distance < nearestDistance && isValidTarget(candidate, false)
+                        && (!girl.isCampGuard() || girl.isInsideCampGuardRange(candidate))
+                        && girl.isInAttackPosition(candidate)
+                        && candidate.getBoundingBox().inflate(0.15).clip(eye, end).isPresent()) {
+                    nearest = candidate;
+                    nearestDistance = distance;
+                }
+            }
+            if (nearest != target) {
+                this.mob.setTarget(nearest);
+                target = this.mob.getTarget();
+                if (target == null) return false;
+                resetTracking(target);
+            }
+        }
         if (!super.canContinueToUse()) return false;
 
         long now = this.mob.level().getGameTime();

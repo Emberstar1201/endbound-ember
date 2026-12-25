@@ -1,6 +1,5 @@
 package com.emberstar.endbounember.mixin;
 
-import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.client.FPSHud;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,11 +16,11 @@ public abstract class DebugScreenOverlayMixin {
     @Inject(method = "toggleOverlay", at = @At("HEAD"), cancellable = true)
     private void endboundEmber$toggleSimplifiedHud(CallbackInfo ci) {
         // 若原版调试界面已被图表快捷键打开，先让 F3 按原版逻辑关闭它。
-        if (!Config.FPS_HUD_ENABLED.get() || this.renderDebug) {
+        if (!FPSHud.isEnabled() || this.renderDebug) {
             FPSHud.resetVisibility();
             return;
         }
-        // 不进入原版调试状态，准星和小地图继续沿用普通渲染逻辑。
+        // 不进入原版调试状态，保留普通准星；小地图由独立的可选兼容层临时隐藏。
         FPSHud.toggleVisibility();
         ci.cancel();
     }
