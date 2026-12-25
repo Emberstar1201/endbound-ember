@@ -262,7 +262,10 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
         if (octagram) {
             // 生命之星保留光环的正八芒星，方向叶片仍按材料台坐标独立映射。
             renderHaloGround(pose, light, radius, elapsed, swap, spin, groundAlpha, theme);
-            if (theme == HALO_THEME) renderHaloCompass(pose, light, elapsed, swap, spin, groundAlpha);
+            if (theme == HALO_THEME) {
+                renderHaloCompass(pose, light, elapsed, swap, spin, groundAlpha);
+                renderHaloConstellations(pose, light, radius, elapsed, swap, spin, groundAlpha);
+            }
         } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.OCEAN_STAR) {
             renderOceanGround(pose, light, radius, elapsed, swap, groundAlpha, theme);
         } else if (pedestal.getRitualType() == DisplayPedestalBlockEntity.RitualType.VOID_STAR) {
@@ -1042,6 +1045,46 @@ public class DisplayPedestalRenderer implements BlockEntityRenderer<DisplayPedes
             ring(pose, light, radius, 0.06F, rotation, fraction, STARLIGHT, 0.12F * alpha * appear);
             ring(pose, light, radius, 0.018F, rotation, fraction, PALE_GOLD, 0.62F * alpha * appear);
         }
+    }
+
+    /** 四组错落的四角星逐颗连成星座，保持固定拓扑，避免每帧随机改变星图。 */
+    private static void renderHaloConstellations(PoseStack pose, VertexConsumer light, float radius,
+            float elapsed, float swap, float spin, float alpha) {
+        if (alpha <= 0.002F) return;
+        float closing = smooth((elapsed - (swap - 200)) / 160);
+        pose.pushPose();
+        // 与原有地面法阵错层，避免细线交叠处闪烁。
+        pose.translate(0, 0.012D, 0);
+        for (int group = 0; group < 4; group++) {
+            float rotation = group * Mth.HALF_PI + spin * 0.045F;
+            float previousX = 0, previousZ = 0;
+            for (int node = 0; node < 6; node++) {
+                int seed = group * 37 + node * 7;
+                float appear = smooth((elapsed - 45 - group * 18 - node * 12) / 28);
+                if (appear <= 0.002F) continue;
+                float angle = rotation + (node - 2.5F) * 0.19F + (hash01(seed) - 0.5F) * 0.11F;
+                float reach = radius * (0.87F + hash01(seed + 1) * 0.25F) * (1 - closing * 0.28F);
+                float x = Mth.cos(angle) * reach;
+                float z = Mth.sin(angle) * reach;
+                float twinkle = 0.8F + 0.2F * Mth.sin(elapsed * 0.065F + seed);
+                float opacity = alpha * appear;
+                if (node > 0) {
+                    // 连线从上一颗星向当前星延伸，主星亮起时恰好完成描边。
+                    float endX = Mth.lerp(appear, previousX, x);
+                    float endZ = Mth.lerp(appear, previousZ, z);
+                    line(pose, light, previousX, previousZ, endX, endZ, 0.035F,
+                            STARLIGHT, opacity * 0.16F);
+                    line(pose, light, previousX, previousZ, endX, endZ, 0.011F,
+                            PALE_GOLD, opacity * 0.65F);
+                }
+                float size = (node == 2 ? 0.17F : 0.075F + hash01(seed + 2) * 0.045F) * twinkle;
+                fourPointStar(pose, light, x, z, size * 1.65F, STARLIGHT, opacity * 0.15F);
+                fourPointStar(pose, light, x, z, size, PALE_GOLD, opacity * twinkle);
+                previousX = x;
+                previousZ = z;
+            }
+        }
+        pose.popPose();
     }
 
     /**
