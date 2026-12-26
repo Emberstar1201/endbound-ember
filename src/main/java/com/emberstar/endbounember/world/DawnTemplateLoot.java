@@ -10,8 +10,6 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.functions.SetCustomDataFunction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
@@ -45,20 +43,6 @@ public final class DawnTemplateLoot {
         // 跳过自己，否则会给模板表注入它自己，生成时无限递归
         if (event.getName().equals(DAWN_TEMPLATE_TABLE.location())) return;
         if (!event.getName().getPath().startsWith(CHEST_PATH_PREFIX)) return;
-
-        if (event.getName().getNamespace().equals("minecraft")
-                && SorceressDiaries.diaryIdForLootTable(event.getName()) > 0) {
-            int diaryId = SorceressDiaries.diaryIdForLootTable(event.getName());
-            CompoundTag diaryData = new CompoundTag();
-            diaryData.putBoolean("EndboundSorceressDiary", true);
-            diaryData.putInt("DiaryId", diaryId);
-            event.getTable().addPool(LootPool.lootPool()
-                    .setRolls(ConstantValue.exactly(1))
-                    .add(LootItem.lootTableItem(Items.WRITTEN_BOOK)
-                            .apply(SetCustomDataFunction.setCustomData(diaryData)))
-                    .when(LootItemRandomChanceCondition.randomChance(0.35F))
-                    .build());
-        }
 
         if (event.getName().equals(ResourceLocation.withDefaultNamespace("chests/nether_bridge"))) {
             event.getTable().addPool(LootPool.lootPool()

@@ -15,7 +15,9 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current version: 1.4.0 beta-1.0** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current development version: 1.4.3 beta 1.0 (test build, not publicly available)** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+
+> **This test build is not publicly available at this time.** The changelog records development progress and does not announce a public release. Features and balance values may change during further testing.
 
 ## ⚠️ Special Notice
 
@@ -28,6 +30,38 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 <span style="color:orange">**😴 Why is it like this?** Because I'm too lazy to install a pile of extra mods, so I bundled every mechanic I wanted into this one. 🧩</span>
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
+
+### 1.4.0 → 1.4.3 beta 1.0 Cumulative Changes (Not Publicly Available)
+
+These are the main changes since the 1.4.0 test build last documented in this README. Intermediate versions are grouped together; the original 1.4.0 notes remain below.
+
+#### Xingying, Witch Diaries, and Blessing
+
+- Added an embedded model renderer for the Stardust Witch, refined animations and YSM halo rendering, and added constellation lines to the eight-pointed halo.
+- Expanded witch and reunion dialogue with pagination, a free-will topic, and further Starsea Anchoring presentation.
+- Diary entries now match the actual explored structure, including supported vanilla and modded structures. Eligible structure chests have a 35% chance to contain the matching diary; reused loot tables alone do not determine its origin.
+- Added a Witch Diaries archive to the Endbound Book. Only collected entries appear, and records remain after the physical books are lost. Legacy diaries migrate using their known entry identities.
+- Twelve distinct diaries satisfy the diary requirement for the witch's blessing without requiring expansion-mod entries. With Touhou Little Maid installed and the dialogue conditions met, players can claim Xingying's Soul Charm, containing a maid with the Xingying model and a Stardust Halo.
+
+#### Talents and Starting Points
+
+- Added the server option `talentWebInitialPoints` (default 20, range 0–1000000). The center node starts active for free; other nodes cost 5 points each. Set this to 0 to start with only the center node.
+- Edit `serverconfig/endbound_ember-server.toml` in the world directory while the world or server is stopped. Points are granted only at first initialization. Saved totals are preserved, and respawning or creating or switching loadouts does not grant them again.
+- Adjusted combat combos and gathering talents. Treasure now rolls for a rare bonus when opening a naturally generated loot chest: 10% base chance, guaranteed on the fifth chest without a proc. Rewards go into the chest first and drop beside it if full.
+- The Gathering capstone's extra drops are restricted to ores and mature crops, excluding duplication of block items to reduce place-and-break reward loops.
+
+#### Anahita Combat
+
+- Reduced passive damage reduction and health recovery while increasing damage on some active attacks and shortening some attack intervals.
+- Reworked danmaku into rings with side openings and traversable fan patterns, with directions locked for each warning wave, updated sword-qi visuals, and clearer wave feedback.
+- Added an escape maneuver after consecutive hits. Rounds containing the fifth discipline end with a brief paralysis window that pauses attacks, disciplines, and recovery. Updated the Endbound Book's combat descriptions.
+
+#### Free Camera, HUD, and Other Fixes
+
+- Added a rebindable F6 free camera with independent movement, smooth acceleration, and a smooth return to the player view.
+- Reworked the FPS / debug HUD, refined frame-rate and hardware information, and improved minimap compatibility and related screen details.
+- Added a server option controlling whether undead girls count toward the vanilla mob cap, and corrected targeting and reinforcement behavior.
+- Adjusted the Life Halo's food protection implementation while retaining protection against food and saturation loss.
 
 ### 1.4.0 beta-1.0 Changelog
 
@@ -73,7 +107,7 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 - Radius, duration, cooldown, erosion per tick, and final multiplier can be adjusted in the common config with `stardustHaloVoidRadius`, `stardustHaloVoidDuration`, `stardustHaloVoidCooldown`, `stardustHaloVoidDps`, and `stardustHaloVoidFinalMultiplier`.
 - Rendered client-side with the ritual vector pipeline: multiple counter-rotating ground seal rings, and a spherical star mist built from the ritual's wide, low-opacity haze bands wrapped around the dome. The core reuses the Gravity Black Hole's dark sphere with its lens post-processing, surrounded by two counter-rotating accretion bands, orbital star shards and pulsing star glints drawn on the ritual vector layer. At the end the domain gathers into a single point and bursts outward as a spherical shock shell, radial rays, and a full-sphere scatter of star shards; all players see it in multiplayer.
 
-> This is a beta release. The TaCZ integration and the IPN compatibility layer compile but have not yet been tested in-game. Back up your world before updating.
+> Historical 1.4.0 test status: the TaCZ integration and IPN compatibility layer compiled but had not yet been tested in-game. The current development test build is not publicly available.
 
 ### 1.3.3 Changelog
 

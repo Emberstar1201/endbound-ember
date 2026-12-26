@@ -1,0 +1,18 @@
+{
+  "name": "book.endbound_ember.sorceress_diary.title.arise_undead_pirate_ship",
+  "icon": "minecraft:written_book",
+  "category": "endbound_ember:witch_diaries",
+  "advancement": "endbound_ember:witch_diaries/arise_undead_pirate_ship",
+  "secret": true,
+  "sortnum": 107,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.2"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "book.endbound_ember.sorceress_diary.title.forest_shelter",
+  "icon": "minecraft:written_book",
+  "category": "endbound_ember:witch_diaries",
+  "advancement": "endbound_ember:witch_diaries/forest_shelter",
+  "secret": true,
+  "sortnum": 48,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.forest_shelter.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.forest_shelter.2"
+    }
+  ]
+}

@@ -91,7 +91,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public class Anahita extends PathfinderMob implements Enemy {
     private static final double MAX_HEALTH = 2750.0D;
     private static final double ARMOR = 50.0D;
-    private static final float DAMAGE_REDUCTION = 0.60F;
+    private static final float DAMAGE_REDUCTION = 0.30F;
     private static final float DAMAGE_CAP = 150.0F;
     private static final double FOLLOW_RANGE = 40.0D;
     private static final double RANGED_RANGE = 24.0D;
@@ -101,7 +101,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final int MELEE_COOLDOWN = 24;
     private static final int RANGED_COOLDOWN = 50;
     private static final int CHARGE_TICKS = 30;
-    private static final double ARROW_DAMAGE = 10.0D;
+    private static final double ARROW_DAMAGE = 12.0D;
     private static final int MARK_WARNING_TICKS = 30;
     private static final double MARK_RADIUS = 2.0D;
     private static final double MARK_VERTICAL_TOLERANCE = 2.0D;
@@ -109,14 +109,15 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final int SWORD_QI_COOLDOWN = 140;
 
     private static final int RECOVERY_INTERVAL = 20;
-    private static final float RECOVERY_AMOUNT = 100.0F;
+    private static final float RECOVERY_AMOUNT = 15.0F;
     private static final int NPC_HEROBRINE_RECOVERY_DELAY = 80;
     private static final float NPC_HEROBRINE_DAMAGE_MULTIPLIER = 10.0F;
     private static final String RECOVERY_TAG = "AnahitaRecoveryTicks";
     private static final String EMPOWERED_TAG = "AnahitaEmpowered";
     private static final int SHOCKWAVE_WARNING_TICKS = 30;
     private static final int SHOCKWAVE_EXPANSION_TICKS = 10;
-    private static final int SHOCKWAVE_COOLDOWN = 160;
+    private static final int SHOCKWAVE_COOLDOWN = 120;
+    private static final float SHOCKWAVE_DAMAGE = 12.0F;
     private static final double SHOCKWAVE_TRIGGER_RANGE = 6.0D;
     private static final double SHOCKWAVE_RADIUS = 10.0D;
     private static final double SHOCKWAVE_HORIZONTAL_IMPULSE = 1.4D;
@@ -127,9 +128,17 @@ public class Anahita extends PathfinderMob implements Enemy {
     private static final int[] SKILL_COOLDOWNS = {0, 240, 220, 260, 280, 360};
     private static final int DANMAKU_WARNING_TICKS = 30;
     private static final int DANMAKU_RECOVERY_TICKS = 80;
-    private static final int[] DANMAKU_LANE_ANGLES = {-48, -24, 24, 48};
+    // 星环：12 等分中空出连续 3 格，剩 9 发环绕一圈；缺口中心相对朝玩家方向偏 90°，缺口宽 120°。
+    private static final int DANMAKU_RING_COUNT = 9;
+    private static final double DANMAKU_RING_STEP_DEGREES = 30.0D;
+    private static final double DANMAKU_RING_START_DEGREES = 60.0D;
+    private static final double DANMAKU_RING_GAP_SIDE_DEGREES = 90.0D;
+    // 扇符：以朝玩家方向为中心的 5 发扇形，间隔 16°，总共 64°，保持弹与弹之间可穿过。
+    private static final int[] DANMAKU_FAN_ANGLES = {-32, -16, 0, 16, 32};
     private static final net.minecraft.core.particles.DustParticleOptions DANMAKU_WARNING_PARTICLE =
             new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.35F, 0.9F, 1.0F), 0.7F);
+    private static final net.minecraft.core.particles.DustParticleOptions DANMAKU_FAN_WARNING_PARTICLE =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.82F, 0.45F), 0.7F);
     private static final double SKILL_HEIGHT = 2.0D;
 
     private static final String STATE_TAG = "AnahitaState";
@@ -178,6 +187,8 @@ public class Anahita extends PathfinderMob implements Enemy {
             .defineId(Anahita.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<org.joml.Vector3f> DATA_DANMAKU_ORIGIN = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DATA_DANMAKU_PATTERN = SynchedEntityData
+            .defineId(Anahita.class, EntityDataSerializers.INT);
 
     private static final EntityDataAccessor<Boolean> DATA_EMPOWERED = SynchedEntityData
             .defineId(Anahita.class, EntityDataSerializers.BOOLEAN);
@@ -295,6 +306,12 @@ public class Anahita extends PathfinderMob implements Enemy {
     private DamageSource playerShockwaveSource;
     private int recoveryTicks;
     private int recoveryDelayTicks;
+    private int paralysisTicks;
+    private int comboHits;
+    private int lastComboHit;
+    private int escapeCooldown;
+    private int escapeTicks;
+    @Nullable private Vec3 escapeDestination;
     private int crossReplenishTicks;
     private int crossDestroyCooldown;
     private int crossWarningTicks;
@@ -411,6 +428,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         builder.define(DATA_DANMAKU_WARNING, false);
         builder.define(DATA_DANMAKU_DIRECTION, new org.joml.Vector3f());
         builder.define(DATA_DANMAKU_ORIGIN, new org.joml.Vector3f());
+        builder.define(DATA_DANMAKU_PATTERN, AnahitaSwordQiEntity.DANMAKU_RING);
         builder.define(DATA_IN_BATTLE, false);
         builder.define(DATA_NPC_COMBAT, false);
         builder.define(DATA_EMPOWERED, false);
@@ -721,7 +739,10 @@ public class Anahita extends PathfinderMob implements Enemy {
     private void updateBossName() {
         int mask = this.getActiveDisciplineMask();
         var name = Component.empty().append(this.getDisplayName());
-        if (mask == ALL_DISCIPLINES_MASK) {
+        if (this.paralysisTicks > 0) {
+            name.append(" ").append(Component.translatable(PASSIVE_KEY + "paralyzed")
+                    .withStyle(ChatFormatting.GRAY));
+        } else if (mask == ALL_DISCIPLINES_MASK) {
             name.append(" ").append(Component.translatable(PASSIVE_KEY + "sonnet").withStyle(ChatFormatting.BLUE));
         } else {
             boolean first = true;
@@ -804,7 +825,10 @@ public class Anahita extends PathfinderMob implements Enemy {
             }
             this.latchEmpowered();
             // 不走 heal()，以免受治疗附魔或治疗事件影响；延后期间暂停回血周期进度。
-            if (this.recoveryDelayTicks > 0) {
+            if (this.escapeCooldown > 0) this.escapeCooldown--;
+            if (this.paralysisTicks > 0) {
+                this.recoveryTicks = 0;
+            } else if (this.recoveryDelayTicks > 0) {
                 this.recoveryDelayTicks--;
             } else if (++this.recoveryTicks >= RECOVERY_INTERVAL) {
                 this.recoveryTicks = 0;
@@ -838,7 +862,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private boolean disciplinesAffectChallenger() {
-        if (this.skill == SKILL_DANMAKU) return false;
+        if (this.paralysisTicks > 0 || this.skill == SKILL_DANMAKU) return false;
         if (this.npcTarget != null && this.isCombatTarget(this.npcTarget)) return true;
         ServerPlayer challenger = this.getChallenger();
         return challenger != null && this.isActiveChallenger(challenger) && !isDisciplineImmune(challenger);
@@ -900,6 +924,7 @@ public class Anahita extends PathfinderMob implements Enemy {
 
     /** 主动招式仅对有效战斗目标推进，预警与执行使用同一组锁定方向。 */
     private void tickSkills(LivingEntity player) {
+        if (this.paralysisTicks > 0 || this.escapeTicks > 0) return;
         if (!this.isCombatTarget(player)) {
             this.clearSkills();
             return;
@@ -984,7 +1009,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (candidate == SKILL_DANMAKU) {
             this.suspendPassive();
             this.discardLaunchedAttacks();
-            this.updateDanmakuWarning();
+            this.updateDanmakuWarning(player);
         }
         level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                 this.getSoundSource(), 1.0F, 1.2F);
@@ -1052,7 +1077,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             }
             this.setPos(at.x, at.y, at.z);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.5D, at.z, 6, 0.2D, 0.3D, 0.2D, 0);
-            if (!this.skillHit && this.skillHitAt(player, at, 0.9D, 12.0F)) this.skillHit = true;
+            if (!this.skillHit && this.skillHitAt(player, at, 0.9D, 15.0F)) this.skillHit = true;
             if (this.skillTicks >= 8) {
                 this.skillStep++;
                 this.skillHit = false;
@@ -1077,7 +1102,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         } else if (this.skillPhase == SKILL_EXECUTE) {
             Vec3 point = this.echoPositions.get(this.skillStep);
             showShockwaveRing(level, point, 2.0D, ParticleTypes.ELECTRIC_SPARK);
-            if (this.skillTicks == 1) this.skillHitAt(player, point, 2.0D, 10.0F);
+            if (this.skillTicks == 1) this.skillHitAt(player, point, 2.0D, 13.0F);
             if (this.skillTicks >= 4) {
                 this.skillStep++;
                 if (this.skillStep >= this.echoPositions.size()) this.recoverSkill();
@@ -1108,7 +1133,7 @@ public class Anahita extends PathfinderMob implements Enemy {
             showShockwaveRing(level, this.skillDirection, 1.2D, ParticleTypes.END_ROD);
             if (this.skillTicks == 1 && this.withinSkillCircle(player, origin, 5.0D)
                     && !this.withinSkillCircle(player, this.skillDirection, 1.2D)) {
-                player.hurt(this.damageSources().mobAttack(this), 16.0F);
+                player.hurt(this.damageSources().mobAttack(this), 20.0F);
             }
             this.recoverSkill();
         } else if (this.skillTicks >= 16) this.finishSkill();
@@ -1131,7 +1156,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                 // 东侧固定开口；判定使用与粒子柱一致的角度及墙面厚度。
                 if (!(dx > 0 && Math.abs(Math.atan2(dz, dx)) < 0.32D)
                         && Math.abs(distance - radius) <= 0.55D
-                        && player.hurt(this.damageSources().mobAttack(this), 12.0F)) this.skillHit = true;
+                        && player.hurt(this.damageSources().mobAttack(this), 15.0F)) this.skillHit = true;
             }
             if (this.skillTicks >= 24) this.recoverSkill();
         } else if (this.skillTicks >= 16) this.finishSkill();
@@ -1141,27 +1166,60 @@ public class Anahita extends PathfinderMob implements Enemy {
         return this.position().add(0.0D, 1.0D, 0.0D);
     }
 
-    private void updateDanmakuWarning() {
-        double offset = this.skillStep == 0 ? 0.0D : this.skillStep == 1 ? 24.0D : -24.0D;
-        Vec3 direction = this.skillDirection.yRot((float) Math.toRadians(offset));
-        this.entityData.set(DATA_DANMAKU_DIRECTION, direction.toVector3f());
+    /** 每一波开始时按玩家当前位置锁定预警方向：星环给缺口朝向，扇符给瞄准中心。 */
+    private void updateDanmakuWarning(LivingEntity player) {
+        int pattern = this.skillStep % 2 == 0 ? AnahitaSwordQiEntity.DANMAKU_RING : AnahitaSwordQiEntity.DANMAKU_FAN;
+        Vec3 toward = player.position().subtract(this.skillOrigin).multiply(1.0D, 0.0D, 1.0D);
+        if (toward.lengthSqr() < 1.0E-4D) toward = this.skillDirection;
+        toward = toward.normalize();
+        // 星环缺口不直接朝着玩家，而是偏到玩家一侧；强化后的第三波换到另一侧，逼迫重新走位。
+        Vec3 center = pattern == AnahitaSwordQiEntity.DANMAKU_RING
+                ? toward.yRot((float) Math.toRadians(this.skillStep == 0
+                        ? DANMAKU_RING_GAP_SIDE_DEGREES : -DANMAKU_RING_GAP_SIDE_DEGREES)).normalize()
+                : toward;
+        this.entityData.set(DATA_DANMAKU_PATTERN, pattern);
+        this.entityData.set(DATA_DANMAKU_DIRECTION, center.toVector3f());
         this.entityData.set(DATA_DANMAKU_ORIGIN, this.skillOrigin.toVector3f());
         this.entityData.set(DATA_DANMAKU_WARNING, true);
     }
 
+    /** 预警与实发共用同一套方向表，客户端只负责可视化。 */
+    private static Vec3[] danmakuDirections(int pattern, Vec3 center) {
+        if (pattern == AnahitaSwordQiEntity.DANMAKU_RING) {
+            Vec3[] directions = new Vec3[DANMAKU_RING_COUNT];
+            for (int i = 0; i < directions.length; i++) {
+                directions[i] = center.yRot((float) Math.toRadians(
+                        DANMAKU_RING_START_DEGREES + i * DANMAKU_RING_STEP_DEGREES)).normalize();
+            }
+            return directions;
+        }
+        Vec3[] directions = new Vec3[DANMAKU_FAN_ANGLES.length];
+        for (int i = 0; i < directions.length; i++) {
+            directions[i] = center.yRot((float) Math.toRadians(DANMAKU_FAN_ANGLES[i])).normalize();
+        }
+        return directions;
+    }
+
     private void showDanmakuWarning() {
-        if (this.tickCount % 5 != 0) return;
+        if (this.tickCount % 4 != 0) return;
         Vec3 origin = new Vec3(this.entityData.get(DATA_DANMAKU_ORIGIN));
-        Vec3 direction = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION)).normalize();
-        for (int angle : DANMAKU_LANE_ANGLES) {
-            Vec3 lane = direction.yRot((float) Math.toRadians(angle));
+        Vec3 center = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION));
+        if (center.lengthSqr() < 1.0E-4D) return;
+        center = center.normalize();
+        int pattern = this.entityData.get(DATA_DANMAKU_PATTERN);
+        boolean ring = pattern == AnahitaSwordQiEntity.DANMAKU_RING;
+        net.minecraft.core.particles.DustParticleOptions particle =
+                ring ? DANMAKU_WARNING_PARTICLE : DANMAKU_FAN_WARNING_PARTICLE;
+        // 星环只标出靠近圣女的一段弹道，缺口留白；扇符标出瞄准线，方便找出弹道间隙。
+        double reach = ring ? 9.0D : 16.0D;
+        for (Vec3 lane : danmakuDirections(pattern, center)) {
             Vec3 last = origin;
-            for (int distance = 2; distance <= 18; distance += 2) {
+            for (double distance = 1.2D; distance <= reach; distance += 1.6D) {
                 Vec3 at = origin.add(lane.scale(distance));
                 if (!this.level().hasChunkAt(BlockPos.containing(at))
                         || this.level().clip(new ClipContext(last, at, ClipContext.Block.COLLIDER,
                                 ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.BLOCK) break;
-                this.level().addParticle(DANMAKU_WARNING_PARTICLE, at.x, at.y, at.z, 0, 0, 0);
+                this.level().addParticle(particle, at.x, at.y, at.z, 0.0D, 0.0D, 0.0D);
                 last = at;
             }
         }
@@ -1172,17 +1230,21 @@ public class Anahita extends PathfinderMob implements Enemy {
             if (this.skillTicks < DANMAKU_WARNING_TICKS) return;
             this.entityData.set(DATA_DANMAKU_WARNING, false);
             Vec3 origin = this.skillOrigin;
-            Vec3 direction = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION)).normalize();
+            Vec3 center = new Vec3(this.entityData.get(DATA_DANMAKU_DIRECTION));
+            int pattern = this.entityData.get(DATA_DANMAKU_PATTERN);
             ServerLevel level = (ServerLevel) this.level();
-            for (int angle : DANMAKU_LANE_ANGLES) {
+            for (Vec3 direction : danmakuDirections(pattern, center)) {
                 this.trackAttack(AnahitaSwordQiEntity.launchDanmaku(level, this, player.getUUID(), origin,
-                        direction.yRot((float) Math.toRadians(angle))));
+                        direction, pattern));
             }
+            // 弹幕成型的短促音效与星光迸散，作为玩家辨认波次的节奏点。
             level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                     this.getSoundSource(), 0.8F, 1.5F);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z,
+                    pattern == AnahitaSwordQiEntity.DANMAKU_RING ? 18 : 10, 0.25D, 0.15D, 0.25D, 0.04D);
             this.skillStep++;
             this.skillTicks = 0;
-            if (this.skillStep < this.danmakuWaves) this.updateDanmakuWarning();
+            if (this.skillStep < this.danmakuWaves) this.updateDanmakuWarning(player);
             else this.recoverSkill();
         } else if (this.skillTicks >= DANMAKU_RECOVERY_TICKS) {
             this.discardLaunchedAttacks();
@@ -1235,7 +1297,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void finishSkill() {
-        if (this.skill != 0) this.skillInterval = 80;
+        if (this.skill != 0) this.skillInterval = this.isEmpowered() ? 60 : 80;
         this.skill = 0;
         this.entityData.set(DATA_DANMAKU_WARNING, false);
         this.skillPhase = 0;
@@ -1256,6 +1318,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void tickShockwave(LivingEntity challenger) {
+        if (this.paralysisTicks > 0 || this.escapeTicks > 0) return;
         if (!this.isCombatTarget(challenger)) {
             this.clearShockwave();
             return;
@@ -1290,6 +1353,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                     || !this.shockwaveHits.add(target.getUUID())) continue;
             Vec3 away = target.position().subtract(origin).multiply(1.0D, 0.0D, 1.0D).normalize();
             if (away.lengthSqr() == 0.0D) away = new Vec3(1.0D, 0.0D, 0.0D);
+            target.hurt(this.damageSources().mobAttack(this), SHOCKWAVE_DAMAGE);
             target.setDeltaMovement(away.x * SHOCKWAVE_HORIZONTAL_IMPULSE, SHOCKWAVE_VERTICAL_IMPULSE,
                     away.z * SHOCKWAVE_HORIZONTAL_IMPULSE);
             target.hurtMarked = true;
@@ -1327,7 +1391,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (!(this.level() instanceof ServerLevel level)) return;
         boolean protectedNow = this.isInsideCrossField(challenger);
         this.entityData.set(DATA_CROSS_IMMUNITY, protectedNow);
-        if (this.skill == SKILL_DANMAKU) return;
+        if (this.paralysisTicks > 0 || this.skill == SKILL_DANMAKU) return;
         if (protectedNow != this.crossImmuneLastTick) {
             if (protectedNow) this.clearDisciplineEffects();
             else this.showPassive(challenger);
@@ -1443,6 +1507,11 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void clearPassive() {
+        this.paralysisTicks = 0;
+        this.comboHits = 0;
+        this.escapeCooldown = 0;
+        this.escapeTicks = 0;
+        this.escapeDestination = null;
         this.suspendPassive();
         this.clearShockwave();
         this.clearSkills();
@@ -1519,14 +1588,14 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (this.hasDiscipline(2)) {
             // II 合拍的韵脚：把戒律 II 的攻速降低从 35% 压到最多 15%。
             applyControl(player.getAttribute(Attributes.ATTACK_SPEED), this.controlModifierId(2),
-                    this.sonnet.has(2) ? -0.15D : -0.35D,
+                    this.sonnet.has(2) ? -0.15D : -0.25D,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         if (this.hasDiscipline(7)) {
             applyControl(player.getAttribute(Attributes.MOVEMENT_SPEED), this.controlModifierId(7),
                     -0.25D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             applyControl(player.getAttribute(Attributes.JUMP_STRENGTH), this.controlModifierId(7),
-                    -1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                    -0.50D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
     }
 
@@ -1538,7 +1607,7 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void selectDisciplineMask() {
-        if (this.random.nextFloat() < 0.25F) {
+        if (this.random.nextFloat() < 0.01F) {
             this.nextDisciplineMask = ALL_DISCIPLINES_MASK;
             this.nextCycleDuration = 120;
             return;
@@ -1606,7 +1675,25 @@ public class Anahita extends PathfinderMob implements Enemy {
     }
 
     private void tickPassive(LivingEntity player) {
-        if (!this.isCombatTarget(player) || this.disciplineMask == 0 || this.skill == SKILL_DANMAKU) return;
+        if (!this.isCombatTarget(player)) return;
+        if (this.paralysisTicks > 0) {
+            this.getNavigation().stop();
+            this.setDeltaMovement(0.0D, Math.min(0.0D, this.getDeltaMovement().y), 0.0D);
+            if (--this.paralysisTicks == 0) this.advancePassive(player);
+            return;
+        }
+        if (this.disciplineMask == 0 || this.skill == SKILL_DANMAKU) return;
+        // 戒律 V 的代价直接扣生命，不进入伤害事件，避免被自身免疫、护甲或伤害上限抵消。
+        // 与当前戒律轮同步计时，即便挑战者借助光环/十字免疫戒律，代价也仍然支付。
+        if (this.hasDiscipline(5) && this.disciplineElapsed % 2 == 1) {
+            float cost = this.disciplineMask == ALL_DISCIPLINES_MASK ? 5.0F : 2.0F;
+            this.setHealth(Math.max(0.0F, this.getHealth() - cost));
+            if (this.getHealth() <= 0.0F) {
+                this.die(player instanceof Player human ? this.damageSources().playerAttack(human)
+                        : this.damageSources().mobAttack(player));
+                return;
+            }
+        }
         if (this.disciplinesAffectChallenger() && this.entityData.get(DATA_ACTIVE_DISCIPLINES) != this.disciplineMask) {
             this.showPassive(player);
         }
@@ -1639,7 +1726,21 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
 
         if (this.disciplineElapsed >= this.disciplineDuration || this.canEndRoundEarly()) {
-            this.advancePassive(player);
+            if (this.hasDiscipline(5)) {
+                this.paralysisTicks = this.disciplineMask == ALL_DISCIPLINES_MASK ? 120 : 60;
+                this.disciplineMask = 0;
+                this.suspendPassive();
+                this.clearShockwave();
+                this.clearSkills();
+                this.discardLaunchedAttacks();
+                this.stopCombat();
+                this.escapeTicks = 0;
+                this.escapeDestination = null;
+                this.comboHits = 0;
+                this.recoveryTicks = 0;
+            } else {
+                this.advancePassive(player);
+            }
         }
     }
 
@@ -2042,6 +2143,47 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
     }
 
+    /** 近距离连续三次有效近战命中后侧撤；不提供无敌帧，也不打断主动技能的预警/后摇。 */
+    private void tryComboEscape(DamageSource source) {
+        if (this.paralysisTicks > 0 || !(source.getEntity() instanceof ServerPlayer player)
+                || !this.isActiveChallenger(player) || source.getDirectEntity() != player
+                || !source.is(DamageTypes.PLAYER_ATTACK) || this.distanceToSqr(player) > 36.0D) return;
+        this.comboHits = this.tickCount - this.lastComboHit <= 40 ? this.comboHits + 1 : 1;
+        this.lastComboHit = this.tickCount;
+        if (this.comboHits < 3 || this.escapeCooldown > 0 || this.skill != 0
+                || this.shockwaveOrigin != null || !this.onGround()) return;
+        ServerLevel level = (ServerLevel) this.level();
+        Vec3 away = this.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+        if (away.lengthSqr() < 0.01D) away = new Vec3(1.0D, 0.0D, 0.0D);
+        double side = this.random.nextBoolean() ? 1.0D : -1.0D;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            Vec3 direction = away.scale(0.6D).add(-away.z * side, 0.0D, away.x * side).normalize();
+            Vec3 destination = this.position().add(direction.scale(3.0D));
+            side = -side;
+            if (!this.safePath(level, this.position(), destination)) continue;
+            boolean clear = true;
+            // 按自身完整碰撞箱逐段检查，避免横撤穿墙或挤进狭窄地形。
+            for (int step = 1; step <= 6; step++) {
+                Vec3 offset = destination.subtract(this.position()).scale(step / 6.0D);
+                if (!level.getWorldBorder().isWithinBounds(this.getBoundingBox().move(offset))
+                        || !level.noCollision(this, this.getBoundingBox().move(offset))) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (!clear) continue;
+            this.cancelCharge();
+            this.escapeDestination = destination;
+            this.escapeTicks = 8;
+            this.escapeCooldown = 100;
+            this.comboHits = 0;
+            this.getNavigation().stop();
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 0.5D,
+                    this.getZ(), 12, 0.3D, 0.3D, 0.3D, 0.02D);
+            return;
+        }
+    }
+
     public void hurtByPlayerShockwave(DamageSource source, float amount) {
         this.playerShockwaveSource = source;
         try {
@@ -2099,6 +2241,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         }
         if (damaged && attempt.effective && (this.state == STATE_FIGHTING || this.isNpcCombat()) && this.isAlive()) {
             this.observeEffectiveHit(source);
+            this.tryComboEscape(source);
             if (!this.isRangedStance() || !this.isCharging()) {
                 this.cancelCharge();
                 this.rangedCooldown = Math.max(this.rangedCooldown, 20);
@@ -2406,6 +2549,26 @@ public class Anahita extends PathfinderMob implements Enemy {
             Anahita boss = Anahita.this;
             LivingEntity target = boss.getTarget();
             if (target == null || !boss.hasCombatTarget()) return;
+            if (boss.paralysisTicks > 0) {
+                boss.getNavigation().stop();
+                boss.setDeltaMovement(0.0D, Math.min(0.0D, boss.getDeltaMovement().y), 0.0D);
+                return;
+            }
+            if (boss.escapeTicks > 0 && boss.escapeDestination != null) {
+                boss.getNavigation().stop();
+                boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                Vec3 offset = boss.escapeDestination.subtract(boss.position()).multiply(1.0D, 0.0D, 1.0D);
+                if (--boss.escapeTicks == 0 || offset.lengthSqr() < 0.16D || boss.horizontalCollision) {
+                    boss.escapeTicks = 0;
+                    boss.escapeDestination = null;
+                    boss.setDeltaMovement(0.0D, boss.getDeltaMovement().y, 0.0D);
+                } else {
+                    Vec3 step = offset.normalize().scale(Math.min(0.48D, offset.length()));
+                    boss.setDeltaMovement(step.x, boss.getDeltaMovement().y, step.z);
+                    boss.hasImpulse = true;
+                }
+                return;
+            }
             if (boss.skill != 0 || boss.shockwaveOrigin != null) {
                 boss.getNavigation().stop();
                 boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -2442,7 +2605,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                 }
                 if (!ranged && visible && boss.meleeCooldown == 0
                         && boss.isWithinMeleeAttackRange(target)) {
-                    boss.meleeCooldown = MELEE_COOLDOWN;
+                    boss.meleeCooldown = boss.isEmpowered() ? 18 : MELEE_COOLDOWN;
                     boss.swing(InteractionHand.MAIN_HAND);
                     boss.doHurtTarget(target);
                     if (boss.isEmpowered() && boss.isCombatTarget(target) && boss.level() instanceof ServerLevel level) {
@@ -2466,7 +2629,7 @@ public class Anahita extends PathfinderMob implements Enemy {
                 .add(Attributes.MAX_HEALTH, MAX_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, 0.30D)
                 .add(Attributes.FOLLOW_RANGE, FOLLOW_RANGE)
-                .add(Attributes.ATTACK_DAMAGE, 20.0D)
+                .add(Attributes.ATTACK_DAMAGE, 24.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.6D)
                 .add(Attributes.ARMOR, ARMOR)
                 .add(Attributes.ARMOR_TOUGHNESS, 4.0D)
@@ -2551,9 +2714,9 @@ public class Anahita extends PathfinderMob implements Enemy {
             damage *= 1.10F;
         }
         if (disciplinesApply && boss.hasDiscipline(8) && boss.adaptedAttackType != null
-                && Objects.equals(event.getSource().typeHolder(), boss.adaptedAttackType)) damage *= 0.65F;
-        if (disciplinesApply && boss.hasDiscipline(11) && damage > 35.0F) {
-            damage = 35.0F + (damage - 35.0F) * 0.5F;
+                && Objects.equals(event.getSource().typeHolder(), boss.adaptedAttackType)) damage *= 0.75F;
+        if (disciplinesApply && boss.hasDiscipline(11) && damage > 50.0F) {
+            damage = 50.0F + (damage - 50.0F) * 0.5F;
         }
         float reduction = DAMAGE_REDUCTION;
         if (sonnetAttacker && boss.sonnet.has(11)) reduction -= 0.06F;

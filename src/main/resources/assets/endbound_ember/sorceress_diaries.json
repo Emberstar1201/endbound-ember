@@ -1,0 +1,1403 @@
+[
+  {
+    "id": "camp",
+    "legacy": 1,
+    "pages": 2,
+    "structures": [
+      "endbound_ember:zombie_girl_camp"
+    ],
+    "title": "营火旁的空座",
+    "text": [
+      "守夜的姑娘端走了我多煮的那杯茶。过了一会儿，她又原封不动地端回来，小声问我，对面那个位置，是不是有人坐？",
+      "我说以前有。她想了想，连人带凳子挪到我这边来，挨着我把茶喝了。天亮才发现，昨晚我们俩盖的是她那件破了个大洞的斗篷。难怪左膝冷得要命。"
+    ]
+  },
+  {
+    "id": "shipwreck",
+    "legacy": 2,
+    "pages": 2,
+    "structures": [
+      "minecraft:shipwreck",
+      "minecraft:shipwreck_beached"
+    ],
+    "title": "沉船的第二盏灯",
+    "text": [
+      "潜下去时我在船尾挂了盏灯。等从底舱钻出来，远远望见两盏，一左一右，晃得一模一样。我的气已经快用完了。",
+      "我朝左边游。那盏灯忽然游得比我还快。我追着它穿过船舷的破洞，浮上去喘了好一阵。刚才回头看清了，发光鱿鱼。亏我还跟它说了好几声谢谢。"
+    ]
+  },
+  {
+    "id": "desert_pyramid",
+    "legacy": 3,
+    "pages": 2,
+    "structures": [
+      "minecraft:desert_pyramid"
+    ],
+    "title": "沙下的回声",
+    "text": [
+      "今天差点死在一颗枣子手里。蹲在井口往下瞧的时候，它从胸袋里骨碌碌滚了出去。底下正中间，灰扑扑一块石质压力板。",
+      "我趴在沙里，半天没听见响。壮着胆子探头，那颗枣卡在砖缝里了。下去把它抠出来的时候手还在抖。舍不得吃了，拿线穿起来挂在包上吧。"
+    ]
+  },
+  {
+    "id": "jungle_temple",
+    "legacy": 4,
+    "pages": 2,
+    "structures": [
+      "minecraft:jungle_pyramid",
+      "betterjungletemples:jungle_temple"
+    ],
+    "title": "藤蔓替谁守门",
+    "text": [
+      "门楣上那只鹦鹉学我叹气，学得很像。三根拉杆来来回回拨了一个下午，我叹一声，它就回一声。",
+      "临走我赌气说了句“你来”。它顺着藤爬下来，低头去啄我脚边的瓜子。我跟着一低头，瞧见墙角有风，把藤叶往外吹。密室就在背后。我绕了好远的路。"
+    ]
+  },
+  {
+    "id": "mineshaft",
+    "legacy": 5,
+    "pages": 2,
+    "structures": [
+      "minecraft:mineshaft",
+      "minecraft:mineshaft_mesa",
+      "bettermineshafts:mineshaft_acacia",
+      "bettermineshafts:mineshaft_desert",
+      "bettermineshafts:mineshaft_dripstone",
+      "bettermineshafts:mineshaft_ice",
+      "bettermineshafts:mineshaft_jungle",
+      "bettermineshafts:mineshaft_lush",
+      "bettermineshafts:mineshaft_mesa",
+      "bettermineshafts:mineshaft_mushroom",
+      "bettermineshafts:mineshaft_oak",
+      "bettermineshafts:mineshaft_overgrown",
+      "bettermineshafts:mineshaft_red_desert",
+      "bettermineshafts:mineshaft_spruce",
+      "bettermineshafts:mineshaft_spruce_snowy"
+    ],
+    "title": "木梁记得山的重量",
+    "text": [
+      "矿车自己回来了。早上推它下坡的时候，车里只有一盏火把。现在火把旁边多了一块啃过的面包。我撕了张纸，写上“还有人吗”，又推了一把。",
+      "等了两趟，送回来一张歪歪扭扭的岔路图。找到那个矿工时，他正蹲着削铅笔。见到我的第一句话是：“姑娘，你画的北怎么朝下啊？”"
+    ]
+  },
+  {
+    "id": "igloo",
+    "legacy": 6,
+    "pages": 2,
+    "structures": [
+      "minecraft:igloo"
+    ],
+    "title": "雪屋里没有冬天",
+    "text": [
+      "地窖里那个村民隔一会儿就要哼两声。隔壁笼子里的僵尸村民听见了，就去挠铁栏。吵得我拿金苹果的手都滑了一下。",
+      "药终于起效的时候，那边也哼了两声。一模一样的调子。两个家伙隔着铁栏哼来哼去，我坐在梯子上哭得一塌糊涂。他们一定以为我也病了。"
+    ]
+  },
+  {
+    "id": "ancient_city",
+    "legacy": 7,
+    "pages": 2,
+    "structures": [
+      "minecraft:ancient_city"
+    ],
+    "title": "不要回答黑暗",
+    "text": [
+      "下面那座城里，有东西学阿娜希塔叫我。很轻的一声“星荧”。我已经张开嘴了，舌尖碰到牙齿，忽然想起她要是知道我在这儿，会怎么叫。",
+      "她会扯着我的领子把我往外拖，等我站稳了，再连名带姓地骂我。嗯，我没有姓。她气急了会现编一个。爬出洞口才敢笑，笑着笑着手心全湿了。"
+    ]
+  },
+  {
+    "id": "ocean_ruin",
+    "legacy": 8,
+    "pages": 2,
+    "structures": [
+      "minecraft:ocean_ruin_cold",
+      "minecraft:ocean_ruin_warm"
+    ],
+    "title": "潮水借走的街道",
+    "text": [
+      "捞上来一块刻了小船的陶片。我照着上面的帆，拿吃剩的瓜皮给岸边那孩子做了条小船。他端详半天，把船倒扣过来。",
+      "“这是鱼。”他拿炭条在陶片缺口处添了条尾巴。晚上我又潜了一趟，在同一堵墙下翻到另一半。好吧，鱼。明天得去把赌输的三颗糖送过去。"
+    ]
+  },
+  {
+    "id": "mansion",
+    "legacy": 9,
+    "pages": 2,
+    "structures": [
+      "minecraft:mansion"
+    ],
+    "title": "林邸的空房间",
+    "text": [
+      "这宅子里有六间一模一样的卧室。我每搜完一间，就把枕头竖起来。走进第七间，枕头竖着。走进第八间，有人正把枕头放平。",
+      "那个举斧头的和我互相瞪了一会儿。他先看了看枕头，又看了看我。我实在忍不住，说了句对不起。现在我在屋顶，他还在底下砍梯子。"
+    ]
+  },
+  {
+    "id": "end_city",
+    "legacy": 10,
+    "pages": 2,
+    "structures": [
+      "minecraft:end_city"
+    ],
+    "title": "紫珀之上的风",
+    "text": [
+      "被潜影贝打中的时候，我还在跟一只扣不上盖子的箱子较劲。等我飘到窗外，才看见塔尖挂着一样白东西。是我三天前丢的衬裙。",
+      "我一直认定是那个跟了我一路的末影人偷的，见着他就护住包。刚才我把衬裙叠好，当着他的面郑重道了歉。他抱走了我脚底下那块砖。"
+    ]
+  },
+  {
+    "id": "fortress",
+    "legacy": 11,
+    "pages": 2,
+    "structures": [
+      "minecraft:fortress",
+      "betterfortresses:fortress"
+    ],
+    "title": "熔岩上方的阴影",
+    "text": [
+      "躲烈焰人时缩在桥洞底下，头顶忽然伸下来一只手。那人喊“快”，我连脸都没瞧清就抓住了。爬上去才发现他另一只手里还提着一桶岩浆。",
+      "他原来打算从桥上往下浇，低头瞧见我，硬生生收住了。我俩坐在台阶上，各自想了想差一点发生的事。后来他把桶放到很远很远的地方才回来坐。"
+    ]
+  },
+  {
+    "id": "clocktower",
+    "legacy": 12,
+    "pages": 2,
+    "structures": [],
+    "title": "留给归人的一页",
+    "text": [
+      "在钟塔底下试着写给阿娜希塔的信。第一张写“我很好”，第二张也写“我很好”。第三张开头写了句“我讨厌葡萄干”，居然一口气写到了背面。",
+      "从前只要能吃就行，她大概不知道我还会挑嘴。我也是这半年才知道。信先不寄了。想当面告诉她，尤其想看她听说我学会做面包时的表情。"
+    ]
+  },
+  {
+    "id": "bastion",
+    "pages": 2,
+    "structures": [
+      "minecraft:bastion_remnant"
+    ],
+    "title": "金色不是晨光",
+    "text": [
+      "小猪灵拿了我的金靴子就跑。我光着脚追过两座桥，追到一堆黑石后面，看见它和另外一只小的各穿一只，正比赛单脚跳。",
+      "我一露头，两只都摔了。大的猪灵过来，按着它们把靴子还我，又塞给我一块金粒。左靴里还有张皱巴巴的纸，画的是我光脚追它们的样子。"
+    ]
+  },
+  {
+    "id": "stronghold",
+    "pages": 2,
+    "structures": [
+      "minecraft:stronghold"
+    ],
+    "title": "书库没有天亮",
+    "text": [
+      "要塞书库里那本游记缺了最后一页。偏偏前一页写到船靠了岸，姑娘提着行李下了船，隔着人群一眼就看见……看见谁啊？",
+      "我搬着梯子找了半宿。在另一本书里翻出那一页，有人拿它做了书签。她看见了自己的船，正在离岸。行李拿错了。我现在气得睡不着。"
+    ]
+  },
+  {
+    "id": "outpost",
+    "pages": 2,
+    "structures": [
+      "minecraft:pillager_outpost"
+    ],
+    "title": "塔楼看不见的地方",
+    "text": [
+      "我把前哨站的笼子打开，铁傀儡闷头就往塔里冲。我追在后头喊，出口在这边！它一拳砸穿了墙。",
+      "墙那边还有个笼子，里面挤着三只小小的蓝家伙。回村路上它们轮流往我手里塞木棍。我捡了一路，到村口才想起，开锁时我给过它们一根。"
+    ]
+  },
+  {
+    "id": "portal",
+    "pages": 2,
+    "structures": [
+      "minecraft:ruined_portal",
+      "minecraft:ruined_portal_desert",
+      "minecraft:ruined_portal_jungle",
+      "minecraft:ruined_portal_mountain",
+      "minecraft:ruined_portal_nether",
+      "minecraft:ruined_portal_ocean",
+      "minecraft:ruined_portal_swamp"
+    ],
+    "title": "没有抵达的门",
+    "text": [
+      "废门只缺了一个角。刚补好，打火石还没掏出来，另一边先亮了。我跟迎面冲出来的人撞了个满怀，两个人一起滚进草里。",
+      "她躺了好一阵，抓着草根不肯放。我以为她摔疼了。她说，能不能再等一下，她已经想了两个月，下回闻见青草味一定要多闻一会儿。"
+    ]
+  },
+  {
+    "id": "trial",
+    "pages": 2,
+    "structures": [
+      "minecraft:trial_chambers"
+    ],
+    "title": "铜墙里的掌声",
+    "text": [
+      "试炼密室最后一扇门前，那个拿盾的男孩跟我约好，数到三就冲。我才喊了一，他已经冲了。风弹把他原路送回来，正好赶上三。",
+      "后来换他数。我也抢跑了。写到这里才想起来，我们俩到现在还不知道对方叫什么。倒是互相给对方缝好了裤子。"
+    ]
+  },
+  {
+    "id": "village",
+    "pages": 2,
+    "structures": [
+      "minecraft:village_plains",
+      "minecraft:village_desert",
+      "minecraft:village_savanna",
+      "minecraft:village_snowy",
+      "minecraft:village_taiga"
+    ],
+    "title": "借住一晚",
+    "text": [
+      "说好借住一晚，今天已经是第六天。面包师终于肯让我揉面。他说我往里头倒蜂蜜的架势，像跟养蜂人有仇。",
+      "第七炉出锅，他掰了半个，没吭声，又掰了半个。我背过身去收拾围裙，偷偷笑了好一会儿。阿娜希塔爱吃边上那圈脆的，明天试试烤小一点。"
+    ]
+  },
+  {
+    "id": "monument",
+    "pages": 2,
+    "structures": [
+      "minecraft:monument",
+      "betteroceanmonuments:ocean_monument"
+    ],
+    "title": "海灯之下",
+    "text": [
+      "海底神殿里迷了路，水肺药水快见底，挖了半天的墙连条缝都没有。我急得把装萤石粉的瓶子摔了。",
+      "粉末散开，贴着墙慢慢往一个方向走。我跟过去，竟从上头那个洞钻出来了。回到船上，才发现自己一直咬着瓶塞。牙印好深。"
+    ]
+  },
+  {
+    "id": "cemetery",
+    "pages": 2,
+    "structures": [
+      "endbound_ember:cemetery"
+    ],
+    "title": "碑与未寄出的信",
+    "text": [
+      "替一个老婆婆念信。她说眼睛花了，看不清，又要我念大声些。念到“爹，我在城里过得很好”，我才留意到信纸背面全是新鲜的墨。",
+      "她今天亲手写的。她说年轻时一回村就挨爹骂，说她讲话像蚊子，怕这回他又听不清。我从头念了一遍。这回挺响，连守墓的都过来了。"
+    ]
+  },
+  {
+    "id": "dungeon",
+    "pages": 2,
+    "structures": [
+      "betterdungeons:skeleton_dungeon",
+      "betterdungeons:small_dungeon",
+      "betterdungeons:small_nether_dungeon",
+      "betterdungeons:spider_dungeon",
+      "betterdungeons:zombie_dungeon"
+    ],
+    "title": "牢房外的蜡烛",
+    "text": [
+      "牢门里面有人敲三下，我在外头回了三下。如此陪他敲了半个钟头，才把锈死的锁弄开。里头只有一根松动的水管。",
+      "我一屁股坐在地上，骂了那管子足足五分钟。隔壁墙后怯生生传来一句：“能不能也开一下我这间？”天哪。刚才那些话全叫人听去了。"
+    ]
+  },
+  {
+    "id": "battleground",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:ancient_battleground"
+    ],
+    "title": "战场上最后的旗",
+    "text": [
+      "两个老头在战场上为了半截旗杆吵起来，都说那是自己队里的。我帮忙把埋在土里的那头挖出来，上面刻着两个名字。",
+      "一个说旗是抢来的，另一个说放屁，分明是你拿一双干袜子换的。后面的话我没听清。他俩越走越远，一人抬一头，吵得路边的马直甩耳朵。"
+    ]
+  },
+  {
+    "id": "catacombs",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:catacombs"
+    ],
+    "title": "地下墓城的呼吸",
+    "text": [
+      "地下墓室的灯一齐亮了。石棺里坐起一排人，我退一步，他们就往前挪一步。我退到墙根，手肘碰落了一只铜铃。",
+      "铃响，他们齐刷刷躺了回去。我举着那只铃，倒着走了三条长廊。写到这儿才敢把手撒开。手心里压出了朵小花，原来铃柄上还刻着花。"
+    ]
+  },
+  {
+    "id": "citadel",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:citadel"
+    ],
+    "title": "赤墙的热度",
+    "text": [
+      "进赤墙之前花了一枚绿宝石买了件防火斗篷。穿着它走过第一道火墙，果然毫发无伤。我好高兴，还转了个圈。",
+      "背包在斗篷外面。晚饭、地图、刚买的袜子，全没了。更可恨的是，那张写着“包退”的收据也在里面。"
+    ]
+  },
+  {
+    "id": "evoker_fort",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:evoker_fort"
+    ],
+    "title": "塔窗后的练习",
+    "text": [
+      "趴在窗外偷看一个小唤魔者练习。他要把蓝羊变红，试了七次，羊没变，倒是把自己染得通红。我笑出了声。",
+      "窗户砰地推开，撞得我眼冒金星。等我摸着鼻子爬起来，羊已经红了。他抱着胳膊站在窗边，非等我拍完手才肯关窗。"
+    ]
+  },
+  {
+    "id": "ice_den",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:ice_spider_den"
+    ],
+    "title": "冰网",
+    "text": [
+      "洞里那团蛛丝动了一下。我以为裹着人，手忙脚乱割开，滚出来一头活蹦乱跳的羊。它照着我肚子就是一下。",
+      "我跟它一块滚下冰坡。后头传来咔嚓一声，八条腿扎进我刚才跪着的地方。好吧，算它救了我。它现在还在嚼我那条围巾，我让它再嚼一会儿。"
+    ]
+  },
+  {
+    "id": "icebreaker",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:impaled_icebreaker"
+    ],
+    "title": "没有靠岸的破冰船",
+    "text": [
+      "破冰船的航海日志只写到“十七日，风向转”。翻到背面，密密麻麻画着一盘没下完的棋。我在船长室找到了棋盘，棋子全冻在桌上。",
+      "花了一下午化冰，替白方走了一步。夜里船身歪了，黑王顺着桌面一路滑到我脚边。头一回有人这么痛快地向我认输。"
+    ]
+  },
+  {
+    "id": "mangrove",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:mangrove_hut"
+    ],
+    "title": "红树林的矮门",
+    "text": [
+      "红树林里那间小屋的门矮得出奇。我头一回进去撞了头，第二回出来又撞了一次。屋主人很客气地送了我一小瓶消肿药。",
+      "傍晚涨潮，她划着船，一低头就从门楣底下滑了进去。临进去还回头问我：“你怎么老走窗户？”"
+    ]
+  },
+  {
+    "id": "mountain_tower",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:mountain_tower"
+    ],
+    "title": "云下的楼梯",
+    "text": [
+      "在山塔半腰碰见一个背着老母亲上楼的男人。老太太说想瞧一眼云海。我说能带她飞上去，她攥紧儿子的衣领，不肯。",
+      "雾散的时候她已经睡着了。儿子也不叫她，靠着栏杆慢慢喘气。他说小时候娘背他爬过这座塔，讲了一路的故事，他想了半天，一则也没想起来。"
+    ]
+  },
+  {
+    "id": "pyromancer",
+    "pages": 2,
+    "structures": [
+      "irons_spellbooks:pyromancer_tower"
+    ],
+    "title": "一炉没有烤好的饼",
+    "text": [
+      "火法师说他的炉温能控到一度之内。我说那正好，借我烤盘饼。第一盘焦了。他把袖子一卷，把我赶出了厨房。",
+      "后半夜听见敲门声。他端着第九盘站在外头，胡子短了半截，问我还醒着没有。我们蹲在楼梯上吃完了整盘。第九盘很好吃。这个得写下来。"
+    ]
+  },
+  {
+    "id": "bronze",
+    "pages": 2,
+    "structures": [
+      "aether:bronze_dungeon"
+    ],
+    "title": "云海下的石门",
+    "text": [
+      "云下那扇石门怎么敲都不开。旁边的石块长着眼睛，我凑过去瞧，它也凑过来。差一点就把我压成了贴在门上的一张画。",
+      "一路被它追着撞，镐子都快敲断了。好容易逃出来，同行的人问我里面那双眼睛什么颜色。蓝的。问我为什么记这么清楚。因为离我的鼻尖只有这么远。"
+    ]
+  },
+  {
+    "id": "silver",
+    "pages": 2,
+    "structures": [
+      "aether:silver_dungeon"
+    ],
+    "title": "白石殿的决斗",
+    "text": [
+      "白石殿里那位女武神每次打落我的剑，都会等我捡起来。到第五次，我索性坐在地上，说手疼。",
+      "她也坐下了，给我看她掌心里一排老茧。我们聊了好久，聊到她头一回握剑，居然砍伤了自己的翅膀。这段她让我别往外说。日记应该不算吧？"
+    ]
+  },
+  {
+    "id": "gold",
+    "pages": 2,
+    "structures": [
+      "aether:gold_dungeon"
+    ],
+    "title": "太阳也会灼伤手",
+    "text": [
+      "我把那张穿在金线上的枣子带进了太阳神的殿堂。出来时线还在，枣没了。找了半天，闻见袖口一股子焦糖味。",
+      "沙漠里那回死里逃生，我还真信它能保佑我。晚上把那根空线绕在腕子上，想了想，又给它打了个结。等到了有枣树的地方再说。"
+    ]
+  },
+  {
+    "id": "aurora",
+    "pages": 2,
+    "structures": [
+      "twilightforest:aurora_palace"
+    ],
+    "title": "极光冻在宫墙里",
+    "text": [
+      "在极光宫里走散了。我朝冰墙那头喊，那边也有人喊。我俩隔着墙一块往左走，一块往右走，最后一块急得跺脚。",
+      "找来的同伴问我，跟自己的倒影吵什么呢。我正要辩解，冰墙那头的我却先把食指竖在唇边。我把话咽了回去。今晚不太想照镜子。"
+    ]
+  },
+  {
+    "id": "knight",
+    "pages": 2,
+    "structures": [
+      "twilightforest:knight_stronghold"
+    ],
+    "title": "盔甲还在巡逻",
+    "text": [
+      "跟着一队空盔甲走过了要塞里最黑的那段路。它们每过一个拐角都停一下。我也跟着停，免得被发现。",
+      "快到出口，最后那个忽然回头，伸手把我歪掉的帽子扶正，顺势将我推了出去。门关上以前我听见它吹了声哨。原来每次停下都是在等我。"
+    ]
+  },
+  {
+    "id": "quest",
+    "pages": 2,
+    "structures": [
+      "twilightforest:quest_grove"
+    ],
+    "title": "林间那一抹颜色",
+    "text": [
+      "任务羊绕着我转了三圈。我把包底翻了个遍，十六种颜色，偏偏缺了粉红。它用鼻子一个劲儿拱我的脑袋。",
+      "我早该想起来，帽檐那朵小花是拿粉红羊毛扎的。拆的时候挺心疼。它吃完把头低下来，让我摸了好久，摸得满手都是彩毛。够扎三朵了。"
+    ]
+  },
+  {
+    "id": "labyrinth",
+    "pages": 2,
+    "structures": [
+      "twilightforest:labyrinth"
+    ],
+    "title": "迷宫里的汤香",
+    "text": [
+      "牛头人追得我在迷宫里绕了两圈。第三回经过那口汤锅，它停了，拿斧柄指着墙上我画的箭头，低低地哞了一声。",
+      "我居然听懂了它在嫌我烦。把那个画反了的箭头擦掉，往另一头跑，果然看见楼梯。出来以后才觉得饿。那锅汤真的好香。"
+    ]
+  },
+  {
+    "id": "giants",
+    "pages": 2,
+    "structures": [
+      "twilightforest:giant_house"
+    ],
+    "title": "巨人门前的石子",
+    "text": [
+      "巨人家的门槛太高，我只好坐在下头吃午饭。吃到一半，头顶掉下来一粒面包屑。比我手里的面包大。",
+      "我把果酱抹在上头，托着星光送回桌面。上面安静了好久。然后落下来第二粒。这次还跟着一粒小小的盐。原来他嫌甜。"
+    ]
+  },
+  {
+    "id": "mushroom_tower",
+    "pages": 2,
+    "structures": [
+      "twilightforest:mushroom_tower"
+    ],
+    "title": "孢子的窗台",
+    "text": [
+      "孢子飘进鼻子里，忍了好久，一个喷嚏把窗台上那排蘑菇全吹倒了。塔底下也传来一串喷嚏。",
+      "探头一看，底下有个跟我一样灰头土脸的采菇人，正仰头瞪我。我想道歉，刚张嘴又打了一个。他拔腿就跑，连筐都没拿。"
+    ]
+  },
+  {
+    "id": "hills",
+    "pages": 2,
+    "structures": [
+      "twilightforest:small_hollow_hill",
+      "twilightforest:medium_hollow_hill",
+      "twilightforest:large_hollow_hill"
+    ],
+    "title": "空心山的雨声",
+    "text": [
+      "空心山里滴滴答答，我把杯子搁在下面接水，睡了一觉。醒来杯里半滴水也没有，倒是多了五颗小石子。",
+      "装睡。过了一会儿，一只小地精蹑手蹑脚走近，隔着三步往杯里丢了第六颗。洞顶上挤了七八个脑袋，眼巴巴盯着它。没投中。我替它捡起来放进去了。"
+    ]
+  },
+  {
+    "id": "troll",
+    "pages": 2,
+    "structures": [
+      "twilightforest:troll_cave"
+    ],
+    "title": "洞口的绿光",
+    "text": [
+      "巨魔洞口那点绿光，一挪过去就远了几步。我追得满鞋是泥，终于一把扣住。手底下传来一声特别委屈的“吱”。",
+      "竟是只顶着发光浆果的小老鼠。它逃掉的时候，浆果落在我手心里。等了半天，它从石头后探出半个脑袋。我把果子滚回去，它这才肯走。"
+    ]
+  },
+  {
+    "id": "lich",
+    "pages": 2,
+    "structures": [
+      "twilightforest:lich_tower"
+    ],
+    "title": "巫妖塔的镜子",
+    "text": [
+      "巫妖的分身围住我时，我忽然想到，要是我也能分出一个来就好了。一个继续往前走，一个立刻动身去找阿娜希塔。",
+      "后来忙着躲法球，没空再想。刚才包扎时又想起来了。凭什么让另一个我先见她？换成我先走，另一个肯定也不答应。算了。"
+    ]
+  },
+  {
+    "id": "hedge",
+    "pages": 2,
+    "structures": [
+      "twilightforest:hedge_maze"
+    ],
+    "title": "树篱不让人直走",
+    "text": [
+      "在树篱里迷路，隔着叶子听见小孩喊“姐姐，往左！”我照做，撞见三只蜘蛛。他又喊“往右！”我掉进了水里。",
+      "好不容易爬出来，才看见那孩子骑在墙头，正指挥他姐姐从另一头走。姐弟俩见了我，一齐把脸憋得通红。我先笑的。"
+    ]
+  },
+  {
+    "id": "yeti",
+    "pages": 2,
+    "structures": [
+      "twilightforest:yeti_cave"
+    ],
+    "title": "雪怪的回音",
+    "text": [
+      "冲雪怪洞里喊了一声“喂”，回声响了两遍。觉得好玩，又喊了句“我饿了”。这回没动静。",
+      "走出十几步，后背挨了重重一下。滚进雪堆的还有一条冻得硬邦邦的鱼。我捂着背往回喊了句谢谢，立刻蹲下。第二条贴着帽尖飞过去了。"
+    ]
+  },
+  {
+    "id": "dark_tower",
+    "pages": 2,
+    "structures": [
+      "twilightforest:dark_tower"
+    ],
+    "title": "红石心跳",
+    "text": [
+      "黑暗高塔的红石灯闪三下，停一会儿，再闪两下。我试着跟着敲，隔壁墙里也敲了起来。我们断断续续聊了一宿，谁也听不懂谁。",
+      "天亮拆开木板，后面是只卡住的活塞。我把木刺挑掉，它就安静了。收拾东西时总觉得少了点什么，临走又在墙上敲了三下。"
+    ]
+  },
+  {
+    "id": "hydra",
+    "pages": 2,
+    "structures": [
+      "twilightforest:hydra_lair"
+    ],
+    "title": "焦土边缘",
+    "text": [
+      "隔着焦土数九头蛇的脑袋。数到第四个，旁边的猎人说我把同一颗数了两遍。我赌一顿晚饭，说那颗左边有块疤。",
+      "为看清那道疤，我俩往前挪了半步。现在帐篷没了，猎人的眉毛也没了。他一直管我要那顿饭。我说等你想起来锅飞到哪儿了再说。"
+    ]
+  },
+  {
+    "id": "castle",
+    "pages": 2,
+    "structures": [
+      "twilightforest:final_castle"
+    ],
+    "title": "没有写完的城堡",
+    "text": [
+      "白城尽头的路断得很突然。墙上留了一行紫色的字，没写完，最后一笔拖得老长。我在底下支起帐篷，等那个写字的人回来。",
+      "第三天，雨把字冲花了。第四天，有人从对面山坡朝我挥手。我挥了回去。隔得太远，看不清他手里那支紫色的东西，究竟是笔还是把伞。"
+    ]
+  },
+  {
+    "id": "naga",
+    "pages": 2,
+    "structures": [
+      "twilightforest:naga_courtyard"
+    ],
+    "title": "庭院里的转弯",
+    "text": [
+      "娜迦撞断第三根柱子时，我看见石头缝里有一窝鸟蛋。也不知怎么想的，抄起整个窝就跑。那东西贴着我的鞋跟拐了两个大弯。",
+      "翻出庭院，低头数了数，一颗没少。鸟妈妈从树上俯冲下来，狠狠啄了我一下。好，换她追我了。"
+    ]
+  },
+  {
+    "id": "forest_shelter",
+    "pages": 2,
+    "structures": [
+      "twilightforest:camp",
+      "twilightforest:hollow_tree",
+      "twilightforest:swamp_hollow_tree",
+      "twilightforest:fallen_trunk"
+    ],
+    "title": "暮色里的小屋檐",
+    "text": [
+      "借宿树洞，睡前拿鞋堵住漏风的窟窿。半夜有人敲鞋底。敲了三遍，我才敢把鞋抽回来。",
+      "一窝松鼠排着队往里钻。最后那只拖着条蓬松的大尾巴，径直钻进我袖子里。早上翻身把它吓跑了。我的袖口里还藏着两粒榛子。"
+    ]
+  },
+  {
+    "id": "deep_camp",
+    "pages": 2,
+    "structures": [
+      "deep_aether:altar_camp",
+      "deep_aether:campfire"
+    ],
+    "title": "更高处的营火",
+    "text": [
+      "云上的营地挤满了等风停的人。有人提议各唱一首家乡的歌。轮到我，所有人都看着我。我好像忘了松开手里的杯子。",
+      "旁边的姑娘接过去，拿勺子敲起杯沿。我认得这个调子，钟塔整点前也会响这几声。唱完她问我，原来咱们是同乡？我说，大概算吧。"
+    ]
+  },
+  {
+    "id": "brass",
+    "pages": 2,
+    "structures": [
+      "deep_aether:brass_dungeon",
+      "deep_aether:combiner_corridor"
+    ],
+    "title": "黄铜回廊的节拍",
+    "text": [
+      "黄铜走廊的机关响得人头疼。前面那姑娘却踩着拍子跳过去，回头把手伸给我。她说，左脚，右脚，转。",
+      "第一趟踩了她两回。第二趟已经到了出口，她还拉着我往回转。我说咱们是不是走错了。她凑近了大声说：“我喜欢这支曲子！”"
+    ]
+  },
+  {
+    "id": "relic",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:relic_sanctum",
+      "touhou_little_maid_spell:fallen_sanctum"
+    ],
+    "title": "圣所里的旧法术",
+    "text": [
+      "圣所的旧咒文念到最后一句，石壁上慢慢浮出一道影子。和我一样高，也戴帽子。我伸出手，它迟疑了一下，也伸出来。",
+      "手掌贴住的地方热热的。小时候……瞧我写的，我哪有小时候。最初给自己捏出手指的时候，我花了好多工夫想象的，就是这个温度。"
+    ]
+  },
+  {
+    "id": "oasis",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_oasis"
+    ],
+    "title": "绿洲的杯沿",
+    "text": [
+      "绿洲边的枣树熟了。我挑了一颗圆的，往腕上那根金线里穿，总是穿歪。卖水的姑娘看不下去，把针要了过去。",
+      "她问这是哪儿的风俗。我说是我自己的，保平安。她笑得好大声，等我走远了又追上来，问能不能也替她穿一颗。她弟弟明天头一回跟商队出门。"
+    ]
+  },
+  {
+    "id": "basalt",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_basalt_forge"
+    ],
+    "title": "玄武岩上的火星",
+    "text": [
+      "跟铁匠打赌，说用星火也能焊好斗篷扣。他把锤子一搁，往玄武岩上一坐，摆明了等着看笑话。",
+      "扣子焊得很牢。连同砧板一起。我俩只好轮流锯，他锯一阵就抬头瞟我一眼。我说您笑吧。他笑得差点锯到手。"
+    ]
+  },
+  {
+    "id": "elven",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:elven_realm"
+    ],
+    "title": "树叶间的客席",
+    "text": [
+      "精灵们请我坐在一截树枝上用餐。我怕压断，偷偷悬着身子，整顿饭都没敢松劲。吃到甜点，那根树枝忽然往上抬了抬。",
+      "主人轻声问我是不是座位太矮。我摇摇头。它又抬了抬，直到稳稳接住我才停。今晚缠在我鞋带上开花的小枝，大概也是它。"
+    ]
+  },
+  {
+    "id": "cafe",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:fairy_maid_cafe"
+    ],
+    "title": "女仆咖啡馆的雨天",
+    "text": [
+      "女仆问我，蛋糕上想写什么。我说随便。她托着下巴想了好久，问今天是不是我的生日。我说我没过过生日。",
+      "她立刻跑去厨房。再出来，蛋糕上歪歪扭扭挤着“那就今天吧”。我把盘子转了几圈，舍不得下叉。最后奶油塌了，蜡油也滴在上头。甜得牙疼。"
+    ]
+  },
+  {
+    "id": "retreat",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:hidden_retreat"
+    ],
+    "title": "隐居处的门闩",
+    "text": [
+      "隐居的小屋门口挂着块牌子：“谢绝访客，尤其是魔女。”我踮脚把帽子摘了，正琢磨要不要敲门，门里有人说：“光环也摘了才像话。”",
+      "我问她怎么知道我在外头。门底下递出来一面小镜子。好亮。难怪一路上那么多飞蛾。她隔着门给我讲了半个钟头怎么避虫，茶也是隔着门喝的。"
+    ]
+  },
+  {
+    "id": "witch_graves",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_graveyard"
+    ],
+    "title": "墓园边的法杖",
+    "text": [
+      "墓边的法杖倒在路当中，扶起来又倒。我蹲下来看，杖尖一个劲地往东偏。往东走了十来步，它从我手里挣出去，扑通栽进草丛。",
+      "拨开草，底下还有一块很小的碑，刻着一只歪耳朵的猫。我把法杖横放在两座坟之间。走出墓园回头看了一眼。这回没动。"
+    ]
+  },
+  {
+    "id": "perch",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:woods_perch",
+      "touhou_little_maid_spell:enchantress_footsteps_warped_perch"
+    ],
+    "title": "枝头借宿",
+    "text": [
+      "树梢上的吊床睡起来很舒服，翻身的时候除外。我连人带被子掉下去，挂在一根横枝上。上头有人点起了灯。",
+      "“睡不着？”她问。我说嗯。她也抱着被子爬下来，陪我在树杈上看了半夜的月亮。直到天快亮了，我才把一条还缠在绳子里的腿抽出来。"
+    ]
+  },
+  {
+    "id": "witch_outpost",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_outpost"
+    ],
+    "title": "哨站里的一封便条",
+    "text": [
+      "哨站的桌上有张便条：“星荧，晚饭在柜子里。只许吃一条。”没署名。我翻来覆去看了好多遍。世上有几个人知道我叫星荧？",
+      "黄昏来了个男孩，张嘴就喊星荧。柜子底下钻出一只白猫，叫了一声。我也应了一声。今晚我跟星荧分了条鱼。"
+    ]
+  },
+  {
+    "id": "cherry",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:cherry_cabin",
+      "touhou_little_maid_spell:hidden_cherry_tree"
+    ],
+    "title": "樱色屋檐下",
+    "text": [
+      "樱树下那家的小姑娘托我把花吹到屋顶上。我费了好大劲才让花瓣逆着风往上飘。楼上那扇关了几天的窗终于推开了。",
+      "她姐姐裹着被子探出头，问今年怎么花都开到二楼了。小姑娘藏在树后，笑得直打嗝。我只好也躲过去，蹲着维持法术，两条腿到现在还麻。"
+    ]
+  },
+  {
+    "id": "starwatch",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:starwatch_tower"
+    ],
+    "title": "观星塔的阴天",
+    "text": [
+      "守塔人让我在观测簿上签名。我翻到前一页，看见他连着七晚记下“东南方一颗新星，贴地而行，时明时暗”。日期正是我沿着山路绕圈的那几天。",
+      "我问第八晚怎么没写。他说星星不见了，挺叫人挂心的。我把帽檐抬高一点。他慢慢摘下眼镜，擦了好久，末了问我：“那你可找到路了？”"
+    ]
+  },
+  {
+    "id": "starfall",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:starfall_garden"
+    ],
+    "title": "星落之后的花园",
+    "text": [
+      "星落的时候，花园里的人都闭上了眼睛。我也闭上，嘴里顺顺当当念了半句“希望她还活着”。念到这里忽然愣住。",
+      "好久以前就用不着许这个愿了。睁开眼，最后一颗星已经落完。好在花丛里还滚着一颗小的。我赶紧趴下去，冲它说：“见面那天，别下雨。”"
+    ]
+  },
+  {
+    "id": "yinyang",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:yin_yang_altar"
+    ],
+    "title": "阴阳坛的两碗水",
+    "text": [
+      "我在阴阳坛上摆了两碗水，照书里说的，问了一句“我是谁”。好多年前我问过一回，什么都没听见。今天刚问完，黑石上那碗就翻了。",
+      "躲在坛下喝水的小狐狸吓了一跳，一脚又蹬翻了白石上那碗。我忙说没事没事，我叫星荧。回去路上越想越觉得好笑。我自己答上来了。"
+    ]
+  },
+  {
+    "id": "witch_mushroom",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_mushroom_fields"
+    ],
+    "title": "蘑菇原野的伞",
+    "text": [
+      "蘑菇原野上起了雾。我撑着采来的红蘑菇当伞，走了好久，背后总有细细的脚步声。我停，它也停。",
+      "蹲下系鞋带，忽然有个湿鼻子挨过来。一只小哞菇。它跟着我那把伞走了一路。我把伞放低些，领着它挨个牛群去认。第三群里有头母牛朝我奔过来，吓死我了。"
+    ]
+  },
+  {
+    "id": "soulvalley",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_soulvalley_nook"
+    ],
+    "title": "灵魂沙上的低语",
+    "text": [
+      "灵魂沙在鞋底下说话。起先听不清，后来有个声音一直问我：“你是怎么出去的？”我走得越快，它问得越急。",
+      "我停下来，认认真真把从虚无里醒来的事讲了一遍。讲到后来蓝火都快灭了。再站起来时，脚底下静悄悄的。我也想知道，到底哪一步让它听出了希望。"
+    ]
+  },
+  {
+    "id": "witch_igloo",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_igloo"
+    ],
+    "title": "另一位旅人的雪灯",
+    "text": [
+      "雪屋的灯罩上画着个歪歪扭扭的太阳。点起灯，四壁就铺满金色。我认得这个画法，连缺掉的那根光芒都一模一样。",
+      "我把灯罩拆下来，在里头找了半天，果然有一行小字：“别拆，装回去很难。”是她的笔迹。现在灯罩放在膝盖上。她说得对。"
+    ]
+  },
+  {
+    "id": "crimson",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:enchantress_footsteps_crimson_cabin"
+    ],
+    "title": "绯红林的小木屋",
+    "text": [
+      "借宿绯红林，半夜被敲窗声惊醒。窗外一张大脸，长鼻子上挂着我的晾衣绳。绳上两只袜子，正好一边一只。",
+      "隔着玻璃跟那头疣猪兽商量了半天，用一筐菌换回了左脚那只。右脚的它死活不松口。天亮往窗外一瞧，远处林子里一点白，还在动。"
+    ]
+  },
+  {
+    "id": "endshore",
+    "pages": 2,
+    "structures": [
+      "touhou_little_maid_spell:stellar_endshore"
+    ],
+    "title": "末地岸边的潮声",
+    "text": [
+      "末地的岸边传来潮声。我循着声音走，走到鞋尖悬空，才发觉那声音一直在我身后。",
+      "包里那只从海边捡来的螺壳裂了。我把它凑近耳朵，除了浪，还有谁在很远的地方叫卖烤鱼。好久没回海边了。忽然好想吃一条刺很多、得两只手慢慢拆的鱼。"
+    ]
+  },
+  {
+    "id": "arise_abandoned_temple",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:abandoned_temple"
+    ],
+    "title": "无人应答的祭坛",
+    "text": [
+      "废庙的供碗里积了半碗雨。我刚伸手去端，梁上掉下来一只鞋。再抬头，一个逃课的小姑娘正拼命往回缩脚。",
+      "她说村里人以为这里闹鬼，求我别拆穿。我答应了。下午村长托我来除鬼，定金是两块西瓜。我俩一人一块，坐在梁上等到天黑。"
+    ]
+  },
+  {
+    "id": "arise_aviary",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:aviary"
+    ],
+    "title": "空中鸟舍",
+    "text": [
+      "鸟舍里跑掉一只白鸟。看守急得团团转，说它连飞都不会。我飞出去找，追到第三座山头，那鸟还在我前头。",
+      "回来时我累得说不出话。看守指着我帽子上的白绒团，小心翼翼把它捧了下来。我要找的那只一直趴在我头顶。那我追的是谁家的？"
+    ]
+  },
+  {
+    "id": "arise_bandit_towers",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:bandit_towers"
+    ],
+    "title": "山贼塔的炊烟",
+    "text": [
+      "潜进山贼塔，正撞见两个守夜的为了汤里该不该放盐吵架。一个把勺子递过来：“你尝。”我接了。淡的。",
+      "我说放一点吧。他们还真放了。等我从吊桥这头走到那头，背后才传来好大一声：“刚才那女的是谁？”"
+    ]
+  },
+  {
+    "id": "arise_bandit_village",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:bandit_village"
+    ],
+    "title": "寨门内外",
+    "text": [
+      "寨子里有匹掉了耳朵的木马，马腹底下刻着个“杏”字。山下那孩子趴在窗台上跟我比画过好多次，它的耳朵是怎么掉的。",
+      "连夜把木马背下山，敲开她家门。她先摸了摸缺耳朵的地方，哇地哭出来，跑回屋里翻出一小块木头。原来这半年她一直揣着那只耳朵睡觉。"
+    ]
+  },
+  {
+    "id": "arise_bathhouse",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:bathhouse"
+    ],
+    "title": "浴场的最后一缕蒸汽",
+    "text": [
+      "浴场已经停业了。我往池子里扔了两粒火星，打算舒舒服服泡一回。水汽刚冒头，门口探进来个脑袋：“开了？”",
+      "先是一个，然后三个。最后来了个拄拐的老太太，熟门熟路收起了门票。我光着脚在炉边烧了整晚的水。散场她分我一半钱，说下月初八还来。"
+    ]
+  },
+  {
+    "id": "arise_ceryneian_hind",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:ceryneian_hind"
+    ],
+    "title": "林中巨影",
+    "text": [
+      "林子里那头“牝鹿”大得没边。我走到它肚子底下躲雨，有人从上头垂了根绳子，末端系着一只空桶。",
+      "我往桶里放了个苹果。桶升上去，过了一会儿又落下来，苹果削好了皮，旁边多了把小刀。雨停以前，我跟上头那个素未谋面的人吃掉了半袋苹果。"
+    ]
+  },
+  {
+    "id": "arise_coliseum",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:coliseum"
+    ],
+    "title": "没有观众的竞技场",
+    "text": [
+      "竞技场空着。我站在正中央，假装周围坐满了人，大声宣布：“本届冠军，星尘魔女，星荧！”还像模像样地鞠了个躬。",
+      "最上排传来稀稀落落的掌声。一个扫地的老伯，脚边卧着条狗。老伯说他在这儿干了四十年，头一次看见冠军自己报幕。"
+    ]
+  },
+  {
+    "id": "arise_fishing_hut",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:fishing_hut"
+    ],
+    "title": "渔屋的潮线",
+    "text": [
+      "渔屋柱子上的水痕一年比一年高。我拿指头量，船主在后面笑，问我见没见过一条腿涨潮，另外三条腿不涨的。",
+      "他喊儿子来，往柱子前一站，最上面那道正贴着头顶。孩子踮了一下脚，给我使眼色。我替他往上多划了半指。他爹装作没看见。"
+    ]
+  },
+  {
+    "id": "arise_foundry",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:foundry"
+    ],
+    "title": "铸造厂里的余温",
+    "text": [
+      "铸造厂里翻出一只小小的铜手。五根手指能屈能伸，我摆弄半天，怎么也没法让它握成拳。小指头总翘在外面。",
+      "傍晚在废料堆里找到了另一只，大小刚够放进它掌心。两根小指一勾，咔哒，严丝合缝。谁会费这么大工夫，铸一对拉钩的手呢？"
+    ]
+  },
+  {
+    "id": "arise_giant_mushroom",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:giant_mushroom"
+    ],
+    "title": "巨菇下的午睡",
+    "text": [
+      "在大蘑菇底下睡了个午觉。醒来四周一片白，地上全是孢子，身边整整齐齐留着一个我的人形。",
+      "奇怪的是，人形边上还有个小小的圆坑。刚才梦里有只毛茸茸的东西蜷在我颈窝，呼噜打得很响。摸了摸脖子，还热着。"
+    ]
+  },
+  {
+    "id": "arise_greenwood_pub",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:greenwood_pub"
+    ],
+    "title": "林中酒馆的空杯",
+    "text": [
+      "酒馆的吟游诗人唱了一首关于星尘魔女的歌。第二段我就听不下去了。我什么时候一剑劈开过海？我连鱼骨头都剔不干净。",
+      "我去找他理论。他说那你讲讲真的。等我讲完，他把海那段划掉，问我那天守夜的姑娘，后来有没有补好她那件斗篷。糟糕，忘了问她。"
+    ]
+  },
+  {
+    "id": "arise_heavenly_challenger",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:heavenly_challenger"
+    ],
+    "title": "云上的挑战者",
+    "text": [
+      "“挑战者”号起航时少了一名水手。我自告奋勇。船长问我会不会飞。我点头。会不会晕船？我说，天上又没浪。",
+      "现在我正抱着桅杆，靠想象自己是一块埋在地下很深很深的石头活着。船长路过，往我嘴里塞了片姜。她说她头一天也这么嘴硬。"
+    ]
+  },
+  {
+    "id": "arise_heavenly_conqueror",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:heavenly_conqueror"
+    ],
+    "title": "征服者的影子",
+    "text": [
+      "“征服者”号的影子一过麦田，底下就有个小孩拼命挥旗。船长拿望远镜瞧了瞧，下令向左转。我还以为出了什么大事。",
+      "船影在麦田边上兜了个圈，恰好盖住一张铺着午饭的桌子。船长的女儿把旗往地上一插，招呼一家人来阴凉里吃饭。"
+    ]
+  },
+  {
+    "id": "arise_heavenly_rider",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:heavenly_rider"
+    ],
+    "title": "驭风者的缆绳",
+    "text": [
+      "“驭风者”号上人人都会打那种一拉就开的结。我练了一下午，特意拿最漂亮的一个系住行李，拍给大副看。",
+      "他问我，知道为什么叫一拉就开吗？话音刚落，风卷着绳头一扯。今晚全船的人都看见我在云里追内衣了。"
+    ]
+  },
+  {
+    "id": "arise_illager_campsite",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:illager_campsite"
+    ],
+    "title": "掠夺者营火的背面",
+    "text": [
+      "掠夺者把抢来的东西堆在营火后头。我摸进去找村里的账本，没找到，倒摸到一只滚烫的小手。草堆底下藏着个发烧的孩子。",
+      "我背着他爬过壕沟，他伏在我耳边，来来回回念些数字。到了村口才听明白。谁家欠几袋麦子，谁家还了几块布。账本烧了，他怕他爹着急。"
+    ]
+  },
+  {
+    "id": "arise_illager_corsair",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:illager_corsair"
+    ],
+    "title": "海盗船的旗",
+    "text": [
+      "海盗船升起黑旗时，渔夫抄起一把剪刀就往船头跑。我还没来得及拦，他已经把自家的渔网剪了个大口子。",
+      "网底下钻出一群海豚，顶着小船往前窜。甩掉海盗好远，老头还在抹眼睛。我说网我赔。他说你赔什么，我找那条缺鳍的找了两年了。"
+    ]
+  },
+  {
+    "id": "arise_illager_fort",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:illager_fort"
+    ],
+    "title": "要塞里的窄窗",
+    "text": [
+      "要塞的箭窗窄得只能塞进去一只手。我在外面摸门闩，黑暗里忽然有只手握住了我。我吓得差点放出火来。",
+      "那只手领着我的指尖往左挪了两寸，碰到了插销。门一开，十几个村民一拥而出。最后出来的老头拍拍我：“下次往左摸。上次来救人的也摸错了。”"
+    ]
+  },
+  {
+    "id": "arise_illager_galley",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:illager_galley"
+    ],
+    "title": "桨声停下之后",
+    "text": [
+      "混上桨船时，舱底的人都低着头，跟着鼓点划。我缩在最后一排解锁链，刚解开第三副，鼓声停了。",
+      "前排有个人咳了一声。接着是第二个、第三个，整舱咳得惊天动地。我趁着这阵响动砸开了剩下的锁。上岸以后，那伙人互相打招呼都学咳嗽。"
+    ]
+  },
+  {
+    "id": "arise_illager_windmill",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:illager_windmill"
+    ],
+    "title": "风车不磨面粉",
+    "text": [
+      "风车转得飞快，出粉口却一粒麦子都没有。我顺着木槽往下爬，脚下一滑，跌进一屋子面粉袋中间。",
+      "屋里有个面包师，正在一袋一袋地把面粉顺着地道送出去。他认出我来，第一句话居然是：“上回教你的蜂蜜面包，发起来了没有？”"
+    ]
+  },
+  {
+    "id": "arise_infested_temple",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:infested_temple"
+    ],
+    "title": "被占据的神庙",
+    "text": [
+      "进神庙前我往墙缝里插了根白羽毛，好认路。回来的时候，那根羽毛正在走廊上健步如飞。",
+      "我追上去一看，底下好大一只蠹虫。它一头钻进墙里，整面墙都跟着动了起来。后来我也跑得很快。现在写字，耳朵里还全是那种沙沙声。"
+    ]
+  },
+  {
+    "id": "arise_jungle_tree_house",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:jungle_tree_house"
+    ],
+    "title": "雨林树屋的梯子",
+    "text": [
+      "树屋的绳梯垂到一半就断了。上头有人探出头喊：“接住！”我张开双臂，以为他要跳。怀里落下来一只西瓜。",
+      "第二只，第三只。接到第八只，我终于问他到底在干什么。他说洪水要来了，瓜泡不得。我指了指越来越高的水。他这才想起来问我会不会游泳。"
+    ]
+  },
+  {
+    "id": "arise_keep_kayra",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:keep_kayra"
+    ],
+    "title": "凯拉堡的守夜",
+    "text": [
+      "凯拉堡换岗时总要多喊一个名字。头两次我没敢问。第三次替他们送夜宵，点名的老兵把碗往墙垛上一搁，示意我等着。",
+      "城下扑棱棱飞上来一只缺了脚趾的乌鸦，一头扎进碗里。老兵在名册上郑重地打了个勾。它服役的年头比城楼上好些人都长。"
+    ]
+  },
+  {
+    "id": "arise_kisegi_sanctuary",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:kisegi_sanctuary"
+    ],
+    "title": "圣域的脚步声",
+    "text": [
+      "圣域的长廊里总有脚步慢我一拍。走到尽头，我忽然转身。一个小姑娘没刹住，脑门磕在我腰带上。",
+      "她说地砖上的花纹不能踩，又怕自己踩错，只好跟着我的脚印走。我俩低头一看，我刚才那一步踩了个正着。她小声说，跑吧。于是我俩跑了。"
+    ]
+  },
+  {
+    "id": "arise_lighthouse",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:lighthouse"
+    ],
+    "title": "白天点亮的灯塔",
+    "text": [
+      "大中午，守灯人让我帮忙把灯点起来。我说天这么亮，谁看得见？他把我拉到背海的那扇窗前，让我往山上看。",
+      "过了一会儿，养老院二楼有面小镜子闪了两下。他也遮着灯回了两下。老伴搬去山上以后，他俩还照旧每天约在饭前见一面。"
+    ]
+  },
+  {
+    "id": "arise_mechanical_nest",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mechanical_nest"
+    ],
+    "title": "机械巢的羽毛",
+    "text": [
+      "机械巢里有根雪白的羽毛，夹在齿轮中间。我一抽，整个架子轰隆隆转了起来。头顶张开一张铁嘴，冲着我嗷嗷叫。",
+      "慌乱中我把午饭扔了进去。它咔嚓咔嚓嚼完，肚子里掉出一颗圆滚滚的铁蛋。我在原地等了一会儿，没忍住，把晚饭也扔进去了。"
+    ]
+  },
+  {
+    "id": "arise_merchant_campsite",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:merchant_campsite"
+    ],
+    "title": "商队留下的秤",
+    "text": [
+      "商队收营，地上剩了杆秤。我追出去老远，货郎说秤不准，扔了。我不信，拿一枚金币称了三次，三次分量都不一样。",
+      "坐下来拆秤盘，里面藏着一小窝刚睁眼的老鼠。难怪指针一会儿往左一会儿往右。那货郎又赶回来了，手上端着一碟牛奶。他说秤他不要，盘子得还他。"
+    ]
+  },
+  {
+    "id": "arise_mining_complex",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mining_complex"
+    ],
+    "title": "矿业群的交班铃",
+    "text": [
+      "矿场交班铃断了绳，我替他们敲了一回。底下呼啦啦涌上来好多人，见着太阳，一个个都愣了。领班挤到前头问，现在几点？",
+      "糟了。地底下那座钟快了两个时辰。我正想赔罪，有人一把拉住我，小声说：“姑娘，明天还来吗？”"
+    ]
+  },
+  {
+    "id": "arise_mining_system",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mining_system"
+    ],
+    "title": "矿道的三岔口",
+    "text": [
+      "第三次在岔口看见自己画的星星，我认命地坐下，准备在地下过夜。鞋跟碰到一块石子。石子滚了两下，自己拐了个弯。",
+      "原来铁轨是斜的。我放了辆空矿车，跟着它一路小跑，终于看见了井口。回头想想，我画了三颗星星，怎么知道那回看见的是哪一颗？"
+    ]
+  },
+  {
+    "id": "arise_monastery",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:monastery"
+    ],
+    "title": "修道院的旧钟",
+    "text": [
+      "修道院的老钟比钟塔那口低了半个音。我听着别扭，借了梯子爬上去调。底下正在唱歌的人跟着我一齐跑了调。",
+      "指挥把我叫下来，让我去最后一排站着。那支歌唱到第三遍，我也能跟上了。原来低下去的那个音，正好是给我这样唱不上去的人留的。"
+    ]
+  },
+  {
+    "id": "arise_mushroom_house",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mushroom_house"
+    ],
+    "title": "蘑菇屋的窗",
+    "text": [
+      "蘑菇屋的窗上贴着一张招租的纸，底下写着“包早饭，雨天请自备梯子”。租金便宜，我付了三天的钱。",
+      "昨晚一场大雨。今早推门出去，脚下空了好一截。那朵蘑菇一夜长高了两尺。房东在下面举着煎蛋，问我要几分熟。"
+    ]
+  },
+  {
+    "id": "arise_mushroom_mines",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mushroom_mines"
+    ],
+    "title": "菌光下的铁轨",
+    "text": [
+      "废矿里那些发亮的蘑菇，一碰就灭。我顺着铁轨摸进去，回头一看，来时的路黑得一点光都不剩。",
+      "我蹲着不敢动。过了好一阵，远处亮了一朵，接着又一朵，一路亮到我脚边。最后一朵上站着只蜗牛。天知道我等它挪开等了有多久。"
+    ]
+  },
+  {
+    "id": "arise_mushroom_village",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:mushroom_village"
+    ],
+    "title": "菌伞村的晚餐",
+    "text": [
+      "菌伞村的晚饭端上来，我悄悄问邻座，这个吃了会看见小人跳舞吗？他把勺子放下，神情严肃，说看体质。",
+      "吃到第三口，窗外果真有几个小人手拉手转起圈来。我吓得去抓他的胳膊。那群小人忽然掀开帽子，冲他喊：“爹，可以吃饭了吗？”"
+    ]
+  },
+  {
+    "id": "arise_plague_asylum",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:plague_asylum"
+    ],
+    "title": "疗养院的空病床",
+    "text": [
+      "疗养院最靠窗的床板底下，刻着一张小小的月历。一天一道划痕，数到二十九就断了。我躺上去试了一下，从这里正好看得见一小块天。",
+      "翻身时摸到床沿背面还有几个字。很深，写得很用力。“三十，回家。”我在那张床上又躺了一会儿，把这几个字摸了好几遍。"
+    ]
+  },
+  {
+    "id": "arise_scorched_mines",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:scorched_mines"
+    ],
+    "title": "焦矿的灰",
+    "text": [
+      "焦黑的矿道里捡到一枚铜牌。带回镇上，酒馆老板一看号码就把门关了。我以为自己闯了祸。",
+      "他从柜台底下翻出一串同样的牌子，挨个数过去，留着个空当给我手里这枚。他说他爹下井前总把牌子翻过来戴，嫌名字刻错了。我翻过来看，果然涂改过。"
+    ]
+  },
+  {
+    "id": "arise_shiraz_palace",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:shiraz_palace"
+    ],
+    "title": "希拉兹宫的倒影",
+    "text": [
+      "希拉兹宫的水池边有人替游客画像。我坐了半天，他一眼也没抬，一直盯着水面。偏有条鱼围着我的倒影游来游去。",
+      "画好了。画上的我笑得好傻，头顶那圈星光里游着条金鱼。我说我没笑呀。他说鱼第一次从你鼻子底下钻过去的时候，你就笑成这样。"
+    ]
+  },
+  {
+    "id": "arise_small_blimp",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:small_blimp"
+    ],
+    "title": "小飞艇的补丁",
+    "text": [
+      "小飞艇漏了气，船主急得要拿身上的衬衣去堵。我剪了半幅裙摆给他。红底白花，补在灰扑扑的气囊上，老远就看得见。",
+      "过了两天，集市上有个小姑娘追着我跑，指着我的裙子喊：“娘！快看，天上那条裙子还有一半在这里！”"
+    ]
+  },
+  {
+    "id": "arise_thornborn_towers",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:thornborn_towers"
+    ],
+    "title": "荆棘塔的衣角",
+    "text": [
+      "荆棘塔上挂着一条红底白花的布。我一眼认出来，心里猛地一沉。沿着塔根找了好久，终于听见有人在骂那该死的风。",
+      "小飞艇好端端停在背风处。船主探出头说，那块补丁旧了，他换了块新的。我抓着他袖子喘了好半天，才想起来自己连他叫什么都没问过。"
+    ]
+  },
+  {
+    "id": "arise_typhon",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:typhon"
+    ],
+    "title": "名为堤丰的巨影",
+    "text": [
+      "站在堤丰脚下，仰头连顶都看不见。同行的姑娘坚持要绕它一圈，数数有多少步。我负责记，每一百步在纸上点个点。",
+      "数到一半，她忽然问我，等见到阿娜希塔，第一句要说什么。我想了好久，想好了回头找她。她也停着，捧着纸等我的答案。完了，都忘了数到哪儿了。"
+    ]
+  },
+  {
+    "id": "arise_undead_pirate_ship",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:undead_pirate_ship"
+    ],
+    "title": "不肯停航的亡灵船",
+    "text": [
+      "亡灵船上有个骷髅守着舵，任我怎么绕，它那颗脑袋总冲着我转。我往左，它往左。我把帽子摘了，它居然也摘了。",
+      "我试着向它行了个礼。它弯下腰，脑袋骨碌碌滚到我脚边。替它安回去的时候才看清，帽子里缝着个小布袋，装了满满一袋晕船药。"
+    ]
+  },
+  {
+    "id": "arise_wishing_well",
+    "legacy": 0,
+    "pages": 2,
+    "structures": [
+      "dungeons_arise:wishing_well"
+    ],
+    "title": "许愿井里的一枚石子",
+    "text": [
+      "井边卖花的婆婆问我许了什么愿。我说没许，想要的东西已经有了。她笑眯眯地问是什么。我张了好几次嘴，觉得说出来未免太傻。",
+      "我想活下去。以前单是把这几个字说出口，都有人说我犯了罪。婆婆听完，挑了枝还没开的花递给我。她说，明早起来看看，兴许是黄的。"
+    ]
+  }
+]

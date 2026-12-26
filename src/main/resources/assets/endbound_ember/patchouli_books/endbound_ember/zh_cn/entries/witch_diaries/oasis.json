@@ -1,0 +1,18 @@
+{
+  "name": "book.endbound_ember.sorceress_diary.title.oasis",
+  "icon": "minecraft:written_book",
+  "category": "endbound_ember:witch_diaries",
+  "advancement": "endbound_ember:witch_diaries/oasis",
+  "secret": true,
+  "sortnum": 52,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.oasis.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.oasis.2"
+    }
+  ]
+}

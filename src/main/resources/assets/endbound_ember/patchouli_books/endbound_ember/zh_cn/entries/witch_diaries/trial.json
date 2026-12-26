@@ -1,0 +1,18 @@
+{
+  "name": "book.endbound_ember.sorceress_diary.title.trial",
+  "icon": "minecraft:written_book",
+  "category": "endbound_ember:witch_diaries",
+  "advancement": "endbound_ember:witch_diaries/trial",
+  "secret": true,
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.trial.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.trial.2"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "book.endbound_ember.sorceress_diary.title.arise_keep_kayra",
+  "icon": "minecraft:written_book",
+  "category": "endbound_ember:witch_diaries",
+  "advancement": "endbound_ember:witch_diaries/arise_keep_kayra",
+  "secret": true,
+  "sortnum": 90,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.2"
+    }
+  ]
+}

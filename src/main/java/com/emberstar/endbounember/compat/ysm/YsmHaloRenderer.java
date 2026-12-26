@@ -48,10 +48,13 @@ public final class YsmHaloRenderer {
      * 光环会留在原高度、看着离头越来越远。这里在潜行时同步压低，解除后恢复。
      */
     private static final double YSM_CROUCH_DROP = 0.35D;
-    /** 原版模型空间（Y 轴朝下）的光环前倾角度（度） */
-    private static final float VANILLA_TILT_DEGREES = 12.0F;
-    /** YSM 模型空间（Y 轴朝上）的光环前倾角度（度），符号与原版相反才能得到相同的视觉效果 */
-    private static final float YSM_TILT_DEGREES = -12.0F;
+    /**
+     * YSM 模型空间（Y 轴朝上、前方为 -Z）的光环后仰角度（度）。
+     * <p>
+     * 绕 X 轴正向旋转会抬起光环前缘，形成向后倾斜的效果。原版模型空间 Y 轴朝下，
+     * 相同的后仰效果需要取负值，因此这里的符号与原版路径相反。
+     */
+    private static final float YSM_TILT_DEGREES = 12.0F;
 
     /**
      * 时光光环相对 Head locator pivot 的头顶偏移（格）。
@@ -169,7 +172,7 @@ public final class YsmHaloRenderer {
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(YSM_TILT_DEGREES));
             } else {
                 pose.translate(0.0D, VANILLA_HEAD_OFFSET, -0.10D);
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(VANILLA_TILT_DEGREES));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(YSM_TILT_DEGREES));
             }
             HaloLayers.render(pose, buffers, player.tickCount + Mth.frac(player.getYRot()), 1.0F, 255);
         } finally {

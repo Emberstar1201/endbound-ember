@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.entity.EmberStarSorceress;
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -53,7 +53,7 @@ public final class SorceressAnimator {
 
     private final SorceressGeometry geometry;
     private final SorceressAnimations.Library animations;
-    private final WeakHashMap<EmberStarSorceress, EntityState> states = new WeakHashMap<>();
+    private final WeakHashMap<LivingEntity, EntityState> states = new WeakHashMap<>();
     private final Matrix4f scratchCubeMatrix = new Matrix4f();
     private final Quaternionf scratchQuaternion = new Quaternionf();
     private final SorceressGeometry.Bone headBone;
@@ -99,7 +99,7 @@ public final class SorceressAnimator {
      *
      * @return 本帧的头部骨骼矩阵（模型空间，单位同模型坐标），供外部定位光环等附属物
      */
-    public Matrix4f render(EmberStarSorceress entity, float partialTick, PoseStack pose,
+    public Matrix4f render(LivingEntity entity, float partialTick, PoseStack pose,
             MultiBufferSource buffers, int light) {
         EntityState state = states.computeIfAbsent(entity, e -> new EntityState(geometry));
         double ageTicks = entity.tickCount + partialTick;
@@ -179,7 +179,7 @@ public final class SorceressAnimator {
     }
 
     /** 让魔女的视线与头发偏航跟随最近玩家；没有玩家时缓慢回到正中。 */
-    private void updateHeadLook(EmberStarSorceress entity, EntityState state, float partialTick) {
+    private void updateHeadLook(LivingEntity entity, EntityState state, float partialTick) {
         Player nearest = null;
         double bestDistance = 16.0 * 16.0;
         for (Player player : entity.level().players()) {

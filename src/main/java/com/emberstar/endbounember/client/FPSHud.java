@@ -102,7 +102,7 @@ public final class FPSHud {
     /** 入场开始即隐藏小地图，退场结束才释放；不触碰小地图自身的开关和配置。 */
     public static boolean shouldHideMinimap() {
         Minecraft minecraft = Minecraft.getInstance();
-        return isVisible(minecraft) || (isEnabled() && minecraft.level != null
+        return FreeCameraClient.isActive() || isVisible(minecraft) || (isEnabled() && minecraft.level != null
                 && minecraft.screen instanceof PositionScreen);
     }
 

@@ -27,7 +27,8 @@ final class TalentWebScreen extends Screen {
     private long[] schemes = new long[TalentWeb.MAX_SCHEMES];
     private int current;
     private int count = 1;
-    private int totalPoints = TalentWeb.INITIAL_POINTS;
+    // 等待服务器同步实际点数，避免显示写死的初始值。
+    private int totalPoints;
     private boolean synced;
     private boolean schemePanelOpen;
     private int lastNode = -1;

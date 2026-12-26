@@ -1,0 +1,7 @@
+{
+  "name": "book.endbound_ember.witch_diaries.name",
+  "description": "book.endbound_ember.witch_diaries.description",
+  "icon": "minecraft:written_book",
+  "sortnum": 5,
+  "secret": true
+}

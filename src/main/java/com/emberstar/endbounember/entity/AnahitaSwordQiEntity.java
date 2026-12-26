@@ -25,16 +25,28 @@ import org.joml.Vector3f;
 
 /** 阿娜希塔的决斗剑气：只检查锁定的挑战者，并在撞到方块时消失。 */
 public class AnahitaSwordQiEntity extends Entity {
+    /** 弹幕样式：星环为 360° 环绕、留出缺口的环形弹；扇符为瞄准当前站位展开的扇形弹。 */
+    public static final int DANMAKU_RING = 0;
+    public static final int DANMAKU_FAN = 1;
     private static final EntityDataAccessor<Boolean> DATA_DANMAKU = SynchedEntityData.defineId(
             AnahitaSwordQiEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_DANMAKU_PATTERN = SynchedEntityData.defineId(
+            AnahitaSwordQiEntity.class, EntityDataSerializers.INT);
     private static final double DANMAKU_SPEED = 0.34D;
     private static final double DANMAKU_MAX_DISTANCE = 24.0D;
     private static final int DANMAKU_MAX_TICKS = 70;
-    private static final float DANMAKU_DAMAGE = 8.0F;
+    private static final float DANMAKU_DAMAGE = 10.0F;
+    // 弹幕视为固定高度带内的点状弹体：侧向判定沿用玩家碰撞宽度，跳起也仍在判定带内。
+    private static final double DANMAKU_HIT_MARGIN = 0.16D;
+    private static final double DANMAKU_PLANE_HALF_HEIGHT = 1.6D;
+    private static final DustParticleOptions RING_TRAIL =
+            new DustParticleOptions(new Vector3f(0.35F, 0.9F, 1.0F), 0.55F);
+    private static final DustParticleOptions FAN_TRAIL =
+            new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.45F), 0.55F);
     private static final double SPEED = 0.9D;
     private static final double MAX_DISTANCE = 30.0D;
     private static final int MAX_TICKS = 40;
-    private static final float DAMAGE = 18.0F;
+    private static final float DAMAGE = 22.0F;
     private static final ResourceKey<DamageType> MELEE_QI_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
             EndboundEmber.id("anahita_melee_qi"));
     private static final DustParticleOptions QI_PARTICLE =
@@ -61,9 +73,10 @@ public class AnahitaSwordQiEntity extends Entity {
     }
 
     static AnahitaSwordQiEntity launchDanmaku(ServerLevel level, Anahita owner, UUID challengerId, Vec3 origin,
-            Vec3 direction) {
+            Vec3 direction, int pattern) {
         AnahitaSwordQiEntity qi = new AnahitaSwordQiEntity(ModEntities.ANAHITA_SWORD_QI.get(), level);
         qi.entityData.set(DATA_DANMAKU, true);
+        qi.entityData.set(DATA_DANMAKU_PATTERN, pattern);
         qi.ownerId = owner.getUUID();
         qi.challengerId = challengerId;
         qi.direction = direction.normalize();
@@ -74,6 +87,10 @@ public class AnahitaSwordQiEntity extends Entity {
 
     public boolean isDanmaku() {
         return this.entityData.get(DATA_DANMAKU);
+    }
+
+    public int getDanmakuPattern() {
+        return this.entityData.get(DATA_DANMAKU_PATTERN);
     }
 
     private static AnahitaSwordQiEntity launch(ServerLevel level, Anahita owner, UUID challengerId, Vec3 origin,
@@ -94,7 +111,14 @@ public class AnahitaSwordQiEntity extends Entity {
         super.tick();
         if (this.level().isClientSide) {
             // 普通 Entity 不会自动按速度移动；每 tick 本地推进，服务端位置包负责校正。
-            this.setPos(this.position().add(this.getDeltaMovement()));
+            Vec3 step = this.getDeltaMovement();
+            this.setPos(this.position().add(step));
+            if (this.isDanmaku() && this.tickCount % 2 == 0) {
+                // 纯客户端拖尾：沿来路留下同色微尘，弹体本身仍由渲染器绘制成发光光弹。
+                Vec3 tail = this.position().subtract(step.scale(1.5D));
+                this.level().addParticle(this.getDanmakuPattern() == DANMAKU_FAN ? FAN_TRAIL : RING_TRAIL,
+                        tail.x, tail.y, tail.z, 0.0D, 0.0D, 0.0D);
+            }
             return;
         }
         if (!(this.level() instanceof ServerLevel level)) return;
@@ -136,9 +160,16 @@ public class AnahitaSwordQiEntity extends Entity {
         var block = level.clip(new ClipContext(start, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         boolean blocked = block.getType() == HitResult.Type.BLOCK;
-        var box = danmaku ? challenger.getBoundingBox().inflate(0.16D) : challenger.getBoundingBox();
-        Vec3 hit = box.contains(start) ? start : box.clip(start, end).orElse(null);
-        if (hit != null && (!blocked || start.distanceToSqr(hit) < start.distanceToSqr(block.getLocation()))) {
+        Vec3 destination = blocked ? block.getLocation() : end;
+        boolean hit;
+        if (danmaku) {
+            hit = touchesInDanmakuPlane(challenger, start, destination);
+        } else {
+            var box = challenger.getBoundingBox();
+            Vec3 point = box.contains(start) ? start : box.clip(start, destination).orElse(null);
+            hit = point != null && (!blocked || start.distanceToSqr(point) < start.distanceToSqr(destination));
+        }
+        if (hit) {
             this.discard();
             // 强化剑气不被触发它的近战挥击所留下的受击无敌帧吞掉。
             var source = !danmaku && this.empoweredMelee ? this.damageSources().source(MELEE_QI_DAMAGE, this, owner)
@@ -147,10 +178,24 @@ public class AnahitaSwordQiEntity extends Entity {
             return;
         }
 
-        Vec3 destination = blocked ? block.getLocation() : end;
         this.setPos(destination);
         this.distanceTraveled += step;
         if (blocked || this.distanceTraveled >= maxDistance || this.tickCount >= maxTicks) this.discard();
+    }
+
+    /** 弹幕在固定高度的水平带内判定：横向按玩家碰撞宽度算点与线段距离，跳起也无法越过。 */
+    private static boolean touchesInDanmakuPlane(LivingEntity challenger, Vec3 from, Vec3 to) {
+        double centerY = challenger.getY() + challenger.getBbHeight() * 0.5D;
+        if (Math.abs(from.y - centerY) > DANMAKU_PLANE_HALF_HEIGHT) return false;
+        double radius = challenger.getBbWidth() * 0.5D + DANMAKU_HIT_MARGIN;
+        double px = challenger.getX(), pz = challenger.getZ();
+        double dx = to.x - from.x, dz = to.z - from.z;
+        double lengthSqr = dx * dx + dz * dz;
+        double t = lengthSqr < 1.0E-7D ? 0.0D
+                : Math.max(0.0D, Math.min(1.0D, ((px - from.x) * dx + (pz - from.z) * dz) / lengthSqr));
+        double cx = from.x + dx * t, cz = from.z + dz * t;
+        double ox = px - cx, oz = pz - cz;
+        return ox * ox + oz * oz <= radius * radius;
     }
 
     static void sendQiParticle(ServerLevel level, Vec3 position) {
@@ -160,6 +205,7 @@ public class AnahitaSwordQiEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_DANMAKU, false);
+        builder.define(DATA_DANMAKU_PATTERN, DANMAKU_RING);
     }
 
     // 仅在本次挑战存活，不写入存档。

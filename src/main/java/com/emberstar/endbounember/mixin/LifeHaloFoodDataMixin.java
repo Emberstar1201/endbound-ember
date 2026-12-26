@@ -5,13 +5,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.emberstar.endbounember.item.LifeHaloEvents;
-import com.emberstar.endbounember.item.TalentWeb;
 
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 
@@ -39,14 +36,6 @@ public abstract class LifeHaloFoodDataMixin implements LifeHaloEvents.PlayerFood
         this.endboundEmber$player = player;
         // 原版 tick 直接修改字段；扣除前清空消耗即可保留自然回血、饥饿计时及同步逻辑。
         if (endboundEmber$preservesFood()) this.exhaustionLevel = 0.0F;
-    }
-
-    // 1.21.1 中第一次 addExhaustion 是满饥饿且有饱和度时的快速自然回血，第二次是普通回血。
-    @ModifyArg(method = "tick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/food/FoodData;addExhaustion(F)V", ordinal = 0), index = 0)
-    private float endboundEmber$reduceFastRegenExhaustion(float amount) {
-        return endboundEmber$player instanceof ServerPlayer player
-                && (TalentWeb.unlocked(player) & TalentWeb.EXPLORATION) != 0 ? amount * 0.75F : amount;
     }
 
     @Inject(method = "addExhaustion", at = @At("HEAD"), cancellable = true)

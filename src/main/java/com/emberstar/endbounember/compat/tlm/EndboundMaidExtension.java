@@ -39,6 +39,7 @@ public final class EndboundMaidExtension implements ILittleMaid {
     @OnlyIn(Dist.CLIENT)
     public void addAdditionMaidLayer(EntityMaidRenderer renderer, EntityRendererProvider.Context context) {
         renderer.addLayer(new MaidHaloLayers.Default(renderer));
+        SorceressMaidRenderer.register(context);
     }
 
     @Override

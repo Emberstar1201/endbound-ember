@@ -14,6 +14,12 @@ public class Config {
     private static final ModConfigSpec.Builder SERVER_BUILDER = new ModConfigSpec.Builder();
     private static final ModConfigSpec.Builder CLIENT_BUILDER = new ModConfigSpec.Builder();
 
+    public static final ModConfigSpec.IntValue TALENT_WEB_INITIAL_POINTS = SERVER_BUILDER
+            .comment("Initial talent points granted when a player's talent data is first initialized (default 20).",
+                    "The center node is always active and costs no points; other nodes cost 5 points each.",
+                    "0 grants only the center node. Existing saved point totals are preserved.")
+            .defineInRange("talentWebInitialPoints", 20, 0, 1000000);
+
     /** 时光光环时钟的时间来源，配置界面里以按钮形式循环切换 */
     public enum TimeHaloMode implements TranslatableEnum {
         /** 系统时：跟随电脑时钟 */

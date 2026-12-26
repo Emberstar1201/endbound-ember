@@ -136,6 +136,9 @@ public class EndboundEmber {
     public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>> LOOT_MODIFIER_SERIALIZERS =
             DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
 
+    public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>, com.mojang.serialization.MapCodec<com.emberstar.endbounember.world.SorceressDiaryLootModifier>> SORCERESS_DIARY_LOOT =
+            LOOT_MODIFIER_SERIALIZERS.register("sorceress_diaries", () -> com.emberstar.endbounember.world.SorceressDiaryLootModifier.CODEC);
+
     /** 展示台爆炸抗性：与原版黑曜石同级，TNT、苦力怕、末地水晶均无法炸毁，台面存放的物品随之保留 */
     public static final float DISPLAY_PEDESTAL_BLAST_RESISTANCE = 1200.0F;
 

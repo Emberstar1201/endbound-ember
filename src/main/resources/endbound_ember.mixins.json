@@ -56,10 +56,15 @@
     "UtilityExpansionFishingRodMixin",
     "UtilityExpansionFishingHookMixin",
     "UtilityExpansionPlayerMixin",
-    "UtilityExpansionMobMixin"
+    "UtilityExpansionMobMixin",
+    "TalentLootChestMixin"
   ],
   "client": [
     "AnvilScreenMixin",
+    "FreeCameraMouseMixin",
+    "FreeCameraPlayerMixin",
+    "FreeCameraMinecraftMixin",
+    "FreeCameraHudMixin",
     "DebugScreenOverlayMixin",
     "MinecraftGpuTimingMixin",
     "XaeroMinimapHudMixin",

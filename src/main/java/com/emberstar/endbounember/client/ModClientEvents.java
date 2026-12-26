@@ -6,6 +6,7 @@ import com.emberstar.endbounember.compat.TaczCompat;
 import org.joml.Matrix4f;
 import net.minecraft.util.Mth;
 import net.neoforged.fml.ModList;
+import com.emberstar.endbounember.entity.AnahitaSwordQiEntity;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.Anahita;
 import com.emberstar.endbounember.entity.DrownedGirl;
@@ -93,7 +94,8 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.DAWN_SWORD_QI.get(), context -> new DawnSwordQiRenderer<>(context,
                 entity -> entity.isSoulFire() ? DawnSwordQiRenderer.BLUE_COLOR : DawnSwordQiRenderer.WHITE_COLOR));
         event.registerEntityRenderer(ModEntities.ANAHITA_SWORD_QI.get(), context -> new DawnSwordQiRenderer<>(context,
-                entity -> DawnSwordQiRenderer.ANAHITA_COLOR));
+                entity -> entity.isDanmaku() && entity.getDanmakuPattern() == AnahitaSwordQiEntity.DANMAKU_FAN
+                        ? DawnSwordQiRenderer.DANMAKU_FAN_COLOR : DawnSwordQiRenderer.ANAHITA_COLOR));
         event.registerEntityRenderer(ModEntities.DAWN_ARROW.get(), DawnArrowRenderer::new);
         // 判罚之雷复用原版落雷渲染器，只因实体类型不同而需要显式转型。
         event.registerEntityRenderer(ModEntities.DAWN_JUDGEMENT_THUNDER.get(),
@@ -522,7 +524,7 @@ public class ModClientEvents {
                         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
                         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - bodyYaw));
                         Matrix4f headMatrix = model.render(entity, partialTick, pose, buffers, packedLight);
-                        renderHeadHalo(model, headMatrix, entity, partialTick, pose, buffers);
+                        renderHeadHalo(model, headMatrix, entity, partialTick, pose, buffers, 1);
                     } finally {
                         pose.popPose();
                     }
@@ -540,9 +542,10 @@ public class ModClientEvents {
             super.render(entity, yaw, partialTick, pose, buffers, packedLight);
         }
 
-        /** 把星尘光环固定在头部骨骼上方，尺寸按世界单位（格）绘制。 */
-        private static void renderHeadHalo(SorceressAnimator model, Matrix4f headMatrix,
-                EmberStarSorceress entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        /** 把实际佩戴的光环固定在头部骨骼上方，尺寸按世界单位（格）绘制。 */
+        public static void renderHeadHalo(SorceressAnimator model, Matrix4f headMatrix,
+                LivingEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers, int halo) {
+            if (halo == 0) return;
             float scale = SorceressAnimator.modelScale();
             float[] pivot = model.headPivot();
             pose.pushPose();
@@ -551,11 +554,28 @@ public class ModClientEvents {
             // 模型空间平移：Head 骨骼 pivot + 头顶上方偏移
             pose.translate(pivot[0], pivot[1] + model.haloHeightBlocks() / scale,
                     pivot[2] - model.haloForwardBlocks() / scale);
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(HALO_TILT_DEGREES));
             // 抵消模型整体缩放，让光环保持原本约 1 格的世界尺寸
             pose.scale(1.0F / scale, 1.0F / scale, 1.0F / scale);
-            HaloLayers.render(pose, buffers, entity.tickCount + partialTick, 1.0F, 255);
+            renderHalo(pose, buffers, entity, partialTick, halo);
             pose.popPose();
+        }
+
+        /** 按女仆饰品舱内实际佩戴的光环类型绘制，外观与其它女仆模型保持一致。 */
+        public static void renderHalo(PoseStack pose, MultiBufferSource buffers, LivingEntity entity,
+                float partialTick, int halo) {
+            switch (halo) {
+                case 2 -> TimeHaloLayers.render(pose, buffers, entity, partialTick);
+                case 3 -> {
+                    pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(HALO_TILT_DEGREES));
+                    LifeHaloLayers.render(pose, buffers, entity.tickCount + partialTick, 1.0F, 255, -12.0F);
+                }
+                case 1 -> {
+                    pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(HALO_TILT_DEGREES));
+                    HaloLayers.render(pose, buffers, entity.tickCount + partialTick, 1.0F, 255);
+                }
+                default -> {
+                }
+            }
         }
 
         @Override

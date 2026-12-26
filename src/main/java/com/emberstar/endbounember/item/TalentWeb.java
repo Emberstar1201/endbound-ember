@@ -1,16 +1,24 @@
 package com.emberstar.endbounember.item;
 
+import com.emberstar.endbounember.Config;
 import com.emberstar.endbounember.EndboundEmber;
 import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -30,10 +38,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,7 +57,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEv
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
-import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -55,7 +66,6 @@ import java.util.List;
 
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class TalentWeb {
-    public static final int INITIAL_POINTS = 20;
     public static final int POINTS_PER_LEVEL = 5;
     public static final int COST = 5;
     public static final int NODE_COUNT = 41;
@@ -125,7 +135,19 @@ public final class TalentWeb {
     private static final String TAG_SKYFALL = TAG_ROOT + ".skyfall_ready";
     private static final String TAG_UNDYING = TAG_ROOT + ".undying_ready";
     private static final String TAG_APEX = TAG_ROOT + ".apex_ready";
-    private static final String TAG_ORE_BONUS = TAG_ROOT + ".ore_bonus_ready";
+    private static final String TAG_TREASURE_PITY = TAG_ROOT + ".treasure_pity";
+    private static final String TAG_XP_BONUS = TAG_ROOT + ".xp_bonus";
+    /** 宝藏节点 36：打开自然生成战利品箱时额外掉落稀有战利品的基础概率。 */
+    private static final float TREASURE_CHANCE = 0.10F;
+    /** 宝藏节点 36 保底：累计开启到第 5 个战利品箱必定触发。 */
+    private static final int TREASURE_PITY_LIMIT = 5;
+    private static final ResourceKey<LootTable> TREASURE_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE,
+            ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "chests/talent_treasure"));
+    /** 采集最终天赋「丰饶之赐」：用正确工具采集方块时复制本次掉落的概率。 */
+    private static final float CORE_DROP_CHANCE = 0.30F;
+    /** 丰饶之赐额外掉落触发时给予的经验与生命恢复。 */
+    private static final int CORE_DROP_XP = 2;
+    private static final float CORE_DROP_HEAL = 2.0F;
     private static final int COMBO_WINDOW = 40;
     private static final TagKey<Block> ORES = BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "ores"));
 
@@ -138,7 +160,7 @@ public final class TalentWeb {
     }
 
     private static final List<Passive> OUTER_PASSIVES = List.of(
-            new Passive(0, Attributes.ATTACK_DAMAGE, 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+            new Passive(0, Attributes.ATTACK_DAMAGE, 0.30, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
             new Passive(1, Attributes.ATTACK_DAMAGE, 2.0, AttributeModifier.Operation.ADD_VALUE),
             new Passive(16, Attributes.KNOCKBACK_RESISTANCE, 0.25, AttributeModifier.Operation.ADD_VALUE),
             new Passive(20, Attributes.MOVEMENT_SPEED, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
@@ -183,15 +205,15 @@ public final class TalentWeb {
         }
         tag.putInt(TAG_COUNT, 1);
         tag.putInt(TAG_CURRENT, 0);
-        tag.putInt(TAG_POINTS, INITIAL_POINTS);
+        tag.putInt(TAG_POINTS, Config.TALENT_WEB_INITIAL_POINTS.get());
         tag.putLong(schemeKey(0), migrated);
     }
 
     public static int points(ServerPlayer player) {
         ensureInit(player);
         CompoundTag tag = player.getPersistentData();
-        // 已有多方案存档升级后没有点数键，按初始 20 点补齐。
-        if (!tag.contains(TAG_POINTS)) tag.putInt(TAG_POINTS, INITIAL_POINTS);
+        // 旧多方案存档缺少点数键时，按配置补齐一次；已有点数不受配置变更影响。
+        if (!tag.contains(TAG_POINTS)) tag.putInt(TAG_POINTS, Config.TALENT_WEB_INITIAL_POINTS.get());
         return Math.max(0, tag.getInt(TAG_POINTS));
     }
 
@@ -357,7 +379,8 @@ public final class TalentWeb {
             to.putLong(TAG_SKYFALL, from.getLong(TAG_SKYFALL));
             to.putLong(TAG_UNDYING, from.getLong(TAG_UNDYING));
             to.putLong(TAG_APEX, from.getLong(TAG_APEX));
-            to.putLong(TAG_ORE_BONUS, from.getLong(TAG_ORE_BONUS));
+            to.putInt(TAG_TREASURE_PITY, from.getInt(TAG_TREASURE_PITY));
+            to.putFloat(TAG_XP_BONUS, from.getFloat(TAG_XP_BONUS));
             for (int i = 0; i < MAX_SCHEMES; i++) {
                 if (from.contains(schemeKey(i))) to.putLong(schemeKey(i), from.getLong(schemeKey(i)));
             }
@@ -379,6 +402,18 @@ public final class TalentWeb {
         }
     }
 
+    /** 探索根节点 23：全部经验来源 +10%，用小数余量累计避免小额经验被取整吞掉。 */
+    @SubscribeEvent
+    public static void onXpChange(PlayerXpEvent.XpChange event) {
+        if (event.isCanceled() || event.getAmount() <= 0) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || (unlocked(player) & EXPLORATION) == 0) return;
+        CompoundTag data = player.getPersistentData();
+        float bonus = event.getAmount() * 0.10F + data.getFloat(TAG_XP_BONUS);
+        int extra = (int) bonus;
+        data.putFloat(TAG_XP_BONUS, bonus - extra);
+        if (extra > 0) event.setAmount(event.getAmount() + extra);
+    }
+
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
@@ -390,16 +425,17 @@ public final class TalentWeb {
                 event.setNewDamage(event.getNewDamage() * 0.85F);
             }
         }
-        if (target instanceof Mob && target.getHealth() <= target.getMaxHealth() * 0.35F
+        // 烬锋处决：近战或玩家射出的箭命中低血量目标且原本不致命时放大本次伤害。
+        boolean apexHit = event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getSource().is(DamageTypes.ARROW);
+        if (target instanceof Mob && target.getHealth() <= target.getMaxHealth() * 0.40F
                 && event.getNewDamage() > 0.0F && event.getNewDamage() < target.getHealth() + target.getAbsorptionAmount()
-                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                && event.getSource().getDirectEntity() instanceof ServerPlayer attacker && has(attacker, COMBAT_APEX)) {
+                && apexHit && event.getSource().getEntity() instanceof ServerPlayer attacker && has(attacker, COMBAT_APEX)) {
             long now = attacker.level().getGameTime();
             CompoundTag data = attacker.getPersistentData();
             if (now >= data.getLong(TAG_APEX)) {
-                data.putLong(TAG_APEX, now + 120);
+                data.putLong(TAG_APEX, now + 80);
                 float damage = event.getNewDamage();
-                event.setNewDamage(damage + Math.min(damage * 0.75F, 12.0F));
+                event.setNewDamage(damage + Math.min(damage, 24.0F));
             }
         }
         if (event.getSource().is(DamageTypes.ARROW)
@@ -499,20 +535,26 @@ public final class TalentWeb {
         if (!(event.getBreaker() instanceof ServerPlayer player)) return;
         long mask = unlocked(player);
         BlockState state = event.getState();
-        if (state.is(ORES)) {
-            if (has(mask, 38)) event.setDroppedExperience(event.getDroppedExperience() * 2);
-            if ((mask & GATHERING_CORE) != 0 && event.getTool().isCorrectToolForDrops(state)) {
-                long now = player.level().getGameTime();
-                CompoundTag data = player.getPersistentData();
-                if (now >= data.getLong(TAG_ORE_BONUS)) {
-                    event.getDrops().stream()
-                            .filter(drop -> !drop.getItem().isEmpty() && !(drop.getItem().getItem() instanceof BlockItem))
-                            .findFirst().ifPresent(drop -> {
-                                event.getDrops().add(new ItemEntity(event.getLevel(), drop.getX(), drop.getY(), drop.getZ(),
-                                        drop.getItem().copyWithCount(1)));
-                                data.putLong(TAG_ORE_BONUS, now + 40);
-                            });
-                }
+        if (state.is(ORES) && has(mask, 38)) {
+            event.setDroppedExperience(event.getDroppedExperience() * 2);
+        }
+        // 只奖励矿石产物和成熟作物，且不复制任何方块物品，阻断普通方块放置后重复挖掘的收益循环。
+        boolean harvestable = state.is(ORES)
+                || state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+        if ((mask & GATHERING_CORE) != 0 && harvestable && event.getTool().isCorrectToolForDrops(state)
+                && player.getRandom().nextFloat() < CORE_DROP_CHANCE) {
+            boolean duplicated = false;
+            List<ItemEntity> drops = event.getDrops();
+            for (ItemEntity drop : List.copyOf(drops)) {
+                ItemStack stack = drop.getItem();
+                if (stack.isEmpty()) continue;
+                if (stack.getItem() instanceof BlockItem) continue;
+                drops.add(new ItemEntity(event.getLevel(), drop.getX(), drop.getY(), drop.getZ(), stack.copy()));
+                duplicated = true;
+            }
+            if (duplicated) {
+                player.giveExperiencePoints(CORE_DROP_XP);
+                if (player.getHealth() < player.getMaxHealth()) player.heal(CORE_DROP_HEAL);
             }
         }
         boolean extraLog = has(mask, 35) && state.is(BlockTags.LOGS);
@@ -544,10 +586,45 @@ public final class TalentWeb {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onFish(ItemFishedEvent event) {
-        if (!event.getDrops().isEmpty() && event.getEntity() instanceof ServerPlayer player
-                && has(unlocked(player), 36)) player.giveExperiencePoints(4);
+    /**
+     * 宝藏节点 36：开启自然生成的战利品箱后追加一份稀有战利品。
+     * <p>每次开箱计数一次，基础概率 {@link #TREASURE_CHANCE}；累计到第 {@link #TREASURE_PITY_LIMIT}
+     * 个箱子必定触发，触发后计数清零。奖励优先放进箱内空槽，箱子已满则掉落在箱口。</p>
+     */
+    public static void onLootChestOpened(ServerPlayer player, RandomizableContainer container) {
+        if (!has(player, 36)) return;
+        CompoundTag data = player.getPersistentData();
+        int opened = data.getInt(TAG_TREASURE_PITY) + 1;
+        boolean triggered = opened >= TREASURE_PITY_LIMIT || player.getRandom().nextFloat() < TREASURE_CHANCE;
+        if (!triggered) {
+            data.putInt(TAG_TREASURE_PITY, opened);
+            return;
+        }
+        data.putInt(TAG_TREASURE_PITY, 0);
+        if (!(container.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = container.getBlockPos();
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
+                .withLuck(player.getLuck())
+                .create(LootContextParamSets.CHEST);
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(TREASURE_LOOT_TABLE);
+        for (ItemStack stack : table.getRandomItems(params)) {
+            if (stack.isEmpty()) continue;
+            boolean stored = false;
+            for (int slot = 0; slot < container.getContainerSize(); slot++) {
+                if (container.getItem(slot).isEmpty()) {
+                    container.setItem(slot, stack);
+                    stored = true;
+                    break;
+                }
+            }
+            if (!stored) {
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+            }
+        }
+        player.displayClientMessage(Component.translatable("gui.endbound_ember.talent_web.gathering_treasure.trigger"), true);
+        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
     @SubscribeEvent
@@ -562,8 +639,10 @@ public final class TalentWeb {
         if (has(mask, 8) && player.level().getMaxLocalRawBrightness(player.blockPosition()) <= 7) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false));
         }
+        // 再生：饥饿值未满时每 2 秒恢复 2 点生命。
+        if (player.tickCount % 40 == 0 && has(mask, 7)
+                && player.getFoodData().getFoodLevel() < 20) player.heal(2.0F);
         if (player.tickCount % 100 != 0) return;
         if ((mask & SURVIVAL_WARMTH) != 0 && player.getHealth() < player.getMaxHealth()) player.heal(1.0F);
-        if (has(mask, 7) && player.getFoodData().getFoodLevel() >= 18) player.heal(1.0F);
     }
 }
