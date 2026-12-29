@@ -1,27 +1,27 @@
 {
-  "husk_girl_idle_1": {
-    "sounds": ["endbound_ember:husk_girl_idle_1"]
+  "zombie_girl_idle_1": {
+    "sounds": ["endbound_ember:zombie_girl_idle_1"]
   },
-  "husk_girl_idle_2": {
-    "sounds": ["endbound_ember:husk_girl_idle_2"]
+  "zombie_girl_idle_2": {
+    "sounds": ["endbound_ember:zombie_girl_idle_2"]
   },
-  "husk_girl_idle_3": {
-    "sounds": ["endbound_ember:husk_girl_idle_3"]
+  "zombie_girl_idle_3": {
+    "sounds": ["endbound_ember:zombie_girl_idle_3"]
   },
-  "husk_girl_idle_4": {
-    "sounds": ["endbound_ember:husk_girl_idle_4"]
+  "zombie_girl_idle_4": {
+    "sounds": ["endbound_ember:zombie_girl_idle_4"]
   },
-  "husk_girl_hust_1": {
-    "sounds": ["endbound_ember:husk_girl_hust_1"]
+  "zombie_girl_hust_1": {
+    "sounds": ["endbound_ember:zombie_girl_hust_1"]
   },
-  "husk_girl_hust_2": {
-    "sounds": ["endbound_ember:husk_girl_hust_2"]
+  "zombie_girl_hust_2": {
+    "sounds": ["endbound_ember:zombie_girl_hust_2"]
   },
-  "husk_girl_farewell_1": {
-    "sounds": ["endbound_ember:husk_girl_farewell_1"]
+  "zombie_girl_farewell_1": {
+    "sounds": ["endbound_ember:zombie_girl_farewell_1"]
   },
-  "husk_girl_eat_1": {
-    "sounds": ["endbound_ember:husk_girl_eat_1"]
+  "zombie_girl_eat_1": {
+    "sounds": ["endbound_ember:zombie_girl_eat_1"]
   },
   "human_girl_idle_1": {
     "sounds": ["endbound_ember:human_girl_idle_1"]
@@ -31,6 +31,12 @@
   },
   "human_girl_idle_3": {
     "sounds": ["endbound_ember:human_girl_idle_3"]
+  },
+  "human_girl_hust_1": {
+    "sounds": ["endbound_ember:human_girl_hust_1"]
+  },
+  "human_girl_hust_2": {
+    "sounds": ["endbound_ember:human_girl_hust_2"]
   },
   "home_bell": {
     "sounds": ["endbound_ember:home_bell"]

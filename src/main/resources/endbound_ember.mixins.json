@@ -15,6 +15,7 @@
     "ItemStackMaxDamageMixin",
     "ItemStackAutoReplaceMixin",
     "LivingEntityInventoryTotemMixin",
+    "LivingEntityDamageAccessor",
     "LivingEntityExperienceGiftMixin",
     "LivingEntityElytraSlotMixin",
     "LifeHaloFoodDataMixin",

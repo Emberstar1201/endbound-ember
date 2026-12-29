@@ -486,20 +486,20 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             };
         }
         return switch (this.random.nextInt(4)) {
-            case 0 -> EndboundEmber.HUSK_GIRL_IDLE_1.get();
-            case 1 -> EndboundEmber.HUSK_GIRL_IDLE_2.get();
-            case 2 -> EndboundEmber.HUSK_GIRL_IDLE_3.get();
-            default -> EndboundEmber.HUSK_GIRL_IDLE_4.get();
+            case 0 -> EndboundEmber.ZOMBIE_GIRL_IDLE_1.get();
+            case 1 -> EndboundEmber.ZOMBIE_GIRL_IDLE_2.get();
+            case 2 -> EndboundEmber.ZOMBIE_GIRL_IDLE_3.get();
+            default -> EndboundEmber.ZOMBIE_GIRL_IDLE_4.get();
         };
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return this.random.nextBoolean() ? EndboundEmber.HUSK_GIRL_HUST_1.get() : EndboundEmber.HUSK_GIRL_HUST_2.get();
+        return this.random.nextBoolean() ? EndboundEmber.ZOMBIE_GIRL_HUST_1.get() : EndboundEmber.ZOMBIE_GIRL_HUST_2.get();
     }
 
     @Override
-    protected net.minecraft.sounds.SoundEvent getDeathSound() { return EndboundEmber.HUSK_GIRL_FAREWELL_1.get(); }
+    protected net.minecraft.sounds.SoundEvent getDeathSound() { return EndboundEmber.ZOMBIE_GIRL_FAREWELL_1.get(); }
     @Override public boolean isSunSensitive() { return false; }
 
     /**
@@ -974,7 +974,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (!(this instanceof HumanGirl)) {
             // 走 NEUTRAL 声道：否则会随"敌对生物"音量滑块一起被压低甚至静音，导致听不到啃肉声
             level().playSound(null, getX(), getY(), getZ(),
-                    EndboundEmber.HUSK_GIRL_EAT_1.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
+                    EndboundEmber.ZOMBIE_GIRL_EAT_1.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         }
         if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
             addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 2400, 1));
@@ -1050,7 +1050,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 this.addDailyAffection(1);
                 // 驯服喂食与日常喂食体验一致，同样播放嚼肉音效（幸存者少女无专用音效，保持安静）
                 if (!(this instanceof HumanGirl)) {
-                    this.playSound(EndboundEmber.HUSK_GIRL_EAT_1.get(), 1.0F, 1.0F);
+                    this.playSound(EndboundEmber.ZOMBIE_GIRL_EAT_1.get(), 1.0F, 1.0F);
                 }
                 if (player instanceof ServerPlayer serverPlayer) {
                     ModAdvancements.award(serverPlayer, ModAdvancements.TAME_GIRL);

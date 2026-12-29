@@ -40,6 +40,13 @@ public class HumanGirl extends ZombieGirl {
     }
 
     @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return this.random.nextBoolean()
+                ? com.emberstar.endbounember.EndboundEmber.HUMAN_GIRL_HUST_1.get()
+                : com.emberstar.endbounember.EndboundEmber.HUMAN_GIRL_HUST_2.get();
+    }
+
+    @Override
     protected boolean isTamingFood(ItemStack stack) {
         return stack.getFoodProperties(this) != null;
     }

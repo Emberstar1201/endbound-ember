@@ -1,4 +1,5 @@
 {
+    "item.endbound_ember.stardust_witch_halo.void_echo": "虚无回响：有效攻击额外追加10%虚空伤害，按目标减伤前伤害计算。",
     "endbound_ember.configuration.talentWebInitialPoints": "初始天赋点数",
     "endbound_ember.configuration.talentWebInitialPoints.tooltip": "首次初始化天赋时获得的点数（0–1000000，默认 20）。中心节点免费激活，其他节点每个消耗 5 点。设为 0 时开局只有中心节点；已有点数保持不变。仅服务器配置生效。",
     "entity.endbound_ember.anahita.passive.paralyzed": "瘫痪",

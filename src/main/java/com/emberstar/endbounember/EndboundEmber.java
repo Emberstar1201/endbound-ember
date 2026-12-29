@@ -919,17 +919,19 @@ public class EndboundEmber {
             MENU_TYPES.register("companion_inventory", () -> IMenuTypeExtension.create((id, inventory, buffer) ->
                     new com.emberstar.endbounember.entity.ZombieGirl.CompanionMenu(id, inventory, buffer.readVarInt())));
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_1 = registerSound("husk_girl_idle_1");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_2 = registerSound("husk_girl_idle_2");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_3 = registerSound("husk_girl_idle_3");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_4 = registerSound("husk_girl_idle_4");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_HUST_1 = registerSound("husk_girl_hust_1");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_HUST_2 = registerSound("husk_girl_hust_2");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_FAREWELL_1 = registerSound("husk_girl_farewell_1");
-    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_EAT_1 = registerSound("husk_girl_eat_1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_IDLE_1 = registerSound("zombie_girl_idle_1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_IDLE_2 = registerSound("zombie_girl_idle_2");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_IDLE_3 = registerSound("zombie_girl_idle_3");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_IDLE_4 = registerSound("zombie_girl_idle_4");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_HUST_1 = registerSound("zombie_girl_hust_1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_HUST_2 = registerSound("zombie_girl_hust_2");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_FAREWELL_1 = registerSound("zombie_girl_farewell_1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZOMBIE_GIRL_EAT_1 = registerSound("zombie_girl_eat_1");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUMAN_GIRL_IDLE_1 = registerSound("human_girl_idle_1");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUMAN_GIRL_IDLE_2 = registerSound("human_girl_idle_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUMAN_GIRL_IDLE_3 = registerSound("human_girl_idle_3");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUMAN_GIRL_HUST_1 = registerSound("human_girl_hust_1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUMAN_GIRL_HUST_2 = registerSound("human_girl_hust_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> HOME_BELL_SOUND = registerSound("home_bell");
     public static final DeferredHolder<SoundEvent, SoundEvent> STARLIGHT = registerSound("starlight");
     public static final DeferredHolder<SoundEvent, SoundEvent> HALO_RITUAL = registerSound("halo_ritual");

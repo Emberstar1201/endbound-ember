@@ -1,4 +1,5 @@
 {
+  "item.endbound_ember.stardust_witch_halo.void_echo": "Void Echo: Effective attacks deal an additional 10% Void damage, calculated before the target's damage reductions.",
   "endbound_ember.configuration.talentWebInitialPoints": "Initial Talent Points",
   "endbound_ember.configuration.talentWebInitialPoints.tooltip": "Points granted when talent data is first initialized (0-1000000, default 20). The center node is free; other nodes cost 5 points each. 0 starts with only the center node. Existing point totals are preserved. Server config only.",
   "entity.endbound_ember.anahita.passive.paralyzed": "Paralyzed",

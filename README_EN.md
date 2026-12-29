@@ -17,7 +17,14 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 **Current development version: 1.4.3 beta 1.0 (test build, not publicly available)** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
-> **This test build is not publicly available at this time.** The changelog records development progress and does not announce a public release. Features and balance values may change during further testing.
+## 📦 Test Build and Release Status
+
+> **“Not publicly available” only means this test build has not had a public release yet. It does not mean development or maintenance has stopped, or that there is no playable build.**
+>
+> - During the test period, **the source code continues to be updated and committed**. Fixes, mechanic changes and new content will keep arriving.
+> - Testers can still get a **playable test JAR** and do not need to build from source. After an update, replace the old JAR with the new build and restart the game completely.
+> - The limited release keeps room for changes: content, balance values, animations and compatibility may still change. The changelog records development progress, not final release content.
+> - A public release date has not been set. Until then, please do not redistribute the test JAR as a stable release.
 
 ## ⚠️ Special Notice
 
@@ -46,11 +53,14 @@ These are the main changes since the 1.4.0 test build last documented in this RE
 
 #### Xingying, Witch Diaries, and Blessing
 
+- The Stardust Halo gains the passive Void Echo. Effective attacks deal an additional 10% of their damage before the target's reductions as Void damage, so a 100-damage attack adds 10 Void damage. It supports players and companions with halo-passive support, retaining the original attacker's damage credit. Fully blocked or canceled hits, Void bonus damage, and Void Erasure do not trigger another echo. Damage events and target-specific protections still apply, and the original attack's hurt cooldown is preserved.
+
 - Added an embedded model renderer for the Stardust Witch, refined animations and YSM halo rendering, and added constellation lines to the eight-pointed halo.
 - Expanded witch and reunion dialogue with pagination, a free-will topic, and further Starsea Anchoring presentation.
 - Diary entries now match the actual explored structure, including supported vanilla and modded structures. Eligible structure chests have a 35% chance to contain the matching diary; reused loot tables alone do not determine its origin.
 - Added a Witch Diaries archive to the Endbound Book. Only collected entries appear, and records remain after the physical books are lost. Legacy diaries migrate using their known entry identities.
 - Twelve distinct diaries satisfy the diary requirement for the witch's blessing without requiring expansion-mod entries. With Touhou Little Maid installed and the dialogue conditions met, players can claim Xingying's Soul Charm, containing a maid with the Xingying model and a Stardust Halo.
+- The Xingying maid's model and animations are now handled by Touhou Little Maid's native Gecko animation system. An embedded model pack is prepared automatically at startup, so walking, running, sitting, swimming and other states use the maid's native state machine instead of this mod taking over the maid renderer. Blinking, expressions, clothing visibility and ear motion are mapped to native parallel animation slots; hair and tail effects that depend on YSM-specific physics functions are not enabled yet and will be adapted later.
 
 #### Talents and Starting Points
 

@@ -13,6 +13,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Void Echo",
+      "text": "Effective attacks add 10% of their damage before the target's reductions as Void damage. A 100-damage attack adds 10 Void damage.$(br2)Melee hits, arrows, tridents, guns, and other damage with an identified attacker can trigger it. Fully blocked or canceled hits, Void Spark, and Void Erasure do not trigger another echo.$(br2)The bonus retains the attacker's damage credit, respects target-specific protections, and preserves the original attack's hurt cooldown."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Acquisition",
       "text": "The ritual must be held in the End, and the altar's center pedestal must be below Y=5 (Y ≤ 4). On a 7×7 End Stone base, place 12 display pedestals: the Stardust Cord Bracelet in the center, one Void Stardust on each of the eight ring positions at radius 3, and one Emberstar at each of the four outer cardinal positions at radius 4. Right-click any pedestal to begin, consuming 120,000 experience points and all 12 materials.$(br2)Each world rolls once when first opened: with a 10% chance, an altar ruin generates around the origin (0,0,0) on the End's lowest layer, its bottom floor centered on the origin and all 12 pedestals empty."
     },
