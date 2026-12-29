@@ -1610,6 +1610,7 @@
   "sonnet.endbound_ember.line.14.desc": "Treated as Eternal Spark II (5% max health) and ignores damage reduction; the first trigger reduces max health by that amount instead, once. Uses a higher weapon enchantment level if present.",
     "endbound_ember.sorceress.dialogue.diary.found": "Archived \"%s\". Collected %s distinct witch diaries.",
     "endbound_ember.sorceress.dialogue.diary.complete": "Xingying: You have read at least twelve different accounts of my travels... If you wish, I can give you my blessing.",
+    "endbound_ember.sorceress.dialogue.test.diaries": "Test command: diary collection topped up to %s / %s. The blessing option should now appear.",
     "endbound_ember.sorceress.dialogue.blessing_option": "I want your blessing",
     "endbound_ember.sorceress.dialogue.blessing.0": "Xingying: You remembered the roads I walked. Thank you for listening.",
     "endbound_ember.sorceress.dialogue.blessing.1": "Xingying: I left my likeness and a thread of stardust in this soul charm. Call me forth somewhere safe. Let this starlight travel beside you from now on.",

@@ -4,6 +4,44 @@
 
 ---
 
+## Touhou Little Maid（车万女仆）
+
+- 项目名称为 Touhou Little Maid（车万女仆）。
+- 作者与维护者包括 tartaric_acid（TartaricAcid，酒石酸菌）及车万女仆贡献者。
+- 源码仓库为 <https://github.com/TartaricAcid/TouhouLittleMaid>。
+- 本次参考版本为 `1.5.3-neoforge+mc1.21.1`，以项目当前依赖的 `touhou-little-maid-tXG1TkGx-sources.jar` 为代码参考。
+- 许可证原文取自上游 `1.21` 分支中声明同一版本号的固定提交 [`773681fb07f154159c8f065e8b3066fb7b7d7a1e`](https://github.com/TartaricAcid/TouhouLittleMaid/tree/773681fb07f154159c8f065e8b3066fb7b7d7a1e)。[上游 LICENSE](https://github.com/TartaricAcid/TouhouLittleMaid/blob/773681fb07f154159c8f065e8b3066fb7b7d7a1e/LICENSE) 对代码部分采用 MIT License。
+- 上游原始版权声明为 `Copyright (c) 2019-2024 tartaric_acid, for the code part`。
+
+### 战斗 AI 的参考与适配范围
+
+感谢车万女仆作者与贡献者提供的开源实现。终界余烬的丧尸娘、溺尸娘与人类少女战斗 AI 参考并适配了车万女仆攻击任务的敌我分类、可见目标筛选、目标有效性与活动范围判定、远程追击，以及持枪瞄准、走位和换弹处理方式。相关流程在本项目的 Goal AI 中重新组织，并加入少女的营地守卫、主人保护、武器切换、射界检查与不可达目标退避逻辑。
+
+主要参考文件位于上游 `com/github/tartaricacid/touhoulittlemaid/` 目录下。
+
+- `api/task/IAttackTask.java` 和 `api/task/IRangedAttackTask.java`
+- `entity/misc/DefaultMonsterType.java`
+- `entity/task/TaskAttack.java`
+- `entity/ai/brain/task/MaidMeleeAttack.java` 和 `entity/ai/brain/task/MaidRangedWalkToTarget.java`
+- `compat/gun/common/ai/GunShootTargetTask.java` 和 `compat/gun/common/ai/GunAttackStrafingTask.java`
+- `compat/gun/tacz/TacInnerCompat.java`
+
+本项目对应实现位于 `src/main/java/com/emberstar/endbounember/` 目录下。
+
+- `entity/GirlCombatRules.java`
+- `entity/ZombieGirlTargetingGoal.java`
+- `entity/GirlCombatGoal.java`
+- `entity/ZombieGirl.java`、`entity/HumanGirl.java` 和 `entity/DrownedGirl.java` 的战斗接入
+- `compat/TaczCompat.java` 的少女持枪战斗接入
+
+上游代码的 MIT 版权与许可声明随上述参考及适配保留，本项目自身代码的许可证仍见根目录 `LICENSE`。车万女仆的模型、贴图等美术资源另受上游 CC BY-NC-SA 4.0 及具体资源声明约束，代码的 MIT 许可不改变这些资源的许可条件。
+
+### 许可证原文与分发位置
+
+未经改写的上游 MIT 许可证全文保存在 [`src/main/resources/META-INF/licenses/TouhouLittleMaid-MIT.txt`](src/main/resources/META-INF/licenses/TouhouLittleMaid-MIT.txt)。构建产物同时包含 `META-INF/licenses/TouhouLittleMaid-MIT.txt` 与本文件 `META-INF/THIRD-PARTY-NOTICES.md`，以便随 JAR 保留原始版权声明、授权条款与免责声明。
+
+---
+
 ## Clean Connected Glass
 
 - 作者：aka_Jammy（发布包内署名 1_jammy）

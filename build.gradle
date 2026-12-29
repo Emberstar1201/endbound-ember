@@ -72,6 +72,12 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// 按需加入服务端行为回归测试，普通构建不包含测试类和测试场景。
+if (providers.gradleProperty('girlCombatTests').isPresent()) {
+    sourceSets.main.java.srcDir('src/gametest/java')
+    sourceSets.main.resources.srcDir('src/gametest/resources')
+}
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -106,6 +112,8 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            gameDirectory = project.file('build/run-girl-combat-tests')
+            logLevel = org.slf4j.event.Level.INFO
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 

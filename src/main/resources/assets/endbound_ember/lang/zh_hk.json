@@ -1507,6 +1507,7 @@
   "sonnet.endbound_ember.line.14.desc": "視為星火不滅 II（5% 最大生命），無視減傷；第一次觸發改為扣除等量生命上限，僅一次。武器自帶更高等級時採用武器等級。",
     "endbound_ember.sorceress.dialogue.diary.found": "已歸檔《%s》，累計收集 %s 種魔女日記。",
     "endbound_ember.sorceress.dialogue.diary.complete": "星熒：你已經讀過至少十二種我的旅途手記……如果你願意，我可以給你一份祝福。",
+    "endbound_ember.sorceress.dialogue.test.diaries": "測試指令：日記收集進度已補至 %s / %s 種，祝福選項現在應當出現。",
     "endbound_ember.sorceress.dialogue.blessing_option": "我想要你的祝福",
     "endbound_ember.sorceress.dialogue.blessing.0": "星熒：你記住了我走過的路。謝謝你願意聽我説這些。",
     "endbound_ember.sorceress.dialogue.blessing.1": "星熒：我把自己的模樣與一縷星塵留在了這張魂符裏。找一處安全的地方喚我出來吧，往後的路，讓這份星光陪你一起走。",

@@ -35,6 +35,15 @@ Endbound Ember 是一个面向 Minecraft 1.21.1 NeoForge 的原版拓展模组�
 
 以下整理自 README 上次记录的 1.4.0 测试版至当前开发版本的主要变化；未单独记录的中间版本合并说明，原有 1.4.0 更新保留在下方。
 
+#### 少女战斗 AI 重写
+
+- 驯服食物调整：丧尸娘和溺尸娘必须使用生肉，兼容通用物品标签 `c:foods/raw_meat` 中的模组生肉；腐肉不再用于驯服，仍可在驯服后喂食回血。人类少女可使用具有食物属性的原版或模组物品驯服。
+
+- 丧尸娘、溺尸娘与人类少女统一采用参考车万女仆攻击指令的索敌规则，主动寻找视野内最近的敌对生物。普通中立生物仅在自卫、保护主人或协助主人攻击时成为目标，玩家、同类少女、女仆、宠物和 NPC 保持保护。
+- 近战、弓、弩、三叉戟与 TaCZ 枪械统一使用战斗控制器，处理追击、武器切换、失去视野和战斗结束。目标持续不可见或追击停滞时会被放弃并短暂延后重试，跟随伙伴与营地守卫分别遵守主人周围范围和营地边界。
+- 远程攻击前检查射界，友军挡路时尝试安全侧移，前方是其他合法敌人时可优先清理近处敌人。停留和睡眠会停止主动战斗。
+- 修复弩的备用箭矢检查与装填扣弹，副手也可提供箭矢和枪械弹药，人类少女补齐主动捡弹药行为。修正普通弓箭的高箭速弹道补偿，并处理异常换弹状态的恢复。
+
 #### 星荧、魔女日记与祝福
 
 - 星尘魔女加入自研内嵌模型渲染，完善动作表现及 YSM 光环显示；八芒星光环新增星座连线效果。
@@ -597,7 +606,8 @@ Endbound Ember 是一个面向 Minecraft 1.21.1 NeoForge 的原版拓展模组�
 
 ### 驯服、背包与装备
 
-- 可使用腐肉和生肉驯服丧尸娘与溺尸娘。
+- 使用生肉驯服丧尸娘与溺尸娘，支持通用物品标签 `c:foods/raw_meat` 中的原版及模组生肉。腐肉不能驯服，但仍可给已驯服个体回血。
+- 人类少女可使用任意具有食物属性的原版或模组食物驯服。
 - 驯服后右键打开伙伴背包。
 - 提供 6 个装备槽和 64 格伙伴背包。
 - 前四个装备槽分别对应头盔、胸甲、护腿和靴子。
@@ -667,6 +677,8 @@ Endbound Ember 美术资源 by Emberstar，采用 CC BY-NC-SA 4.0 协议授权�
 Minecraft、NeoForge 及其相关资产属于各自权利人。本项目不声称拥有 Mojang 或 NeoForged 的商标及官方资产所有权。
 
 ### 第三方开源组件
+
+少女战斗 AI 参考并适配了 **Touhou Little Maid（车万女仆）** 的攻击任务与持枪战斗流程，感谢 tartaric_acid（酒石酸菌）及贡献者。参考版本为 `1.5.3-neoforge+mc1.21.1`，上游代码采用 MIT License。原始版权声明 `Copyright (c) 2019-2024 tartaric_acid, for the code part`、参考文件与适配范围见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md#touhou-little-maid车万女仆)，许可证原文随 JAR 保存在 `META-INF/licenses/TouhouLittleMaid-MIT.txt`。上游美术资源按其单独声明的许可处理。[上游源码](https://github.com/TartaricAcid/TouhouLittleMaid)
 
 祛魔台保留 **Dis-Enchanting-Table**（Cursee Development，Minecraft 1.21.1 分支，Unlicense）的原有来源署名、矮台顶面与侧面纹理。当前 GUI 背景及分页合并、拆分、导出交互适配自 **EnchantmentCustomTable**（River Quinn / HatanoKawa，上游声明 MIT）；上游许可原文及其 MDK 模板范围说明见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md)。
 

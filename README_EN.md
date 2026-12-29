@@ -35,6 +35,15 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 These are the main changes since the 1.4.0 test build last documented in this README. Intermediate versions are grouped together; the original 1.4.0 notes remain below.
 
+#### Companion Combat AI Rework
+
+- Taming food has changed. Zombie girls and drowned girls now require raw meat, including modded items in the common `c:foods/raw_meat` item tag. Rotten flesh still heals tamed girls but can no longer tame them. Human girls accept vanilla or modded items that provide food properties.
+
+- Zombie girls, drowned girls, and human girls now share targeting rules inspired by Touhou Little Maid's attack task. They acquire the nearest visible hostile. Neutral creatures become targets for self-defense or assistance with the owner's combat. Players, companion girls, maids, pets, and NPCs remain protected.
+- One combat controller handles melee, bows, crossbows, tridents, and TaCZ guns, including pursuit, weapon changes, lost visibility, and cleanup. Companions abandon persistently hidden or unreachable targets and briefly delay retries. Following companions and camp guards respect the owner's combat area and camp boundaries respectively.
+- Ranged companions check their firing line, try safe lateral movement around friendly blockers, and may switch to a closer eligible enemy blocking the shot. Stay orders and sleep stop active combat.
+- Fixed reserve-arrow detection and ammunition consumption for crossbows. Offhand items can supply arrows and gun ammunition, and human girls now register ammunition pickup behavior. Corrected high-speed bow trajectory compensation and added recovery from orphaned reload states.
+
 #### Xingying, Witch Diaries, and Blessing
 
 - Added an embedded model renderer for the Stardust Witch, refined animations and YSM halo rendering, and added constellation lines to the eight-pointed halo.
@@ -537,7 +546,8 @@ These are the main changes since the 1.4.0 test build last documented in this RE
 
 ### Taming, Backpack and Equipment
 
-- Zombie Girl and Drowned Girl can be tamed with rotten flesh and raw meat.
+- Zombie girls and drowned girls require raw meat for taming, including vanilla and modded items in the common `c:foods/raw_meat` item tag. Rotten flesh still heals tamed girls but can no longer tame them.
+- Human girls accept any vanilla or modded item that provides food properties for taming.
 - After taming, right-click to open the companion backpack.
 - Provides 6 equipment slots and 64 slots of companion storage.
 - The first four equipment slots correspond to helmet, chestplate, leggings and boots.
@@ -605,6 +615,8 @@ Notes:
 Minecraft, NeoForge and their related assets belong to their respective rights holders. This project does not claim ownership of Mojang's or NeoForged's trademarks or official assets.
 
 ### Third-Party Open-Source Components
+
+The companion combat AI references and adapts the attack tasks and gun-combat flow of **Touhou Little Maid**. Thanks to tartaric_acid (TartaricAcid) and the contributors. The referenced version is `1.5.3-neoforge+mc1.21.1`, whose upstream code is licensed under MIT. The original notice, `Copyright (c) 2019-2024 tartaric_acid, for the code part`, and the reference and adaptation scope are documented in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md#touhou-little-maid车万女仆). The unchanged upstream license is bundled in the JAR at `META-INF/licenses/TouhouLittleMaid-MIT.txt`. Upstream art assets remain subject to their separately stated licenses. [Upstream source](https://github.com/TartaricAcid/TouhouLittleMaid)
 
 The disenchantment table retains attribution to **Dis-Enchanting-Table** (Cursee Development, Minecraft 1.21.1 branch, Unlicense), including its short-table top and side textures. The current GUI assets and paginated merging, splitting and export interactions are adapted from **EnchantmentCustomTable** (River Quinn / HatanoKawa, declared MIT). The upstream license text and its MDK-template scope caveat are preserved in [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
 

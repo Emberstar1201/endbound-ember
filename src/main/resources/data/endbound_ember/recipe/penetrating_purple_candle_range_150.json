@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "DLD",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "endbound_ember:penetrating_purple_candle_range_100"
+    }
+  },
+  "result": {
+    "id": "endbound_ember:penetrating_purple_candle_range_150",
+    "count": 1
+  }
+}

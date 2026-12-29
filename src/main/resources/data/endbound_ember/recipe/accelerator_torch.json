@@ -1,14 +1,17 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "G",
-    "T",
-    "R"
+    " D ",
+    "DLD",
+    " D "
   ],
   "key": {
-    "G": {"item": "minecraft:glowstone"},
-    "T": {"item": "minecraft:torch"},
-    "R": {"item": "minecraft:redstone"}
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "endbound_ember:penetrating_torch_range_200"
+    }
   },
   "result": {
     "id": "endbound_ember:accelerator_torch",

@@ -1,6 +1,14 @@
+/*
+ * Companion gun-combat flow references Touhou Little Maid's TacInnerCompat (MIT).
+ * Upstream: https://github.com/TartaricAcid/TouhouLittleMaid
+ * Upstream notice: Copyright (c) 2019-2024 tartaric_acid, for the code part
+ * License: META-INF/licenses/TouhouLittleMaid-MIT.txt
+ * Reference files and adaptation scope: THIRD-PARTY-NOTICES.md
+ */
 package com.emberstar.endbounember.compat;
 
 import com.emberstar.endbounember.entity.ZombieGirl;
+import com.emberstar.endbounember.entity.GirlCombatRules;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IAmmo;
@@ -99,6 +107,16 @@ public final class TaczCompat {
     public static int getGunTotalAmmo(ZombieGirl girl, ItemStack gunStack) {
         if (!LOADED || !isGun(gunStack)) return 0;
         int total = ((IGun) gunStack.getItem()).getCurrentAmmoCount(gunStack);
+        IGun gun = (IGun) gunStack.getItem();
+        var index = TimelessAPI.getCommonGunIndex(gun.getGunId(gunStack)).orElse(null);
+        if (index != null && index.getGunData().getBolt() != Bolt.OPEN_BOLT && gun.hasBulletInBarrel(gunStack)) total++;
+        ItemStack offhand = girl.getOffhandItem();
+        if (offhand.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gunStack, offhand)) {
+            if (box.isCreative(offhand)) return Integer.MAX_VALUE / 2;
+            total += box.getAmmoCount(offhand);
+        } else if (offhand.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gunStack, offhand)) {
+            total += offhand.getCount();
+        }
         for (int slot = 0; slot < girl.getCompanionInventorySize(); slot++) {
             ItemStack stack = girl.getCompanionStack(slot);
             if (stack.isEmpty()) continue;
@@ -197,8 +215,11 @@ public final class TaczCompat {
     }
 
     public static int rangeSquared(ItemStack stack) {
+        if (!isGun(stack)) return 16 * 16;
         IGun gun = (IGun) stack.getItem();
-        return switch (TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).orElseThrow().getType()) {
+        var index = TimelessAPI.getCommonGunIndex(gun.getGunId(stack)).orElse(null);
+        if (index == null) return 16 * 16;
+        return switch (index.getType()) {
             case "sniper" -> 48 * 48;
             case "shotgun", "pistol", "smg" -> 16 * 16;
             default -> 32 * 32;
@@ -216,6 +237,7 @@ public final class TaczCompat {
     }
 
     public static int attack(ZombieGirl girl, LivingEntity target) {
+        if (!GirlCombatRules.canFight(girl) || !girl.canAttack(target)) return 2;
         IGunOperator operator = IGunOperator.fromLivingEntity(girl);
         // 未拔枪时瞄准进度始终为零，不能等到 shoot 返回 NOT_DRAW 才补拔枪。
         var data = operator.getDataHolder();
@@ -223,18 +245,18 @@ public final class TaczCompat {
             draw(girl);
             return 2;
         }
-        if (operator.getSynDrawCoolDown() > 0 || operator.getSynIsBolting() || isReloading(girl)) return 1;
+        // 旧的重入拔枪可能留下“正在换弹但没有起始时间”的孤立状态，重新拔枪即可恢复。
+        if (data.reloadStateType.isReloading() && data.reloadTimestamp < 0) {
+            draw(girl);
+            return 2;
+        }
+        if (operator.getSynDrawCoolDown() > 0 || data.isBolting || data.reloadStateType.isReloading()) return 1;
         operator.aim(true);
         if (data.aimingProgress < 0.99F || operator.getSynShootCoolDown() > 0) return 1;
 
         Vec3 eye = girl.getEyePosition();
         Vec3 end = target.getEyePosition();
-        // 瞄准线被主人或同伴挡住时，等待射界清空。
-        for (LivingEntity other : girl.level().getEntitiesOfClass(LivingEntity.class,
-                new net.minecraft.world.phys.AABB(eye, end).inflate(0.3),
-                e -> e != girl && e != target && e.isAlive() && !e.isSpectator())) {
-            if (other.getBoundingBox().inflate(0.15).clip(eye, end).isPresent()) return 2;
-        }
+        if (GirlCombatRules.firstShotBlocker(girl, target) != null) return 2;
         Vec3 delta = end.subtract(eye);
         float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance()));
         float yaw = (float) -Math.toDegrees(Math.atan2(delta.x, delta.z));

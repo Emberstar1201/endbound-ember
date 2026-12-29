@@ -1,13 +1,18 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
-      "item": "endbound_ember:penetrating_glowstone"
-    },
-    {
-      "item": "minecraft:glowstone_dust"
-    }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "DLD",
+    " D "
   ],
+  "key": {
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "endbound_ember:penetrating_glowstone"
+    }
+  },
   "result": {
     "id": "endbound_ember:penetrating_glowstone_range_100",
     "count": 1

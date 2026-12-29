@@ -150,6 +150,12 @@ public class ZombieGirlEvents {
      */
     @SubscribeEvent
     public static void onLivingAttack(LivingIncomingDamageEvent event) {
+        LivingEntity sourceGirl = event.getSource().getEntity() instanceof ZombieGirl girl ? girl
+                : event.getSource().getDirectEntity() instanceof ZombieGirl girl ? girl : null;
+        if (sourceGirl instanceof ZombieGirl girl && GirlCombatRules.isProtected(girl, event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         // 只允许当前挑战者的少女助战；待机、准备及其他玩家的少女仍不能误伤阿娜希塔。
         if (event.getEntity() instanceof Anahita boss
                 && (event.getSource().getEntity() instanceof ZombieGirl girl
@@ -208,7 +214,7 @@ public class ZombieGirlEvents {
 
         // 反击机制：玩家、同类与友好白名单不构成攻击者，已在 isHostileAttacker 中排除
         if (victim instanceof ZombieGirl girl) {
-            girl.setTarget(attacker);
+            girl.assistAgainst(attacker);
             tryGirlCallForHelp(girl, attacker);
         }
 
@@ -226,14 +232,15 @@ public class ZombieGirlEvents {
                 player.getBoundingBox().inflate(WILD_ASSIST_RADIUS),
                 candidate -> candidate.isAlive() && !candidate.isTamed() && !candidate.isCampGuard()
                         && candidate.getTarget() != attacker)) {
-            girl.setTarget(attacker);
+            girl.assistAgainst(attacker);
         }
     }
 
     /** 反击与增援只针对敌对生物；玩家、同类、友好白名单及玩家所属实体（如驯服狼、铁傀儡）不触发。 */
     private static boolean isHostileAttacker(LivingEntity attacker) {
         if (attacker instanceof Player || attacker instanceof ZombieGirl || attacker instanceof Anahita) return false;
-        if (ZombieGirl.isFriendlySoul(attacker.getType()) || ZombieGirl.isProtectedMaid(attacker.getType())) return false;
+        if (ZombieGirl.isProtectedMaid(attacker.getType()) || attacker instanceof net.minecraft.world.entity.TamableAnimal
+                || attacker instanceof net.minecraft.world.entity.npc.Npc) return false;
         // 玩家召唤/驯服的实体（狼、铁傀儡、雪傀儡等）攻击少女时不触发增援
         if (attacker instanceof net.minecraft.world.entity.OwnableEntity ownable) {
             if (ownable.getOwner() instanceof Player) return false;
@@ -258,7 +265,7 @@ public class ZombieGirlEvents {
         for (ZombieGirl ally : girl.level().getEntitiesOfClass(ZombieGirl.class,
                 girl.getBoundingBox().inflate(GIRL_CALL_RADIUS),
                 candidate -> candidate != girl && candidate.isAlive() && candidate.getTarget() == null)) {
-            ally.setTarget(attacker);
+            ally.assistAgainst(attacker);
         }
     }
 
@@ -284,7 +291,7 @@ public class ZombieGirlEvents {
             ZombieGirl fighter = spawnReinforcementGirl(level, victim);
             if (fighter != null) {
                 fighter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-                fighter.setTarget(attacker);
+                fighter.assistAgainst(attacker);
             }
         }
         for (int i = 0; i < healerCount; i++) {

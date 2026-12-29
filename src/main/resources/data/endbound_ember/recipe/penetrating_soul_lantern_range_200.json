@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "DLD",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "endbound_ember:penetrating_soul_lantern_range_150"
+    }
+  },
+  "result": {
+    "id": "endbound_ember:penetrating_soul_lantern_range_200",
+    "count": 1
+  }
+}

@@ -53,6 +53,11 @@ public final class SorceressDiaries {
     public static Entry forStructure(String structure) { return STRUCTURES.get(structure); }
     public static Entry entry(String id) { return ENTRIES.get(id); }
     public static Entry legacy(int id) { return LEGACY.get(id); }
+    /** 供测试指令遍历篇目；按 id 排序保证每次补收集顺序稳定。 */
+    public static java.util.List<Entry> all() {
+        return ENTRIES.values().stream().sorted(java.util.Comparator.comparing(Entry::id)).toList();
+    }
+    public static int size() { return ENTRIES.size(); }
     public static Component title(String id) { return Component.translatable(KEY + "title." + id); }
 
     public static ItemStack createDiary(net.minecraft.world.level.Level level, int id) {

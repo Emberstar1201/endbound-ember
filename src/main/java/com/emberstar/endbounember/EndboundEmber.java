@@ -922,6 +922,7 @@ public class EndboundEmber {
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_1 = registerSound("husk_girl_idle_1");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_2 = registerSound("husk_girl_idle_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_3 = registerSound("husk_girl_idle_3");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_IDLE_4 = registerSound("husk_girl_idle_4");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_HUST_1 = registerSound("husk_girl_hust_1");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_HUST_2 = registerSound("husk_girl_hust_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSK_GIRL_FAREWELL_1 = registerSound("husk_girl_farewell_1");
@@ -1566,6 +1567,10 @@ public class EndboundEmber {
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
     public EndboundEmber(IEventBus modEventBus, ModContainer modContainer) {
+        // 在女仆客户端资源加载、服务端模型列表扫描前准备内嵌模型包。
+        if (ModList.get().isLoaded("touhou_little_maid")) {
+            com.emberstar.endbounember.compat.tlm.SorceressMaidModelPack.install();
+        }
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
         // 无论长矛回溯模组是否加载，都需要先触发 SpearCompat 类加载，

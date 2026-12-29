@@ -1658,6 +1658,7 @@
     "sonnet.endbound_ember.line.14.desc":  "视为星火不灭 II（5% 最大生命），无视减伤；第一次触发改为扣除等量生命上限，仅一次。武器自带更高等级时采用武器等级。",
     "endbound_ember.sorceress.dialogue.diary.found": "已归档《%s》，累计收集 %s 种魔女日记。",
     "endbound_ember.sorceress.dialogue.diary.complete": "星荧：你已经读过至少十二种我的旅途手记……如果你愿意，我可以给你一份祝福。",
+    "endbound_ember.sorceress.dialogue.test.diaries": "测试指令：日记收集进度已补至 %s / %s 种，祝福选项现在应当出现。",
     "endbound_ember.sorceress.dialogue.blessing_option": "我想要你的祝福",
     "endbound_ember.sorceress.dialogue.blessing.0": "星荧：你记住了我走过的路。谢谢你愿意听我说这些。",
     "endbound_ember.sorceress.dialogue.blessing.1": "星荧：我把自己的模样与一缕星尘留在了这张魂符里。找一处安全的地方唤我出来吧，往后的路，让这份星光陪你一起走。",

@@ -1,13 +1,18 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
-      "item": "minecraft:beacon"
-    },
-    {
-      "item": "minecraft:glowstone_dust"
-    }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "DLD",
+    " D "
   ],
+  "key": {
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "minecraft:beacon"
+    }
+  },
   "result": {
     "id": "endbound_ember:penetrating_beacon",
     "count": 1

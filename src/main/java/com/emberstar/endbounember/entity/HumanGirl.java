@@ -27,20 +27,21 @@ public class HumanGirl extends ZombieGirl {
         this.goalSelector.removeAllGoals(goal -> true);
         this.targetSelector.removeAllGoals(goal -> true);
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new RangedThreatEscapeGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new TamedFollowOwnerGoal(this, 1.15D));
         this.goalSelector.addGoal(2, new ArrowRecoveryGoal(this));
-        this.goalSelector.addGoal(3, new ConditionalMeleeAttackGoal(this));
-        this.goalSelector.addGoal(3, new GunAttackGoal(this));
-        this.goalSelector.addGoal(3, new StationaryBowAttackGoal(this));
-        this.goalSelector.addGoal(3, new StationaryCrossbowAttackGoal(this));
-        this.goalSelector.addGoal(3, new TridentAttackGoal(this));
+        this.goalSelector.addGoal(2, new AmmoPickupGoal(this));
+        this.goalSelector.addGoal(3, new GirlCombatGoal(this));
         this.goalSelector.addGoal(4, this.handCrankWork);
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new ZombieGirlTargetingGoal(this));
+    }
+
+    @Override
+    protected boolean isTamingFood(ItemStack stack) {
+        return stack.getFoodProperties(this) != null;
     }
 
     @Override

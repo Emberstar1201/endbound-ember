@@ -1,13 +1,18 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
-      "item": "minecraft:shroomlight"
-    },
-    {
-      "item": "minecraft:glowstone_dust"
-    }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "DLD",
+    " D "
   ],
+  "key": {
+    "D": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "L": {
+      "item": "minecraft:shroomlight"
+    }
+  },
   "result": {
     "id": "endbound_ember:penetrating_shroomlight",
     "count": 1

@@ -135,6 +135,24 @@ public final class SorceressDialogue {
         if (progress != null) progress.diaries.forEach(id -> SorceressDiaries.unlock(player, id));
     }
 
+    /** 测试指令入口：补齐至十二种不同日记，并同步图鉴解锁，效果与真实拾取一致。 */
+    private static int collectTestDiaries(ServerPlayer player) {
+        DialogueData data = DialogueData.get(player.getServer());
+        Progress progress = data.players.computeIfAbsent(player.getUUID(), id -> new Progress());
+        int added = 0;
+        for (SorceressDiaries.Entry entry : SorceressDiaries.all()) {
+            if (progress.diaries.size() >= 12) break;
+            if (progress.diaries.add(entry.id())) {
+                SorceressDiaries.unlock(player, entry.id());
+                added++;
+            }
+        }
+        data.setDirty();
+        player.displayClientMessage(Component.translatable(KEY + "test.diaries", progress.diaries.size(),
+                SorceressDiaries.size()), false);
+        return added;
+    }
+
     private static boolean hasAllDiaries(Progress progress) {
         // 扩展模组篇目不成为祝福的强制依赖；十二种不同见闻即可，旧档满收集仍然有效。
         return progress.diaries.size() >= 12;
@@ -196,6 +214,10 @@ public final class SorceressDialogue {
         // 命令只暴露不带含义的数字动作，不提供倾向或奖励映射建议。
         event.getDispatcher().register(Commands.literal("stardust_dialogue")
                 .requires(source -> source.getEntity() instanceof ServerPlayer)
+                // 测试用：直接把十二种日记记为已收集，省去逐本寻找；不改变结局、领取等其他进度。
+                .then(Commands.literal("collect_diaries")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> collectTestDiaries(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("token", StringArgumentType.word())
                 .then(Commands.argument("question", IntegerArgumentType.integer(0, 5))
                 .then(Commands.argument("action", IntegerArgumentType.integer(0, ACTION_FREE_WILL))

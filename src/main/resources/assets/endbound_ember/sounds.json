@@ -8,6 +8,9 @@
   "husk_girl_idle_3": {
     "sounds": ["endbound_ember:husk_girl_idle_3"]
   },
+  "husk_girl_idle_4": {
+    "sounds": ["endbound_ember:husk_girl_idle_4"]
+  },
   "husk_girl_hust_1": {
     "sounds": ["endbound_ember:husk_girl_hust_1"]
   },

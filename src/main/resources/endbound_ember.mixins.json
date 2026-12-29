@@ -46,6 +46,7 @@
     "GoetyApostleFlightMixin",
     "CarryOnPickupHandlerMixin",
     "TouhouMaidTargetMixin",
+    "TouhouMaidGunEquipMixin",
     "RagnarokTraitMixin",
     "AnvilMechanicsMixin",
     "CombatExpansionPlayerMixin",

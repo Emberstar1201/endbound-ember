@@ -49,6 +49,14 @@ public final class SorceressAnimator {
     private static final float HALO_HEIGHT_BLOCKS = 0.56F;
     private static final float HALO_FORWARD_BLOCKS = 0.10F;
 
+    /** 除待机演出外按实体状态叠加的动作；权重逐帧渐变，避免切换时突然跳姿。 */
+    private static final String[] STATE_ANIMATIONS = {"walk", "run", "jump", "sneak", "swim", "ride", "sit", "sleep"};
+    /** 原版步行姿态完成一个完整循环约需 9.43 的 limbSwing，对应动画 1 秒，故乘以 0.106 换算。 */
+    private static final double LIMB_SWING_TO_ANIM_SECONDS = 0.106;
+
+    /** 女仆坐姿判定由兼容模块注入，避免客户端渲染器直接依赖车万女仆的类。 */
+    private static java.util.function.Predicate<LivingEntity> sittingPose = entity -> false;
+
     private static SorceressAnimator instance;
 
     private final SorceressGeometry geometry;
@@ -72,13 +80,20 @@ public final class SorceressAnimator {
         return instance;
     }
 
+    /** 注册女仆坐姿判定；传入的判定应对非女仆实体返回 false。 */
+    public static void setSittingPoseProvider(java.util.function.Predicate<LivingEntity> provider) {
+        sittingPose = provider;
+    }
+
     private static final class EntityState {
         final SorceressMolang molang = new SorceressMolang();
         final float[] rotation;
         final float[] position;
         final float[] scale;
         final Matrix4f[] matrices;
+        final Map<String, Float> stateWeights = new java.util.HashMap<>();
         double lastLifeSeconds = -1.0;
+        double airSeconds;
         float headYaw;
         float headPitch;
 
@@ -110,7 +125,10 @@ public final class SorceressAnimator {
         updateHeadLook(entity, state, partialTick);
 
         SorceressMolang molang = state.molang;
-        molang.beginFrame(0.0, lifeSeconds, 0.0, 0.0, 0.0, state.headYaw, state.headPitch);
+        molang.beginFrame(0.0, lifeSeconds, entity.walkAnimation.speed(partialTick) * 5.0,
+                (entity.getY() - entity.yo) * 20.0,
+                Mth.wrapDegrees(entity.yBodyRot - entity.yBodyRotO) * 20.0,
+                state.headYaw, state.headPitch);
 
         Arrays.fill(state.rotation, 0.0F);
         Arrays.fill(state.position, 0.0F);
@@ -154,11 +172,111 @@ public final class SorceressAnimator {
                 }
             }
         }
+        applyStateAnimations(entity, state, molang, lifeSeconds, partialTick, dt);
         molang.advance(dt);
 
         computeBoneMatrices(state);
         drawGeometry(state, pose, buffers, light);
         return headBone != null ? state.matrices[headBone.index] : new Matrix4f();
+    }
+
+    /**
+     * 依据实体当前状态叠加行走、奔跑、跳跃、游泳、骑乘、坐下与睡眠动作。
+     * 各动作保留独立权重并在帧间平滑过渡，权重为 0 时不参与计算。
+     */
+    private void applyStateAnimations(LivingEntity entity, EntityState state, SorceressMolang molang,
+            double lifeSeconds, float partialTick, double dt) {
+        String target = null;
+        float targetWeight = 0.0F;
+        if (entity.isSleeping()) {
+            target = "sleep";
+            targetWeight = 1.0F;
+        } else if (sittingPose.test(entity)) {
+            target = "sit";
+            targetWeight = 1.0F;
+        } else if (entity.isPassenger()) {
+            target = "ride";
+            targetWeight = 1.0F;
+        } else if (entity.isSwimming()) {
+            target = "swim";
+            targetWeight = 1.0F;
+        } else if (!entity.onGround() && !entity.isNoGravity()) {
+            target = "jump";
+            targetWeight = 1.0F;
+        } else if (entity.isCrouching()) {
+            target = "sneak";
+            targetWeight = 1.0F;
+        } else {
+            // 步态强度取自实际水平速度：普通行走即接近满幅度，停下即回落到纯待机。
+            // 客户端远端实体主要由位置插值移动，不能用可能为零的 deltaMovement 决定动作幅度。
+            float moving = Mth.clamp(entity.walkAnimation.speed(partialTick), 0.0F, 1.0F);
+            if (moving > 0.03F) {
+                target = entity.isSprinting() || moving > 0.8F ? "run" : "walk";
+                targetWeight = Mth.clamp(moving / 0.32F, 0.0F, 1.0F);
+            }
+        }
+        // 魔女常驻悬浮，只有实际播放跳跃时才推进腾空计时。
+        state.airSeconds = "jump".equals(target) ? state.airSeconds + dt : 0.0;
+
+        float fade = Mth.clamp((float) (dt * 12.0), 0.0F, 1.0F);
+        for (String name : STATE_ANIMATIONS) {
+            float goal = name.equals(target) ? targetWeight : 0.0F;
+            float weight = state.stateWeights.getOrDefault(name, 0.0F);
+            weight += (goal - weight) * fade;
+            if (weight < 0.002F) {
+                weight = 0.0F;
+            }
+            state.stateWeights.put(name, weight);
+            if (weight <= 0.0F) {
+                continue;
+            }
+            SorceressAnimations.Animation animation = animations.get(name);
+            if (animation == null) {
+                continue;
+            }
+            double time;
+            if (name.equals("walk") || name.equals("run")) {
+                // 用原版步态相位驱动摆动，落步与移动距离同步，避免固定频率造成的滑步。
+                time = entity.walkAnimation.position(partialTick) * LIMB_SWING_TO_ANIM_SECONDS;
+            } else if (name.equals("jump")) {
+                // 跳跃只播放一次并停在空中姿态，不做循环。
+                time = Math.min(state.airSeconds, Math.max(0.0, animation.length - 0.02));
+            } else {
+                time = lifeSeconds;
+            }
+            double animTime = name.equals("jump") ? time : animation.timeAt(time);
+            molang.setAnimTime(animTime);
+            for (MolangExpression.Expr statement : animation.timeline) {
+                statement.eval(molang);
+            }
+            for (Map.Entry<String, SorceressAnimations.BoneAnim> entry : animation.bones.entrySet()) {
+                SorceressGeometry.Bone bone = geometry.bonesByName.get(entry.getKey());
+                if (bone == null) {
+                    continue;
+                }
+                SorceressAnimations.BoneAnim boneAnim = entry.getValue();
+                int base = bone.index * 3;
+                if (boneAnim.rotation != null) {
+                    double[] r = boneAnim.rotation.evaluate(animTime, molang);
+                    state.rotation[base] += (float) r[0] * weight;
+                    state.rotation[base + 1] += (float) r[1] * weight;
+                    state.rotation[base + 2] += (float) r[2] * weight;
+                }
+                if (boneAnim.position != null) {
+                    double[] p = boneAnim.position.evaluate(animTime, molang);
+                    state.position[base] += (float) p[0] * weight;
+                    state.position[base + 1] += (float) p[1] * weight;
+                    state.position[base + 2] += (float) p[2] * weight;
+                }
+                if (boneAnim.scale != null) {
+                    // 缩放以 1 为基准按权重插值，避免未满权重时整体缩小。
+                    double[] s = boneAnim.scale.evaluate(animTime, molang);
+                    state.scale[base] *= (float) (1.0D + (s[0] - 1.0D) * weight);
+                    state.scale[base + 1] *= (float) (1.0D + (s[1] - 1.0D) * weight);
+                    state.scale[base + 2] *= (float) (1.0D + (s[2] - 1.0D) * weight);
+                }
+            }
+        }
     }
 
     /** 头部骨骼 pivot（模型坐标），用于把光环放在头顶上方。 */
