@@ -1,0 +1,26 @@
+{
+  "name": "超级血月",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:clock",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "endbound_ember:textures/gui/book/lunar/super_blood.png"
+      ],
+      "title": "超级血月",
+      "text": "外观示意：展示色调与相对大小。实际画面会随月相、资源包和光影变化。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "事件效果",
+      "text": "鲜红色巨月，可见直径约 2 倍。怪物自然生成容量提高到 4.5 倍，默认禁止睡眠跳夜；和平难度不强行生成怪物。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "何时出现",
+      "text": "自然触发：仅限满月，所有超级事件共用至少 20 个世界日的间隔。同时遵守特殊事件共用的 4 日间隔。$(br2)本书列出默认效果；服务器配置可以调整概率、间隔和倍率。"
+    }
+  ]
+}

@@ -61,6 +61,8 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Inventory;
@@ -104,6 +106,10 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * 客户端不添加盔甲渲染层，所以装备只生效，不会覆盖 Alex 细手模型。
  */
 public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttackMob {
+    private static final EntityDataAccessor<ItemStack> MEAL_ITEM =
+            SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Long> MEAL_END =
+            SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> SKIN_VARIANT =
             SynchedEntityData.defineId(ZombieGirl.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ORDERED_SIT =
@@ -119,6 +125,10 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private static final String COMPANION_INVENTORY_TAG = "CompanionInventory";
     private static final String ORDERED_SIT_TAG = "OrderedSit";
     private static final String AFFECTION_TAG = "Affection";
+    private static final String MEMORY_STAGE_TAG = "MemoryStage";
+    private static final String LAST_GIFT_DAY_TAG = "LastAffectionGiftDay";
+    private static final String MEMORY_BOOK_STAGE_TAG = "EndboundMemoryStage";
+    private static final int[] MEMORY_THRESHOLDS = {20, 50, 80};
     private static final String AFFECTION_DAY_TAG = "AffectionDay";
     private static final String COMPANIONSHIP_DAY_TAG = "CompanionshipDay";
     private static final String DAILY_AFFECTION_TAG = "DailyAffection";
@@ -138,6 +148,9 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     private long affectionDay = -1L;
     private long companionshipDay = -1L;
     private int dailyAffection;
+    private int memoryStage;
+    private long lastGiftDay = -1L;
+    private long lastGiftNoSpaceNoticeDay = -1L;
     @Nullable private BlockPos campGuardCenter;
     /** 仅保存 27 格少女物品栏（3×9）；前 6 格菜单槽位是实体实际装备槽的代理。 */
     private long companionInventoryRevision;
@@ -198,6 +211,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         // 无敌时可移动目标，野生与驯服状态都会四处走动
         this.goalSelector.addGoal(6, new SafeRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(1, new GirlMealPauseGoal(this));
         this.goalSelector.addGoal(7, new WildWanderGoal(this));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -212,6 +226,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         builder.define(OWNER_UUID, "");
         builder.define(AFFECTION, 0);
         builder.define(HAND_CRANK_JOB, false);
+        builder.define(MEAL_ITEM, ItemStack.EMPTY);
+        builder.define(MEAL_END, 0L);
     }
 
     public boolean hasHandCrankJob() {
@@ -229,6 +245,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         tag.putInt(SKIN_VARIANT_TAG, this.getSkinVariant());
         tag.putBoolean(ORDERED_SIT_TAG, this.isOrderedToSit());
         tag.putInt(AFFECTION_TAG, this.getAffection());
+        tag.putInt(MEMORY_STAGE_TAG, this.memoryStage);
+        tag.putLong(LAST_GIFT_DAY_TAG, this.lastGiftDay);
         tag.putLong(AFFECTION_DAY_TAG, this.affectionDay);
         tag.putLong(COMPANIONSHIP_DAY_TAG, this.companionshipDay);
         tag.putInt(DAILY_AFFECTION_TAG, this.dailyAffection);
@@ -246,7 +264,12 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (tag.hasUUID(OWNER_TAG)) this.setOwnerUUID(tag.getUUID(OWNER_TAG));
         if (tag.contains(SKIN_VARIANT_TAG)) this.setSkinVariant(tag.getInt(SKIN_VARIANT_TAG));
         if (tag.contains(ORDERED_SIT_TAG)) this.setOrderedToSit(tag.getBoolean(ORDERED_SIT_TAG));
-        if (tag.contains(AFFECTION_TAG)) this.setAffection(tag.getInt(AFFECTION_TAG));
+        int savedAffection = tag.contains(AFFECTION_TAG) ? tag.getInt(AFFECTION_TAG) : 0;
+        this.memoryStage = tag.contains(MEMORY_STAGE_TAG)
+                ? Math.max(0, Math.min(MEMORY_THRESHOLDS.length, tag.getInt(MEMORY_STAGE_TAG)))
+                : stageForAffection(savedAffection);
+        this.entityData.set(AFFECTION, Math.max(0, Math.min(100, savedAffection)));
+        this.lastGiftDay = tag.contains(LAST_GIFT_DAY_TAG) ? tag.getLong(LAST_GIFT_DAY_TAG) : -1L;
         this.affectionDay = tag.contains(AFFECTION_DAY_TAG) ? tag.getLong(AFFECTION_DAY_TAG) : -1L;
         this.companionshipDay = tag.contains(COMPANIONSHIP_DAY_TAG) ? tag.getLong(COMPANIONSHIP_DAY_TAG) : -1L;
         this.dailyAffection = tag.contains(DAILY_AFFECTION_TAG) ? tag.getInt(DAILY_AFFECTION_TAG) : 0;
@@ -275,8 +298,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     /** 日记每页对应一段日期记录，使用独立翻译键，客户端按各自语言显示。 */
-    private static java.util.List<Filterable<Component>> diaryPages(String variant) {
-        java.util.List<Filterable<Component>> pages = new java.util.ArrayList<>(DIARY_PAGE_COUNT);
+    private static java.util.List<Filterable<Component>> diaryPages(String variant, int memoryStage) {
+        java.util.List<Filterable<Component>> pages = new java.util.ArrayList<>(DIARY_PAGE_COUNT + memoryStage);
         boolean healed = variant.startsWith("healed_");
         String sourceVariant = healed ? variant.substring("healed_".length()) : variant;
         for (int page = 1; page <= DIARY_PAGE_COUNT; page++) {
@@ -284,6 +307,12 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                     ? "diary.endbound_ember.healed." + sourceVariant + ".page4"
                     : "diary.endbound_ember." + sourceVariant + ".page" + page;
             pages.add(Filterable.passThrough(Component.translatable(key)));
+        }
+        String memoryKind = sourceVariant.startsWith("drowned") ? "drowned"
+                : sourceVariant.startsWith("survivor") ? "survivor" : "zombie";
+        for (int stage = 1; stage <= memoryStage; stage++) {
+            pages.add(Filterable.passThrough(Component.translatable(
+                    "diary.endbound_ember.memory." + memoryKind + ".stage" + stage)));
         }
         return pages;
     }
@@ -298,7 +327,8 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             CompoundTag data = stack.get(DataComponents.CUSTOM_DATA).copyTag();
             if (!data.getBoolean(DIARY_BOOK_TAG)) continue;
             if (variant.equals(data.getString(DIARY_VARIANT_TAG))
-                    && data.getInt(DIARY_BOOK_VERSION_TAG) == DIARY_BOOK_VERSION) {
+                    && data.getInt(DIARY_BOOK_VERSION_TAG) == DIARY_BOOK_VERSION
+                    && data.getInt(MEMORY_BOOK_STAGE_TAG) == this.memoryStage) {
                 this.diaryBookChecked = true;
                 return;
             }
@@ -310,12 +340,13 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         bookData.putBoolean(DIARY_BOOK_TAG, true);
         bookData.putString(DIARY_VARIANT_TAG, variant);
         bookData.putInt(DIARY_BOOK_VERSION_TAG, DIARY_BOOK_VERSION);
+        bookData.putInt(MEMORY_BOOK_STAGE_TAG, this.memoryStage);
         book.set(DataComponents.CUSTOM_DATA, CustomData.of(bookData));
         book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
                 Filterable.passThrough("少女日记 / Girl's Diary"),
                 "一位少女 / A Girl",
                 0,
-                diaryPages(variant),
+                diaryPages(variant, this.memoryStage),
                 false));
         if (targetSlot < 0) {
             for (int i = 0; i < companionInventory.getSlots(); i++) {
@@ -353,7 +384,78 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     public void setAffection(int affection) {
-        this.entityData.set(AFFECTION, Math.max(0, Math.min(100, affection)));
+        int value = Math.max(0, Math.min(100, affection));
+        this.entityData.set(AFFECTION, value);
+        if (this.level().isClientSide) return;
+        int reached = stageForAffection(value);
+        if (reached <= this.memoryStage) return;
+        this.memoryStage = reached;
+        this.diaryBookChecked = false;
+        if (this.getOwnerUUID() != null && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            ServerPlayer ownerPlayer = serverLevel.getServer().getPlayerList().getPlayer(this.getOwnerUUID());
+            if (ownerPlayer != null) ownerPlayer.sendSystemMessage(Component.translatable(
+                    "message.endbound_ember.memory_unlocked", this.getName(), MEMORY_THRESHOLDS[reached - 1]));
+        }
+    }
+
+    private static int stageForAffection(int affection) {
+        int stage = 0;
+        for (int threshold : MEMORY_THRESHOLDS) if (affection >= threshold) stage++;
+        return stage;
+    }
+
+    private void tickAffectionGift() {
+        if (this.getAffection() < 50 || !this.isTamed() || !(this.getOwnerPlayer() instanceof ServerPlayer ownerPlayer)
+                || ownerPlayer.isSpectator() || this.distanceToSqr(ownerPlayer) > 16.0D * 16.0D) return;
+        long day = this.level().getDayTime() / 24000L;
+        if (day <= this.lastGiftDay) return;
+        Item[] choices = {Items.APPLE, Items.BREAD, Items.BAKED_POTATO, Items.COOKIE, Items.POPPY};
+        int index = Math.floorMod(this.getUUID().hashCode() + Long.hashCode(day), choices.length);
+        ItemStack gift = new ItemStack(choices[index]);
+        Component giftName = gift.getHoverName();
+        if (ownerPlayer.getInventory().add(gift.copy())) {
+            this.lastGiftDay = day;
+            ownerPlayer.sendSystemMessage(Component.translatable("message.endbound_ember.gift_inventory", this.getName(), giftName));
+            return;
+        }
+        BlockPos center = ownerPlayer.blockPosition();
+        BlockPos giftChest = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-6, -3, -6), center.offset(6, 3, 6))) {
+            BlockEntity blockEntity = this.level().getBlockEntity(pos);
+            if (!(blockEntity instanceof ChestBlockEntity) || !(blockEntity instanceof Container container)) continue;
+            int slot = findGiftSlot(container, gift);
+            if (slot < 0) continue;
+            double distance = pos.distSqr(center);
+            if (distance >= bestDistance) continue;
+            bestDistance = distance;
+            giftChest = pos.immutable();
+        }
+        if (giftChest != null) {
+            Container chest = (Container) this.level().getBlockEntity(giftChest);
+            int slot = findGiftSlot(chest, gift);
+            ItemStack existing = chest.getItem(slot);
+            if (existing.isEmpty()) chest.setItem(slot, gift);
+            else { existing.grow(1); chest.setItem(slot, existing); }
+            chest.setChanged();
+            this.lastGiftDay = day;
+            ownerPlayer.sendSystemMessage(Component.translatable("message.endbound_ember.gift_chest",
+                    this.getName(), giftName, giftChest.getX(), giftChest.getY(), giftChest.getZ()));
+        } else if (this.lastGiftNoSpaceNoticeDay != day) {
+            this.lastGiftNoSpaceNoticeDay = day;
+            ownerPlayer.sendSystemMessage(Component.translatable("message.endbound_ember.gift_no_space", this.getName(), giftName));
+        }
+    }
+
+    private static int findGiftSlot(Container container, ItemStack gift) {
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            ItemStack existing = container.getItem(slot);
+            if (existing.isEmpty() && container.canPlaceItem(slot, gift)) return slot;
+            if (ItemStack.isSameItemSameComponents(existing, gift)
+                    && existing.getCount() < Math.min(container.getMaxStackSize(), existing.getMaxStackSize())
+                    && container.canPlaceItem(slot, gift)) return slot;
+        }
+        return -1;
     }
 
     public void changeAffection(int amount) {
@@ -417,10 +519,7 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 || reason == net.minecraft.world.entity.MobSpawnType.STRUCTURE
                 || reason == net.minecraft.world.entity.MobSpawnType.SPAWN_EGG;
         if (this.getMainHandItem().isEmpty()) {
-            if (this instanceof DrownedGirl) {
-                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
-            } else {
-                boolean gunPoolAvailable = spawnReasonAllowsGun && TaczCompat.hasSpawnGunPool();
+            boolean gunPoolAvailable = spawnReasonAllowsGun && TaczCompat.hasSpawnGunPool();
             int category = this.random.nextInt(gunPoolAvailable ? 5 : 4);
             if (category == 0) {
                 Item item = this.random.nextInt(4) == 0 ? Items.DIAMOND_SWORD : Items.IRON_SWORD;
@@ -439,7 +538,6 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
                 storeCompanionStack(createBackupSword());
             } else {
                 this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            }
             }
         }
         // 盔甲：九成个体穿齐四件，最低铁质；每件约一成概率升级为钻石件。
@@ -589,9 +687,11 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
         if (isSleeping()) lockSleepingPosition();
         super.tick();
         if (isSleeping()) lockSleepingPosition();
+        tickMealAnimation();
         if (this.level().isClientSide) return;
         this.handCrankWork.checkAssignment();
         ensureDiaryBook();
+        if (this.tickCount % 1200 == 0) tickAffectionGift();
         ItemStack heldWeapon = getMainHandItem();
         if (heldWeapon.getItem() instanceof com.emberstar.endbounember.item.DawnBreakBowItem) {
             com.emberstar.endbounember.item.DawnBreakBowItem.applyDefaultEnchantments(heldWeapon, level().registryAccess());
@@ -959,17 +1059,19 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
     }
 
     private void eatFromCompanionInventory() {
-        if (getHealth() > getMaxHealth() * 0.75F) return;
+        if (getHealth() > getMaxHealth() * 0.75F || isEatingMeal() || isSleeping()
+                || getTarget() != null || isUsingItem() || hasHandCrankJob()) return;
         for (int i = 0; i < companionInventory.getSlots(); i++) {
             ItemStack stack = companionInventory.getStackInSlot(i);
             if (!isHealingFood(stack)) continue;
             consumeFood(stack);
-            if (stack.isEmpty()) companionInventory.setStackInSlot(i, ItemStack.EMPTY);
+            companionInventory.setStackInSlot(i, stack.isEmpty() ? ItemStack.EMPTY : stack);
             return;
         }
     }
 
     private void consumeFood(ItemStack stack) {
+        startMealAnimation(stack);
         heal(8.0F);
         if (!(this instanceof HumanGirl)) {
             // 走 NEUTRAL 声道：否则会随"敌对生物"音量滑块一起被压低甚至静音，导致听不到啃肉声
@@ -983,6 +1085,43 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
             addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 600));
         }
         stack.shrink(1);
+    }
+
+    /** Cosmetic meal stack: never moved into equipment or saved as an extra inventory item. */
+    private void startMealAnimation(ItemStack stack) {
+        if (level().isClientSide || isSleeping() || getTarget() != null || isUsingItem()) return;
+        entityData.set(MEAL_ITEM, stack.copyWithCount(1));
+        int duration = stack.getUseDuration(this);
+        entityData.set(MEAL_END, level().getGameTime() + (duration > 0 ? duration : 32));
+        getNavigation().stop();
+        setSprinting(false);
+    }
+
+    public boolean isEatingMeal() {
+        return !entityData.get(MEAL_ITEM).isEmpty() && entityData.get(MEAL_END) > level().getGameTime()
+                && isAlive() && !isSleeping() && getTarget() == null && !isUsingItem();
+    }
+
+    public ItemStack getMealAnimationItem() { return entityData.get(MEAL_ITEM); }
+
+    public float getMealTicksRemaining(float partialTick) {
+        return Math.max(0.0F, entityData.get(MEAL_END) - level().getGameTime() - partialTick);
+    }
+
+    private void tickMealAnimation() {
+        if (entityData.get(MEAL_ITEM).isEmpty()) return;
+        if (level().isClientSide) {
+            if (isEatingMeal() && (entityData.get(MEAL_END) - level().getGameTime()) % 4 == 0) {
+                triggerItemUseEffects(getMealAnimationItem(), 5);
+            }
+            return;
+        }
+        if (!isEatingMeal() || hasHandCrankJob()) {
+            entityData.set(MEAL_ITEM, ItemStack.EMPTY);
+            entityData.set(MEAL_END, 0L);
+            return;
+        }
+        getNavigation().stop();
     }
 
     protected boolean isHealingFood(ItemStack stack) {
@@ -1261,7 +1400,6 @@ public class ZombieGirl extends Zombie implements RangedAttackMob, CrossbowAttac
 
     public static void registerGunInventory(RegisterCapabilitiesEvent event) {
         event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.ZOMBIE_GIRL.get(), (girl, side) -> side == null ? girl.gunInventory() : null);
-        event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.DROWNED_GIRL.get(), (girl, side) -> side == null ? girl.gunInventory() : null);
         event.registerEntity(Capabilities.ItemHandler.ENTITY, ModEntities.HUMAN_GIRL.get(), (girl, side) -> side == null ? girl.gunInventory() : null);
     }
 

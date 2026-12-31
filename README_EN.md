@@ -1,5 +1,7 @@
 # Endbound Ember
 
+
+
 <p align="center">
   <img src="src/main/resources/logo_mod.png" alt="Endbound Ember Logo" width="100%">
 </p>
@@ -18,6 +20,10 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 **Current development version: 1.4.3 beta 1.0 (test build, not publicly available)** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
 ## 📦 Test Build and Release Status
+
+All 109 Xingying ruin diaries are expanded: 12 core entries now have six pages and the other 97 have four, with dated headings and follow-up travel notes. Previously collected books update when they enter the player's inventory or are picked up, preserving collection progress. Books stored in chests update after being taken out.
+
+New: Xingying blessing maids support optional YSM hair and clothing physics. A loaded local original Xingying pack takes priority, preserving its outfits and Z-key wheel. Otherwise the mod exports and uses `config/yes_steve_model/custom/endbound_ember_xingying.zip`, whose controls cover the bundled older model's expressions, stockings, shoes, ears and tail, not outfits exclusive to newer packs. The owner requests selection through TLM's native server-synchronized process, respecting its model-change permission. Existing Xingying maids are eligible; other manually selected models are preserved. Without YSM, loaded assets or a compatible interface, Gecko remains the fallback. The adapter targets YSM 2.6.5; in-game physics and wheel behavior still need verification. This test build is not publicly released.
 
 > **“Not publicly available” only means this test build has not had a public release yet. It does not mean development or maintenance has stopped, or that there is no playable build.**
 >
@@ -42,7 +48,34 @@ Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the 
 
 These are the main changes since the 1.4.0 test build last documented in this README. Intermediate versions are grouped together; the original 1.4.0 notes remain below.
 
+### Lunar Events in the Endbound Book
+
+The Endbound Book now has a **Lunar Events** category, with an overview and seven illustrated entries. Each explains the moon's appearance, default effects and natural occurrence. Illustrations show color and relative size; actual visuals depend on moon phase, resource packs and shaders.
+
+| Moon | Default effects |
+| --- | --- |
+| Blood | 2.25x natural monster capacity; sleep cannot skip the night by default. |
+| Harvest | 2x eligible mature-crop produce. |
+| Blue | Luck I, 2x XP, 0.5x anvil/enchanting level consumption, 1.5x horizontal beacon range. |
+| Super | Approximately 2x moon diameter; surface slime spawning in more Overworld areas. |
+| Super Blood | Giant red moon; 4.5x natural monster capacity; no skipping by sleep by default. |
+| Super Harvest | Giant golden moon; 4x eligible mature-crop produce. |
+| Super Blue | Giant cyan moon; Luck V, 4x XP, 0.25x level consumption, 2x horizontal beacon range. |
+
+All super variants have approximately twice the ordinary moon diameter, naturally occur only on full moons, and share a minimum 20-world-day cooldown. All special events also share a 4-day cooldown. Super bonuses replace ordinary bonuses. Paid level fees round up to at least 1; enchanting requirements, power and lapis costs are unchanged. Server configuration can adjust defaults. See the [detailed guide](docs/LUNAR_EVENTS.md).
+
+This remains a private test build and is not publicly released.
+
+> Lunar events now include Super Blood, Super Harvest and Super Blue Moons, with stronger effects and approximately twice the visible moon diameter, including the existing Complementary adapter. See the [lunar event guide](docs/LUNAR_EVENTS.md).
+
+> This test build removes Drowned Girls, their spawns and their separate spawn egg. Legacy entities and eggs migrate to Zombie Girls and their egg. Already cured Human Girls retain their identity and diary history. Combat, inventory, affection and daily gifts remain available for Zombie Girls and Human Girls. Drowned Girl mentions in older changelog entries describe previous versions.
+
+> The private test build includes standalone Blood, Harvest, Blue and Super Moon events with no additional dependencies. See the [lunar event guide (Chinese)](docs/LUNAR_EVENTS.md) for configuration and administrator test commands. This test build is not publicly released.
+
 #### Companion Combat AI Rework
+
+- Natural following: companions accelerate and sprint across larger gaps, then slow down near their owner. They stop around 2.25 blocks away and resume beyond 3.5 blocks to reduce jitter and pushing. Paths update periodically; safe teleporting remains for excessive distance or prolonged separation.
+- Eating visuals: zombie, drowned and human girls show vanilla-style hand-to-mouth motion, chewing, food particles and sounds after idle inventory eating or owner feeding. Duration follows the food's use time. Food still heals 8 health immediately; automatic meals wait for the current animation to finish. Combat, sleep or weapon use interrupts the pose. Weapons and off-hand ammunition stay in their real slots; visual food is never added to inventory.
 
 - Taming food has changed. Zombie girls and drowned girls now require raw meat, including modded items in the common `c:foods/raw_meat` item tag. Rotten flesh still heals tamed girls but can no longer tame them. Human girls accept vanilla or modded items that provide food properties.
 

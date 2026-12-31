@@ -108,6 +108,10 @@ public final class YsmSymbols {
 
     // YSM 2.6.5 NeoForge: loaded model registry and the state called by the TLM renderer.
     static final String CLIENT_MODELS = "com.elfmcys.yesstevemodel.oo0o0Oooo0OOO00OOo0OO000";
+    static final String MODEL_PRIMARY = "oOo0OO0O0o000OO0O000oo0o";
+    static final String MODEL_DESCRIPTOR = "O0o0OoOOooOo0O0OOoo0Oo00";
+    static final String MODEL_TEXTURES = "oOOO00ooO0oOOoOOo0OoOOOo";
+    static final String MODEL_DEFAULT_TEXTURE = "ooOooOO0oO00o00o0o0oOOoO";
     static final String CLIENT_MODEL_TABLE = "oOoo00O0o0oO0o0oO00OO0O0"; // () -> Map
     static final String CLIENT_MODEL_LOOKUP = "oOo0OO0O0o000OO0O000oo0o"; // (String) -> Optional
     static final String ANIMATABLE_ENTITY = "com.elfmcys.yesstevemodel.o0o0OO0O00000oOo00o0oOOO";

@@ -97,7 +97,7 @@ public final class AiDialogueScreen extends Screen {
         String message = input.getValue().trim();
         var config = AiConfigurationStore.get();
         String key = girl instanceof HumanGirl ? "survivor_girl"
-                : girl.getType().toString().contains("drowned") ? "drowned_girl" : "zombie_girl";
+                : "zombie_girl";
         var persona = AiConfigurationStore.persona(girlId, key);
         String background = AiConfigurationStore.backgroundFor(girl.diaryVariant());
         CompletableFuture<String> request;

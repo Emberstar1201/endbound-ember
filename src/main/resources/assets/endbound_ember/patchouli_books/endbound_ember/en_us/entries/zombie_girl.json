@@ -8,7 +8,7 @@
       "type": "patchouli:entity",
       "entity": "endbound_ember:zombie_girl",
       "title": "Zombie Girl",
-      "text": "§lRace:§r Undead.$(br)§lAllegiance:§r Friendly. She never attacks players or villagers unprovoked, and only turns against kin that have sunk into bloodlust; she and Drowned Girls will never harm one another.$(br)They are not alone. Over long years of wandering, they found one another and formed a small band.$(br)§lPotions:§r Unlike ordinary undead — healing potions mend her wounds, and harming potions hurt her as normal.$(br)§lHabits:§r She is not purged on peaceful difficulty, and sunlight does not burn her. You may meet her by day, by night, or in darkness — about as often as ordinary zombies, just a little less often in daylight."
+      "text": "§lRace:§r Undead.$(br)§lAllegiance:§r Friendly. She never attacks players or villagers unprovoked, and only turns against kin that have sunk into bloodlust; she protects other companion girls.$(br)They are not alone. Over long years of wandering, they found one another and formed a small band.$(br)§lPotions:§r Unlike ordinary undead — healing potions mend her wounds, and harming potions hurt her as normal.$(br)§lHabits:§r She is not purged on peaceful difficulty, and sunlight does not burn her. You may meet her by day, by night, or in darkness — about as often as ordinary zombies, just a little less often in daylight."
     },
     {
       "type": "patchouli:text",

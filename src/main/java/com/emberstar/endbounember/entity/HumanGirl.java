@@ -13,14 +13,12 @@ import net.minecraft.world.level.Level;
 
 /** 被治愈后的友好人类伙伴。 */
 public class HumanGirl extends ZombieGirl {
-    private static final String DROWNED_SOURCE_TAG = "DrownedSource";
     private static final String LIFE_STAR_DIARY_SOURCE_TAG = "LifeStarDiarySource";
     private String lifeStarDiarySource = "";
     /** 幸存者少女的日记分支，按皮肤编号取模选择，每个分支对应一段不同的获救经历。 */
     private static final String[] DIARY_VARIANTS = {
             "survivor", "survivor_observe", "survivor_resonance", "survivor_heal",
             "survivor_explore", "survivor_village", "survivor_wander"};
-    private boolean drownedSource;
 
     public HumanGirl(EntityType<? extends net.minecraft.world.entity.monster.Zombie> entityType, Level level) {
         super(entityType, level);
@@ -28,6 +26,7 @@ public class HumanGirl extends ZombieGirl {
         this.targetSelector.removeAllGoals(goal -> true);
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(1, new GirlMealPauseGoal(this));
         this.goalSelector.addGoal(2, new TamedFollowOwnerGoal(this, 1.15D));
         this.goalSelector.addGoal(2, new ArrowRecoveryGoal(this));
         this.goalSelector.addGoal(2, new AmmoPickupGoal(this));
@@ -77,13 +76,9 @@ public class HumanGirl extends ZombieGirl {
         return false;
     }
 
-    public boolean isDrownedSource() {
-        return this.drownedSource;
-    }
 
-    public void setDrownedSource(boolean drownedSource) {
-        this.drownedSource = drownedSource;
-    }
+
+
 
     @Override
     public boolean canBeLeashed() {
@@ -93,14 +88,12 @@ public class HumanGirl extends ZombieGirl {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean(DROWNED_SOURCE_TAG, this.drownedSource);
         tag.putString(LIFE_STAR_DIARY_SOURCE_TAG, this.lifeStarDiarySource);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.drownedSource = tag.getBoolean(DROWNED_SOURCE_TAG);
         this.lifeStarDiarySource = tag.getString(LIFE_STAR_DIARY_SOURCE_TAG);
     }
 }

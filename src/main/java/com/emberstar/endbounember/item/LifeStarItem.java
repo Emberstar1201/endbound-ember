@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import com.emberstar.endbounember.EndboundEmber;
 import com.emberstar.endbounember.compat.CuriosCompat;
 import com.emberstar.endbounember.compat.TrinketEffects;
-import com.emberstar.endbounember.entity.DrownedGirl;
 import com.emberstar.endbounember.entity.HumanGirl;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.ZombieGirl;
@@ -290,7 +289,6 @@ public class LifeStarItem extends Item {
             HumanGirl replacement = ModEntities.HUMAN_GIRL.get().create(level);
             if (replacement == null) return;
             copyCommon(old, replacement);
-            replacement.setDrownedSource(old instanceof DrownedGirl);
             replacement.setLifeStarDiarySource(old.diaryVariant());
             old.remove(Entity.RemovalReason.DISCARDED);
             level.addFreshEntity(replacement);
@@ -302,7 +300,7 @@ public class LifeStarItem extends Item {
         }
 
         private static void replaceWithUndead(ServerLevel level, HumanGirl old) {
-            ZombieGirl replacement = (old.isDrownedSource() ? ModEntities.DROWNED_GIRL.get() : ModEntities.ZOMBIE_GIRL.get()).create(level);
+            ZombieGirl replacement = ModEntities.ZOMBIE_GIRL.get().create(level);
             if (replacement == null) return;
             copyCommon(old, replacement);
             old.remove(Entity.RemovalReason.DISCARDED);

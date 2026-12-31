@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -112,8 +111,8 @@ public final class ZombieGirlSpawnEvents {
         }
 
         // 单次查询同时统计两种野生少女，统计半径与清理半径一致，避免 32~96 格区间不断堆积。
-        WildGirlCounts counts = countWildGirls(level, player);
-        if (counts.total() >= maxNearby) {
+        int count = countWildGirls(level, player);
+        if (count >= Math.max(1, maxNearby / 2)) {
             return;
         }
 
@@ -141,33 +140,20 @@ public final class ZombieGirlSpawnEvents {
                 continue;
             }
 
-            boolean drowned = level.random.nextBoolean();
-            if (drowned && counts.drowned() >= perTypeCap) {
-                drowned = false;
-            } else if (!drowned && counts.zombie() >= perTypeCap) {
-                drowned = true;
-            }
-            // 两类都已达到单类上限（仅可能在总上限为奇数时出现）就放弃本次尝试
-            if (drowned ? counts.drowned() >= perTypeCap : counts.zombie() >= perTypeCap) {
-                continue;
-            }
-            if (drowned && !isWaterSpawn(level, surface)) {
-                continue;
-            }
-            if (!drowned && level.getMaxLocalRawBrightness(surface) > 15
+            // Keep the previous land-girl attempt frequency and per-type population cap.
+            if (level.random.nextBoolean() || count >= perTypeCap) continue;
+            if (level.getMaxLocalRawBrightness(surface) > 15
                     && level.random.nextInt(4) != 0) {
                 continue;
             }
             // 仅对最终选定的丧尸娘限制脚部高度，包含配置上限。
-            if (!drowned && surface.getY() > Config.ZOMBIE_GIRL_NATURAL_SPAWN_MAX_Y.get()) {
+            if (surface.getY() > Config.ZOMBIE_GIRL_NATURAL_SPAWN_MAX_Y.get()) {
                 continue;
             }
 
-            EntityType<? extends ZombieGirl> type = drowned
-                    ? ModEntities.DROWNED_GIRL.get()
-                    : ModEntities.ZOMBIE_GIRL.get();
+            EntityType<? extends ZombieGirl> type = ModEntities.ZOMBIE_GIRL.get();
             ZombieGirl entity = type.create(level);
-            if (entity == null || !canSpawnAt(level, entity, surface, drowned)) {
+            if (entity == null || !canSpawnAt(level, entity, surface)) {
                 continue;
             }
 
@@ -179,29 +165,11 @@ public final class ZombieGirlSpawnEvents {
         }
     }
 
-    private static WildGirlCounts countWildGirls(ServerLevel level, ServerPlayer player) {
+    private static int countWildGirls(ServerLevel level, ServerPlayer player) {
         double rangeSqr = (double) DESPAWN_RANGE * DESPAWN_RANGE;
-        List<ZombieGirl> wild = level.getEntitiesOfClass(ZombieGirl.class,
-                player.getBoundingBox().inflate(DESPAWN_RANGE),
-                girl -> !girl.isTamed() && girl.distanceToSqr(player) <= rangeSqr);
-        EntityType<?> zombieType = ModEntities.ZOMBIE_GIRL.get();
-        EntityType<?> drownedType = ModEntities.DROWNED_GIRL.get();
-        int zombie = 0;
-        int drowned = 0;
-        for (ZombieGirl girl : wild) {
-            if (girl.getType() == zombieType) {
-                zombie++;
-            } else if (girl.getType() == drownedType) {
-                drowned++;
-            }
-        }
-        return new WildGirlCounts(zombie, drowned);
-    }
-
-    private record WildGirlCounts(int zombie, int drowned) {
-        int total() {
-            return zombie + drowned;
-        }
+        return level.getEntitiesOfClass(ZombieGirl.class, player.getBoundingBox().inflate(DESPAWN_RANGE),
+                girl -> girl.getType() == ModEntities.ZOMBIE_GIRL.get() && !girl.isTamed()
+                        && girl.distanceToSqr(player) <= rangeSqr).size();
     }
 
     private static boolean isNearPlayer(BlockPos pos, ServerPlayer player) {
@@ -221,10 +189,7 @@ public final class ZombieGirlSpawnEvents {
         return new BlockPos(x, top, z);
     }
 
-    private static boolean isWaterSpawn(ServerLevel level, BlockPos pos) {
-        return level.getFluidState(pos).is(FluidTags.WATER)
-                || level.getFluidState(pos.below()).is(FluidTags.WATER);
-    }
+
 
     private static boolean isNaturalSpawnGround(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
@@ -238,57 +203,11 @@ public final class ZombieGirlSpawnEvents {
                 && level.getFluidState(pos).isEmpty();
     }
 
-    private static boolean hasNaturalWaterbed(ServerLevel level, BlockPos pos) {
-        BlockPos.MutableBlockPos bottom = pos.mutable();
-        while (level.getFluidState(bottom).is(FluidTags.WATER)) {
-            BlockState state = level.getBlockState(bottom);
-            if (!state.is(Blocks.WATER)
-                    && !state.is(Blocks.BUBBLE_COLUMN)
-                    && !state.is(Blocks.SEAGRASS)
-                    && !state.is(Blocks.TALL_SEAGRASS)
-                    && !state.is(Blocks.KELP)
-                    && !state.is(Blocks.KELP_PLANT)) {
-                return false;
-            }
-            if (bottom.getY() <= level.getMinBuildHeight()) {
-                return false;
-            }
-            bottom.move(Direction.DOWN);
-        }
-        BlockState state = level.getBlockState(bottom);
-        return (state.is(Blocks.GRASS_BLOCK)
-                || state.is(Blocks.DIRT)
-                || state.is(Blocks.COARSE_DIRT)
-                || state.is(Blocks.ROOTED_DIRT)
-                || state.is(Blocks.CLAY)
-                || state.is(Blocks.MUD)
-                || state.is(Blocks.SAND)
-                || state.is(Blocks.RED_SAND)
-                || state.is(Blocks.GRAVEL)
-                || state.is(Blocks.STONE)
-                || state.is(Blocks.DEEPSLATE)
-                || state.is(Blocks.ANDESITE)
-                || state.is(Blocks.DIORITE)
-                || state.is(Blocks.GRANITE)
-                || state.is(Blocks.TUFF)
-                || state.is(Blocks.CALCITE))
-                && state.isFaceSturdy(level, bottom, Direction.UP)
-                && level.getFluidState(bottom).isEmpty();
-    }
 
-    private static boolean canSpawnAt(ServerLevel level, Mob entity, BlockPos pos, boolean drowned) {
-        if (drowned) {
-            if (!level.getFluidState(pos).is(FluidTags.WATER) || !hasNaturalWaterbed(level, pos)) {
-                return false;
-            }
-        } else {
-            if (!isNaturalSpawnGround(level, pos.below())) {
-                return false;
-            }
-            if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()) {
-                return false;
-            }
-        }
+
+    private static boolean canSpawnAt(ServerLevel level, Mob entity, BlockPos pos) {
+        if (!isNaturalSpawnGround(level, pos.below())) return false;
+        if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()) return false;
         entity.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
         return level.noCollision(entity)
                 && level.getEntitiesOfClass(Mob.class, entity.getBoundingBox().inflate(0.1D)).isEmpty();

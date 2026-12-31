@@ -1,7 +1,6 @@
 package com.emberstar.endbounember.item;
 
 import com.emberstar.endbounember.EndboundEmber;
-import com.emberstar.endbounember.entity.DrownedGirl;
 import com.emberstar.endbounember.entity.HumanGirl;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.ZombieGirl;
@@ -64,7 +63,7 @@ public class UnownedStardustItem extends Item {
             entityData.remove("Passengers");
 
             String type = target instanceof HumanGirl ? "human_girl"
-                    : target instanceof DrownedGirl ? "drowned_girl" : "zombie_girl";
+                    : "zombie_girl";
             ItemStack filled = new ItemStack(this);
             CompoundTag itemTag = new CompoundTag();
             itemTag.put(CAPTURED_DATA, entityData);
@@ -101,7 +100,7 @@ public class UnownedStardustItem extends Item {
         CompoundTag itemData = customData.copyTag();
         Entity entity = switch (itemData.getString(CAPTURED_TYPE)) {
             case "zombie_girl" -> ModEntities.ZOMBIE_GIRL.get().create(level);
-            case "drowned_girl" -> ModEntities.DROWNED_GIRL.get().create(level);
+            case "drowned_girl" -> ModEntities.ZOMBIE_GIRL.get().create(level);
             case "human_girl" -> ModEntities.HUMAN_GIRL.get().create(level);
             default -> null;
         };

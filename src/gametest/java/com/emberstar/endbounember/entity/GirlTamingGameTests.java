@@ -45,10 +45,6 @@ public final class GirlTamingGameTests {
         undeadTaming(helper, ModEntities.ZOMBIE_GIRL.get());
     }
 
-    @GameTest(template = "girl_combat")
-    public static void drownedUsesTaggedRawMeatForTaming(GameTestHelper helper) {
-        undeadTaming(helper, ModEntities.DROWNED_GIRL.get());
-    }
 
     @GameTest(template = "girl_combat")
     public static void humanAcceptsVariedFoodForTaming(GameTestHelper helper) {

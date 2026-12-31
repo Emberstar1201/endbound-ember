@@ -97,6 +97,16 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('lunarIrisTest').isPresent()) {
+                gameDirectory = project.file('build/lunar-iris-client')
+                systemProperty 'endbound.lunarSmokeTest', 'true'
+                programArgument '--quickPlaySingleplayer'
+                programArgument 'LunarCompatTest'
+                programArgument '--width'
+                programArgument '960'
+                programArgument '--height'
+                programArgument '540'
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -184,6 +194,10 @@ dependencies {
     // 车万女仆：软依赖，仅用于编译期实现女仆饰品扩展；未安装时相关类不会被加载
     compileOnly "maven.modrinth:touhou-little-maid:tXG1TkGx"
     localRuntime "maven.modrinth:touhou-little-maid:tXG1TkGx"
+    if (providers.gradleProperty('lunarIrisTest').isPresent()) {
+        localRuntime fileTree(dir: 'build/lunar-iris-libs', include: ['iris-neoforge-1.8.8+mc1.21.1.jar', 'sodium-neoforge-0.6.13+mc1.21.1.jar'])
+    }
+
 
     // YSM：软依赖。星尘魔女已改用模组内嵌的自研渲染器，不再需要 YSM；
     // 仅当显式传入 -PysmJar=路径 时才在开发运行时加载，用于验证玩家佩戴光环时的 YSM 适配层。
@@ -233,6 +247,8 @@ publishing {
 }
 
 tasks.named('jar') {
+    // 文件名自动标注游戏版本和加载器，保持 mod_version 与模组内部版本号不变。
+    archiveClassifier = "${minecraft_version}-neoforge"
     from(files('LICENSE', 'LICENSE-ASSETS', 'THIRD-PARTY-NOTICES.md')) {
         into 'META-INF'
     }

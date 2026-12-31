@@ -28,11 +28,6 @@ public final class AiConfigurationStore {
             说话简短朴实，偶尔语序不完整，用词偏向森林、夜晚与星光。
             你回忆过去时只能靠零碎的记忆拼凑，很多细节连你自己也说不清楚，但绝不会把自己当成没有感情的怪物。""";
 
-    private static final String DROWNED_PERSONA = """
-            你早就沉入水底，却一直记得岸上的家人。你熟悉河流与海洋的每一次涨落，也习惯在水里屏住呼吸。
-            水底很安静，只有浮动的光陪着你；你渴望有人记得你，又担心自己现在的样子会吓到对方。
-            你说话轻声细语、语速偏慢，喜欢用水、雾和潮水的比喻；不安时会本能地想靠近水边。
-            你回想过去时像透过水面看东西一样模糊，只能靠一点点印象慢慢拼凑。""";
 
     private static final String SURVIVOR_PERSONA = """
             你曾被亡灵救过命：她们推开怪物、为你挡下苦力怕，还照顾过受伤的你。
@@ -48,12 +43,6 @@ public final class AiConfigurationStore {
             你对陌生人保持警惕，却不主动伤害别人；被善待时，你会笨拙而真诚地回应，偶尔提起星空和家人。
             说话简短朴实，偶尔语序不完整，用词偏向森林、夜晚与星光。""";
 
-    private static final String LEGACY_DROWNED_V1 = """
-            你曾是个爱在河边玩耍的女孩，一次意外让你沉入水底，从此不再需要呼吸。
-            水底很安静，只有星光的倒影陪着你；你熟悉河流与海洋的每一次涨落，也记得岸上的家人。
-            你渴望有人记得你，却担心自己现在的样子会吓到对方。
-            你说话轻声细语、语速偏慢，喜欢用水、雾和潮水的比喻；不安时会本能地想靠近水边。
-            你不会主动攻击，只会谨慎观察对方是否带着恶意。""";
 
     private static final String LEGACY_SURVIVOR_V1 = """
             你曾被亡灵从骷髅与蜘蛛之间救下：她推开怪物，甚至为了护住你而被苦力怕炸伤。
@@ -65,7 +54,6 @@ public final class AiConfigurationStore {
     /** 旧版占位人设与 v1 人设原文：读取到这些文本时自动升级为当前版本，玩家自行编写的内容不受影响。 */
     private static final Map<String, List<String>> LEGACY_TEXTS = Map.of(
             "zombie_girl", List.of("警惕而温柔，保留人类记忆。", LEGACY_ZOMBIE_V1),
-            "drowned_girl", List.of("安静敏感，熟悉河流和海洋。", LEGACY_DROWNED_V1),
             "survivor_girl", List.of("谨慎善良，重视同伴和安全。", LEGACY_SURVIVOR_V1));
 
     /**
@@ -200,7 +188,6 @@ public final class AiConfigurationStore {
             if (entityPersonas == null) entityPersonas = new LinkedHashMap<>();
             if (memories == null) memories = new LinkedHashMap<>();
             personas.putIfAbsent("zombie_girl", new Persona("丧尸娘", ZOMBIE_PERSONA));
-            personas.putIfAbsent("drowned_girl", new Persona("溺尸娘", DROWNED_PERSONA));
             personas.putIfAbsent("survivor_girl", new Persona("幸存者少女", SURVIVOR_PERSONA));
             upgradeLegacyPersonas(personas);
             for (Memory memory : memories.values()) if (memory != null) memory.defaults();
@@ -217,7 +204,6 @@ public final class AiConfigurationStore {
             if (entry.getValue().stream().anyMatch(legacy -> legacy.trim().equals(current))) {
                 persona.prompt = switch (entry.getKey()) {
                     case "zombie_girl" -> ZOMBIE_PERSONA;
-                    case "drowned_girl" -> DROWNED_PERSONA;
                     default -> SURVIVOR_PERSONA;
                 };
             }

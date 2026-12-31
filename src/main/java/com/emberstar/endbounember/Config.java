@@ -100,7 +100,7 @@ public class Config {
 
     /** 亡灵少女（丧尸娘/溺尸娘）野外自动补刷总开关，仅服务器配置生效。 */
     public static final ModConfigSpec.BooleanValue UNDEAD_GIRL_NATURAL_SPAWN_ENABLED = SERVER_BUILDER
-            .comment("Enable the natural replenishment spawner for wild zombie girls and drowned girls.",
+            .comment("Enable the natural replenishment spawner for wild zombie girls.",
                     "Disabling stops natural spawning only; tamed girls, camps, combat reinforcements and spawn eggs are unaffected.")
             .define("undeadGirlNaturalSpawnEnabled", true);
 
@@ -112,7 +112,7 @@ public class Config {
 
     /** 每名玩家周围 96 格内允许存在的野生亡灵少女总数上限，0 表示关闭自然补刷。 */
     public static final ModConfigSpec.IntValue UNDEAD_GIRL_MAX_NEARBY = SERVER_BUILDER
-            .comment("Maximum wild zombie girls and drowned girls within 96 blocks of a player (0-32, default 8).",
+            .comment("Maximum wild zombie girls within 96 blocks of a player (0-32, default 8).",
                     "0 disables natural spawning. Tamed girls are not counted.")
             .defineInRange("undeadGirlMaxNearby", 8, 0, 32);
 
@@ -377,6 +377,10 @@ public class Config {
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ModConfigSpec.BooleanValue LUNAR_SHADER_MOON_COMPATIBILITY = CLIENT_BUILDER
+            .comment("Tint the moon texture and scale super moons with Iris shader packs. No fullscreen grading or night-vision changes.",
+                    "Only shader packs that use Minecraft's moon texture/geometry can show these changes. Disable to leave shader-pack moons untouched.")
+            .define("lunarShaderMoonCompatibility", true);
     static final ModConfigSpec SERVER_SPEC = SERVER_BUILDER.build();
     static final ModConfigSpec CLIENT_SPEC = CLIENT_BUILDER.build();
 

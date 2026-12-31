@@ -1,0 +1,26 @@
+{
+  "name": "蓝月",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:clock",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "endbound_ember:textures/gui/book/lunar/blue.png"
+      ],
+      "title": "蓝月",
+      "text": "外观示意：展示色调与相对大小。实际画面会随月相、资源包和光影变化。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "事件效果",
+      "text": "获得幸运 I、2 倍正数经验；铁砧和附魔台实际消耗等级为 0.5 倍，向上取整且非零费用至少为 1。信标水平作用半径为 1.5 倍。附魔等级门槛、强度和青金石消耗保持原规则。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "何时出现",
+      "text": "自然触发：不限月相，特殊事件共用至少 4 个世界日的间隔。$(br2)本书列出默认效果；服务器配置可以调整概率、间隔和倍率。"
+    }
+  ]
+}

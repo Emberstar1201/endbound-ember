@@ -22,12 +22,10 @@ public class ModEntities {
                     .eyeHeight(1.74F)
                     .build("zombie_girl"));
 
-    /** 溺尸娘：使用真正独立的实体类型，继承丧尸娘的驯服与装备逻辑。 */
-    public static final DeferredHolder<EntityType<?>, EntityType<DrownedGirl>> DROWNED_GIRL = ENTITY_TYPES.register("drowned_girl",
-            () -> EntityType.Builder.of(DrownedGirl::new, MobCategory.MONSTER)
-                    .sized(0.6F, 1.95F)
-                    .eyeHeight(1.74F)
-                    .build("drowned_girl"));
+    static {
+        ENTITY_TYPES.addAlias(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "drowned_girl"),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "zombie_girl"));
+    }
 
     public static final DeferredHolder<EntityType<?>, EntityType<HumanGirl>> HUMAN_GIRL = ENTITY_TYPES.register("human_girl",
             () -> EntityType.Builder.of(HumanGirl::new, MobCategory.CREATURE)

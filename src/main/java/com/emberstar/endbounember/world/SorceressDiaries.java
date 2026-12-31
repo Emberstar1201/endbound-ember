@@ -29,7 +29,7 @@ import java.util.Map;
 public final class SorceressDiaries {
     private static final String DIARY_TAG = "EndboundSorceressDiary";
     private static final String KEY = "book.endbound_ember.sorceress_diary.";
-    private static final int CONTENT_REVISION = 2;
+    private static final int CONTENT_REVISION = 4;
     public record Entry(String id, int legacy, int pages, List<String> structures, String title) {}
     private static final Map<String, Entry> ENTRIES = new HashMap<>();
     private static final Map<String, Entry> STRUCTURES = new HashMap<>();

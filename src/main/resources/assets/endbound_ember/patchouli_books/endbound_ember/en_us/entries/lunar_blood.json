@@ -1,0 +1,26 @@
+{
+  "name": "Blood Moon",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:clock",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "endbound_ember:textures/gui/book/lunar/blood.png"
+      ],
+      "title": "Blood Moon",
+      "text": "Illustration: color and relative size. Resource packs and shaders may change the actual appearance."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Effects",
+      "text": "Natural monster spawn capacity is 2.25x normal. Sleep cannot skip the night by default. Peaceful difficulty stays peaceful. This does not instantly spawn a fixed number of monsters."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When it occurs",
+      "text": "Natural occurrence: any moon phase; special events share a minimum 4-day gap.$(br2)Default effects are listed here; server configuration may change probabilities and multipliers."
+    }
+  ]
+}

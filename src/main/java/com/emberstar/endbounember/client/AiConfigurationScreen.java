@@ -38,7 +38,7 @@ public final class AiConfigurationScreen extends Screen {
             new Provider("Google (Gemini)", "https://generativelanguage.googleapis.com/v1beta/openai"),
             new Provider("自定义服务商", null),
     };
-    private static final String[] PERSONAS = {"zombie_girl", "drowned_girl", "survivor_girl"};
+    private static final String[] PERSONAS = {"zombie_girl", "survivor_girl"};
     /** 长报错最多画 3 行，超出部分通过悬停 tooltip 与点击复制查看。 */
     private static final int STATUS_MAX_LINES = 3;
     private static final int STATUS_LINE_HEIGHT = 10;
@@ -76,7 +76,6 @@ public final class AiConfigurationScreen extends Screen {
     private String personaKey() {
         ZombieGirl girl = currentGirl();
         if (girl instanceof HumanGirl) return "survivor_girl";
-        if (girl != null && girl.getType().toString().contains("drowned")) return "drowned_girl";
         return "zombie_girl";
     }
 

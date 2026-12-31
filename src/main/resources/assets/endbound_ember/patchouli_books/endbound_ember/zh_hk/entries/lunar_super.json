@@ -1,0 +1,26 @@
+{
+  "name": "超级月亮",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:clock",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "endbound_ember:textures/gui/book/lunar/super.png"
+      ],
+      "title": "超级月亮",
+      "text": "外观示意：展示色调与相对大小。实际画面会随月相、资源包和光影变化。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "事件效果",
+      "text": "月亮可见直径约为平时的 2 倍。史莱姆可在更多主世界地表区域自然生成，仍需满足亮度、空间和生成上限等条件。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "何时出现",
+      "text": "自然触发：仅限满月，所有超级事件共用至少 20 个世界日的间隔。同时遵守特殊事件共用的 4 日间隔。$(br2)本书列出默认效果；服务器配置可以调整概率、间隔和倍率。"
+    }
+  ]
+}

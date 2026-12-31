@@ -9,7 +9,6 @@ import net.neoforged.fml.ModList;
 import com.emberstar.endbounember.entity.AnahitaSwordQiEntity;
 import com.emberstar.endbounember.entity.ModEntities;
 import com.emberstar.endbounember.entity.Anahita;
-import com.emberstar.endbounember.entity.DrownedGirl;
 import com.emberstar.endbounember.entity.HumanGirl;
 import com.emberstar.endbounember.entity.Herobrine;
 import com.emberstar.endbounember.entity.ZombieGirl;
@@ -69,8 +68,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class ModClientEvents {
     public static final ModelLayerLocation ZOMBIE_GIRL_LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "zombie_girl"), "main");
-    public static final ModelLayerLocation DROWNED_GIRL_LAYER = new ModelLayerLocation(
-            ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "drowned_girl"), "main");
     public static final ModelLayerLocation HUMAN_GIRL_LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(EndboundEmber.MODID, "human_girl"), "main");
     public static final ModelLayerLocation EMBERSTAR_SORCERESS_LAYER = ModelLayers.PLAYER_SLIM;
@@ -78,7 +75,6 @@ public class ModClientEvents {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(ZOMBIE_GIRL_LAYER, ZombieGirlModel::createBodyLayer);
-        event.registerLayerDefinition(DROWNED_GIRL_LAYER, ZombieGirlModel::createBodyLayer);
         event.registerLayerDefinition(HUMAN_GIRL_LAYER, ZombieGirlModel::createBodyLayer);
         event.registerLayerDefinition(NetherMeteorModel.LAYER, NetherMeteorModel::createBodyLayer);
         event.registerLayerDefinition(QuartzCrossModel.LAYER, QuartzCrossModel::createBodyLayer);
@@ -87,7 +83,6 @@ public class ModClientEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.ZOMBIE_GIRL.get(), ZombieGirlRenderer::new);
-        event.registerEntityRenderer(ModEntities.DROWNED_GIRL.get(), DrownedGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.HUMAN_GIRL.get(), HumanGirlRenderer::new);
         event.registerEntityRenderer(ModEntities.EMBERSTAR_SORCERESS.get(), EmberStarSorceressRenderer::new);
         event.registerEntityRenderer(ModEntities.ANAHITA.get(), AnahitaRenderer::new);
@@ -255,6 +250,10 @@ public class ModClientEvents {
             this.leftArmPose = HumanoidModel.ArmPose.EMPTY;
             var stack = entity.getItemInHand(InteractionHand.MAIN_HAND);
             HumanoidArm arm = entity.getMainArm();
+            if (entity.isEatingMeal()) {
+                super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+                return;
+            }
             if (stack.is(Items.BOW) && entity.isAggressive()) {
                 if (arm == HumanoidArm.RIGHT) this.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
                 else this.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
@@ -278,7 +277,20 @@ public class ModClientEvents {
                 float ageInTicks, float netHeadYaw, float headPitch) {
             this.young = entity.isBaby();
             super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            if (TaczCompat.isGun(entity.getMainHandItem())) {
+            if (entity.isEatingMeal()) {
+                ModelPart eatingArm = entity.getMainArm() == HumanoidArm.RIGHT ? this.rightArm : this.leftArm;
+                float remaining = entity.getMealTicksRemaining(ageInTicks - entity.tickCount);
+                int duration = entity.getMealAnimationItem().getUseDuration(entity);
+                if (duration <= 0) duration = 32;
+                // Same remaining-use-time rhythm as vanilla eating, adapted to the third-person arm.
+                float blend = Mth.clamp(Math.min(duration - remaining, remaining) / 4.0F, 0.0F, 1.0F);
+                float chew = Math.abs(Mth.cos(remaining / 4.0F * Mth.PI)) * 0.10F;
+                eatingArm.xRot = Mth.lerp(blend, eatingArm.xRot, -1.9F + this.head.xRot * 0.5F - chew);
+                eatingArm.yRot = Mth.lerp(blend, eatingArm.yRot,
+                        this.head.yRot + (entity.getMainArm() == HumanoidArm.RIGHT ? -0.35F : 0.35F));
+                eatingArm.zRot = Mth.lerp(blend, eatingArm.zRot,
+                        entity.getMainArm() == HumanoidArm.RIGHT ? -0.12F : 0.12F);
+            } else if (TaczCompat.isGun(entity.getMainHandItem())) {
                 boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
                 if (TaczCompat.isReloading(entity)) {
                     AnimationUtils.animateCrossbowCharge(this.rightArm, this.leftArm, entity, rightHanded);
@@ -299,42 +311,45 @@ public class ModClientEvents {
             }
 
             // 只有溺尸娘使用水下分层渲染；幸存者少女和丧尸娘始终显示完整双层皮肤。
-            if (entity instanceof DrownedGirl) {
-                boolean fullySubmerged = entity.isInWater() && entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
-                boolean headAboveWater = entity.isInWater() && !entity.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
-                this.hair.visible = !fullySubmerged;
-                this.jacket.visible = !fullySubmerged && !headAboveWater;
-                this.rightSleeve.visible = !fullySubmerged && !headAboveWater;
-                this.leftSleeve.visible = !fullySubmerged && !headAboveWater;
-                this.rightPants.visible = !fullySubmerged && !headAboveWater;
-                this.leftPants.visible = !fullySubmerged && !headAboveWater;
-            } else {
                 this.hair.visible = true;
                 this.jacket.visible = true;
                 this.rightSleeve.visible = true;
                 this.leftSleeve.visible = true;
                 this.rightPants.visible = true;
                 this.leftPants.visible = true;
-            }
         }
     }
 
-    public static class DrownedGirlRenderer extends MobRenderer<DrownedGirl, ZombieGirlModel<DrownedGirl>> {
-        public DrownedGirlRenderer(EntityRendererProvider.Context context) {
-            super(context, new ZombieGirlModel<DrownedGirl>(context.bakeLayer(DROWNED_GIRL_LAYER)), 0.5F);
-            this.addLayer(new ItemInHandLayer<DrownedGirl, ZombieGirlModel<DrownedGirl>>(this, context.getItemInHandRenderer()));
-            this.addLayer(new GirlHaloLayer<>(this));
+    /** The meal is display-only; main-hand weapons and off-hand ammunition never leave their slots. */
+    private static final class GirlHeldItemLayer<T extends ZombieGirl> extends ItemInHandLayer<T, ZombieGirlModel<T>> {
+        private GirlHeldItemLayer(RenderLayerParent<T, ZombieGirlModel<T>> parent, EntityRendererProvider.Context context) {
+            super(parent, context.getItemInHandRenderer());
         }
+
         @Override
-        public ResourceLocation getTextureLocation(DrownedGirl entity) {
-            return variantTexture(entity.getSkinVariant());
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, T girl,
+                float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float yaw, float pitch) {
+            if (!girl.isEatingMeal()) {
+                super.render(pose, buffers, light, girl, limbSwing, limbSwingAmount, partialTick, ageInTicks, yaw, pitch);
+                return;
+            }
+            pose.pushPose();
+            if (getParentModel().young) {
+                pose.translate(0, 0.75D, 0);
+                pose.scale(0.5F, 0.5F, 0.5F);
+            }
+            HumanoidArm arm = girl.getMainArm();
+            renderArmWithItem(girl, girl.getMealAnimationItem(), arm == HumanoidArm.RIGHT
+                    ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                    arm, pose, buffers, light);
+            pose.popPose();
         }
     }
 
     public static class HumanGirlRenderer extends MobRenderer<HumanGirl, ZombieGirlModel<HumanGirl>> {
         public HumanGirlRenderer(EntityRendererProvider.Context context) {
             super(context, new ZombieGirlModel<HumanGirl>(context.bakeLayer(HUMAN_GIRL_LAYER)), 0.5F);
-            this.addLayer(new ItemInHandLayer<HumanGirl, ZombieGirlModel<HumanGirl>>(this, context.getItemInHandRenderer()));
+            this.addLayer(new GirlHeldItemLayer<>(this, context));
             this.addLayer(new GirlHaloLayer<>(this));
         }
         @Override
@@ -348,7 +363,7 @@ public class ModClientEvents {
 
         public ZombieGirlRenderer(EntityRendererProvider.Context context) {
             super(context, new ZombieGirlModel<ZombieGirl>(context.bakeLayer(ZOMBIE_GIRL_LAYER)), 0.5F);
-            this.addLayer(new ItemInHandLayer<ZombieGirl, ZombieGirlModel<ZombieGirl>>(this, context.getItemInHandRenderer()));
+            this.addLayer(new GirlHeldItemLayer<>(this, context));
             this.addLayer(new GirlHaloLayer<>(this));
         }
 
@@ -857,6 +872,7 @@ public class ModClientEvents {
             return Component.translatable(this.girl.hasHandCrankJob()
                     ? "gui.endbound_ember.girl.crank.stop" : "gui.endbound_ember.girl.crank.start");
         }
+
 
         @Override
         protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {

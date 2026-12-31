@@ -1256,8 +1256,6 @@ public class EndboundEmber {
                     .build())));
     public static final DeferredItem<SpawnEggItem> ZOMBIE_GIRL_SPAWN_EGG = ITEMS.register("zombie_girl_spawn_egg", 
             () -> new SpawnEggItem(ModEntities.ZOMBIE_GIRL.get(), 0x4A5B4A, 0xB7B7B7, new Item.Properties()));
-    public static final DeferredItem<SpawnEggItem> DROWNED_GIRL_SPAWN_EGG = ITEMS.register("drowned_girl_spawn_egg",
-            () -> new SpawnEggItem(ModEntities.DROWNED_GIRL.get(), 0x2B5D66, 0x5AB5D1, new Item.Properties()));
     public static final DeferredItem<SpawnEggItem> HUMAN_GIRL_SPAWN_EGG = ITEMS.register("human_girl_spawn_egg",
             () -> new SpawnEggItem(ModEntities.HUMAN_GIRL.get(), 0xD9A97E, 0x6B4A2F, new Item.Properties()));
 
@@ -1432,7 +1430,6 @@ public class EndboundEmber {
                     .icon(() -> ZOMBIE_GIRL_SPAWN_EGG.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(ZOMBIE_GIRL_SPAWN_EGG.get());
-                        output.accept(DROWNED_GIRL_SPAWN_EGG.get());
                         output.accept(HUMAN_GIRL_SPAWN_EGG.get());
                     }).build());
 
@@ -1572,6 +1569,7 @@ public class EndboundEmber {
         // 在女仆客户端资源加载、服务端模型列表扫描前准备内嵌模型包。
         if (ModList.get().isLoaded("touhou_little_maid")) {
             com.emberstar.endbounember.compat.tlm.SorceressMaidModelPack.install();
+            com.emberstar.endbounember.compat.tlm.SorceressYsmModelPack.installIfAvailable();
         }
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
@@ -1591,6 +1589,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.world.OreVeinExpansion::register);
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
         modEventBus.addListener(com.emberstar.endbounember.network.GirlInteractionPayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.LunarStatePayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionTraitDisplayPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
@@ -1654,8 +1653,12 @@ public class EndboundEmber {
         NeoForge.EVENT_BUS.register(this);
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
+        ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(MODID, "drowned_girl_spawn_egg"),
+                ResourceLocation.fromNamespaceAndPath(MODID, "zombie_girl_spawn_egg"));
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, com.emberstar.endbounember.world.lunar.LunarConfig.SPEC,
+                "endbound_ember-lunar-server.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
     }
 

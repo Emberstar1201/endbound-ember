@@ -3,6 +3,12 @@
   "package": "com.emberstar.endbounember.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "LunarNaturalSpawnerMixin",
+    "LunarSpawnCapMixin",
+    "LunarSlimeMixin",
+    "LunarBeaconMixin",
+    "LunarAnvilMixin",
+    "LunarEnchantingMixin",
     "BlockLightEngineMixin",
     "LevelLightEngineMixin",
     "LevelChunkLightMixin",
@@ -62,6 +68,10 @@
     "TalentLootChestMixin"
   ],
   "client": [
+    "LunarIrisProgramMixin",
+    "LunarIrisUniformMixin",
+    "LunarSkyMixin",
+    "LunarMoonRendererMixin",
     "AnvilScreenMixin",
     "FreeCameraMouseMixin",
     "FreeCameraPlayerMixin",

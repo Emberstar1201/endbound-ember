@@ -494,10 +494,9 @@ public final class ZombieGirlCampEvents {
             for (int attempt = 0; attempt < 12; attempt++) {
                 int x = min.getX() + random.nextInt(Math.max(1, max.getX() - min.getX() + 1));
                 int z = min.getZ() + random.nextInt(Math.max(1, max.getZ() - min.getZ() + 1));
-                boolean drowned = random.nextInt(3) == 0;
-                Mob girl = (drowned ? ModEntities.DROWNED_GIRL : ModEntities.ZOMBIE_GIRL).get().create(level);
+                Mob girl = ModEntities.ZOMBIE_GIRL.get().create(level);
                 if (girl == null) continue;
-                BlockPos pos = findFloorSpawn(level, girl, x, z, min.getY(), drowned);
+                BlockPos pos = findFloorSpawn(level, girl, x, z, min.getY());
                 if (pos == null) continue;
                 girl.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, random.nextFloat() * 360.0F, 0.0F);
                 girl.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
@@ -522,15 +521,11 @@ public final class ZombieGirlCampEvents {
      * 在营地里寻找落脚点：只扫结构第 {@link #CAMP_FLOOR_LAYER} 层到第
      * {@link #CAMP_INTERIOR_HEIGHT} 层，避免刷到床铺、家具与屋顶上。
      */
-    private static BlockPos findFloorSpawn(ServerLevel level, Mob girl, int x, int z, int baseY, boolean drowned) {
+    private static BlockPos findFloorSpawn(ServerLevel level, Mob girl, int x, int z, int baseY) {
         for (int layer = CAMP_FLOOR_LAYER; layer <= CAMP_INTERIOR_HEIGHT; layer++) {
             BlockPos pos = new BlockPos(x, baseY + layer, z);
             if (!level.noCollision(girl.getBoundingBox().move(x + 0.5D, pos.getY(), z + 0.5D))) continue;
 
-            if (drowned) {
-                if (level.getFluidState(pos).is(FluidTags.WATER)) return pos;
-                continue;
-            }
 
             BlockState ground = level.getBlockState(pos.below());
             // 只认草地、泥土、木板、石砖与平滑石，避免少女站到木桶、工作台、铁砧等家具顶上。

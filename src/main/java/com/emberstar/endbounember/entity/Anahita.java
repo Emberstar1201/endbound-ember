@@ -230,8 +230,7 @@ public class Anahita extends PathfinderMob implements Enemy {
         if (target == this || target instanceof Player || target instanceof Anahita
                 || target instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null
                 || target instanceof AbstractHorse horse && horse.isTamed()
-                || target instanceof ZombieGirl girl && girl.getOwnerUUID() != null
-                || target instanceof DrownedGirl girl && girl.getOwnerUUID() != null) return false;
+                || target instanceof ZombieGirl girl && girl.getOwnerUUID() != null) return false;
         if (!target.isAlive() || target.isRemoved() || target.level() != this.level()
                 || target.isSpectator() || this.distanceToSqr(target) > FOLLOW_RANGE * FOLLOW_RANGE) return false;
         boolean vanilla = "minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
@@ -2344,8 +2343,6 @@ public class Anahita extends PathfinderMob implements Enemy {
         } else if (attacker instanceof OwnableEntity ownable) {
             ownerId = ownable.getOwnerUUID();
         } else if (attacker instanceof ZombieGirl girl) {
-            ownerId = girl.getOwnerUUID();
-        } else if (attacker instanceof DrownedGirl girl) {
             ownerId = girl.getOwnerUUID();
         }
         if (ownerId == null || !ownerId.equals(this.challengerId)) return 0;

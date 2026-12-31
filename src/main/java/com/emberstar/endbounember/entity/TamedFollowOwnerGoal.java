@@ -5,14 +5,19 @@ import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 
-/** 已驯服丧尸娘/溺尸娘的跟随目标，优先于水域移动。 */
+/** 三类已驯服少女共用的变速跟随，接近主人后保持停步距离。 */
 public final class TamedFollowOwnerGoal extends Goal {
     private final ZombieGirl mob;
     private final double speed;
     private Player owner;
+    private double currentSpeed;
+    private Vec3 lastDestination;
+    private int repathTicks;
+    private int farTicks;
 
     public TamedFollowOwnerGoal(ZombieGirl mob, double speed) {
         this.mob = mob;
@@ -22,25 +27,62 @@ public final class TamedFollowOwnerGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.isTamed() || mob.isOrderedToSit() || mob.hasHandCrankJob() || mob.isSleeping() || mob.getTarget() != null) return false;
+        if (!canFollow()) return false;
         Player player = mob.getOwnerPlayer();
-        if (player == null || mob.distanceToSqr(player) < 9.0D) return false;
+        if (player == null || !player.isAlive() || player.isSpectator() || mob.distanceToSqr(player) < 12.25D) return false;
         this.owner = player;
         return true;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return owner != null && mob.isTamed() && !mob.isOrderedToSit() && !mob.hasHandCrankJob() && !mob.isSleeping()
-                && mob.getTarget() == null && owner.isAlive() && mob.distanceToSqr(owner) > 4.0D;
+        return owner != null && canFollow() && owner.isAlive() && !owner.isSpectator()
+                && owner.getUUID().equals(mob.getOwnerUUID())
+                && mob.distanceToSqr(owner) > 5.0625D;
+    }
+
+    private boolean canFollow() {
+        return mob.isTamed() && !mob.isOrderedToSit() && !mob.hasHandCrankJob() && !mob.isSleeping()
+                && !mob.isPassenger() && !mob.isLeashed() && !mob.isEatingMeal() && mob.getTarget() == null;
+    }
+
+    @Override public boolean requiresUpdateEveryTick() { return true; }
+
+    @Override public void start() {
+        currentSpeed = speed * 0.65D;
+        repathTicks = farTicks = 0;
+        lastDestination = null;
+    }
+
+    static double speedForDistance(double distance, double baseSpeed) {
+        return baseSpeed * Mth.lerp(Mth.clamp((distance - 2.25D) / 6.75D, 0.0D, 1.0D), 0.6D, 1.3D);
     }
 
     @Override
     public void tick() {
         if (owner == null || mob.isSleeping()) return;
         mob.getLookControl().setLookAt(owner, 10.0F, mob.getMaxHeadXRot());
-        if (mob.distanceToSqr(owner) > 144.0D && tryTeleport()) return;
-        mob.getNavigation().moveTo(owner, speed);
+        double distance = mob.distanceTo(owner);
+        farTicks = distance > 12.0D ? farTicks + 1 : 0;
+        if ((distance > 24.0D || farTicks >= 100) && tryTeleport()) {
+            farTicks = 0;
+            mob.setSprinting(false);
+            return;
+        }
+        currentSpeed += Mth.clamp(speedForDistance(distance, speed) - currentSpeed, -0.045D, 0.045D);
+        mob.setSprinting(distance > (mob.isSprinting() ? 6.0D : 8.0D));
+        mob.getNavigation().setSpeedModifier(currentSpeed);
+        if (--repathTicks > 0) return;
+        repathTicks = 8;
+        // Approach a point beside the owner instead of continuously steering into their feet.
+        Vec3 away = mob.position().subtract(owner.position()).multiply(1, 0, 1).normalize();
+        Vec3 destination = owner.position().add(away.scale(1.75D));
+        if (lastDestination == null || lastDestination.distanceToSqr(destination) > 0.64D || mob.getNavigation().isDone()) {
+            boolean moved = ZombieGirl.isSafeGroundDestination(BlockPos.containing(destination), mob.level())
+                    && mob.getNavigation().moveTo(destination.x, destination.y, destination.z, currentSpeed);
+            if (!moved) mob.getNavigation().moveTo(owner, currentSpeed);
+            lastDestination = destination;
+        }
     }
 
     private boolean tryTeleport() {
@@ -71,6 +113,7 @@ public final class TamedFollowOwnerGoal extends Goal {
     @Override
     public void stop() {
         owner = null;
+        mob.setSprinting(false);
         mob.getNavigation().stop();
     }
 }

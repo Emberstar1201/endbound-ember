@@ -1,0 +1,52 @@
+{
+  "spec": 2,
+  "metadata": {
+    "name": "[Endbound Ember] Xingying",
+    "tips": "终界余烬祝福星荧的可选 YSM 增强模型，保留头发与衣饰物理动画。模型资源许可见 MODEL-LICENSE.txt。",
+    "license": { "type": "CC BY-NC-SA 4.0" },
+    "authors": [
+      { "name": "再来几斤小莫莫", "role": "模型 / 动画" },
+      { "name": "虚无的星辰", "role": "角色设计" }
+    ]
+  },
+  "properties": {
+    "height_scale": 0.7,
+    "width_scale": 0.7,
+    "preview_animation": "idle",
+    "default_texture": "default",
+    "extra_animation": { "config": "#config" },
+    "extra_animation_buttons": [
+      {
+        "id": "config",
+        "name": "配置",
+        "config_forms": [
+          {
+            "type": "radio",
+            "title": "表情",
+            "value": "v.roaming.expre",
+            "labels": {
+              "默认": "v.roaming.expre=0;",
+              "微笑": "v.roaming.expre=1;",
+              "未响应": "v.roaming.expre=2;"
+            }
+          },
+          { "type": "checkbox", "title": "隐藏丝袜", "value": "v.roaming.bs" },
+          { "type": "checkbox", "title": "隐藏鞋子", "value": "v.roaming.shoe" },
+          { "type": "checkbox", "title": "显示尾巴", "value": "v.roaming.tail" },
+          { "type": "checkbox", "title": "显示耳朵", "value": "v.roaming.ear" }
+        ]
+      }
+    ],
+    "render_layers_first": false,
+    "merge_multiline_expr": true,
+    "free": true
+  },
+  "files": {
+    "player": {
+      "model": { "main": "models/main.json" },
+      "animation": { "main": "animations/main.animation.json" },
+      "animation_controllers": [ "controller/parallel.animation_controllers.json" ],
+      "texture": [ { "uv": "textures/default.png" } ]
+    }
+  }
+}

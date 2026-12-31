@@ -72,8 +72,6 @@ public final class GirlCombatGameTests {
     @GameTest(template = "girl_combat", timeoutTicks = 60)
     public static void zombieChoosesNearestHostile(GameTestHelper helper) { nearestVisible(helper, ModEntities.ZOMBIE_GIRL.get()); }
 
-    @GameTest(template = "girl_combat", timeoutTicks = 60)
-    public static void drownedChoosesNearestHostile(GameTestHelper helper) { nearestVisible(helper, ModEntities.DROWNED_GIRL.get()); }
 
     @GameTest(template = "girl_combat", timeoutTicks = 60)
     public static void humanChoosesNearestHostile(GameTestHelper helper) { nearestVisible(helper, ModEntities.HUMAN_GIRL.get()); }
@@ -160,11 +158,11 @@ public final class GirlCombatGameTests {
     }
 
     @GameTest(template = "girl_combat", timeoutTicks = 160)
-    public static void drownedThrowsTrident(GameTestHelper helper) {
-        ZombieGirl girl = girl(helper, ModEntities.DROWNED_GIRL.get());
+    public static void zombieThrowsTrident(GameTestHelper helper) {
+        ZombieGirl girl = girl(helper, ModEntities.ZOMBIE_GIRL.get());
         girl.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
         var target = enemy(helper, EntityType.HUSK, 39, 30);
-        helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < 500, "Drowned girl must throw her trident at the target"));
+        helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < 500, "Zombie girl must throw her trident at the target"));
     }
 
     @GameTest(template = "girl_combat", timeoutTicks = 60)

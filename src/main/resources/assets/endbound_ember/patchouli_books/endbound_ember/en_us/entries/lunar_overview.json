@@ -1,0 +1,23 @@
+{
+  "name": "A Guide to Special Moons",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:spyglass",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Special nights",
+      "text": "Special moons occur in the Overworld, from sunset (12000 ticks) until the next day. Only one event is active per night. The selected event is saved with the world and synchronized to players joining later.$(br2)All events end at daybreak. Their effects do not carry into other dimensions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Occurrence",
+      "text": "Default eligible-night chances: Blood, Harvest and Blue each 10%; plain Super and each colored Super variant each 5%. Super events require a full moon and a shared 20-day cooldown; all events also share a 4-day gap.$(br2)Super variants replace the ordinary bonuses rather than stacking with them. Only the plain Super Moon expands slime spawning."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Appearance",
+      "text": "Each entry contains an original schematic illustration. Super moons have roughly twice the visible diameter.$(br2)Complementary Reimagined has a targeted adapter for procedural moon color and size. Other shader packs may draw their own moon and require separate support.$(br2)Server settings take priority over the default values shown in this guide."
+    }
+  ]
+}
