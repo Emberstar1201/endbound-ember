@@ -2,7 +2,8 @@
 
 ## Enhanced Celestials（月亮事件玩法参考）
 
-- 作者：CorgiTaco 及其贡献者；项目：<https://github.com/CorgiTaco-MC/Enhanced-Celestials>。
+- 作者：Corgi Taco（CorgiTaco）及 Enhanced Celestials 贡献者；项目：<https://github.com/CorgiTaco-MC/Enhanced-Celestials>。
+- 感谢原作者对血月、丰收之月、蓝月及超级系列月亮事件的玩法设计。本致谢同时在 README 和终界之书「月亮事件」分区展示，不代表原作者参与、背书或维护终界余烬。
 - 参考项目代码许可为 LGPL-3.0。本项目依据血月、丰收之月、蓝月及超级月亮的玩法独立实现，未复制其代码、音频、贴图，也未打包其依赖库。
 - 终界余烬的月亮事件不需要 Enhanced Celestials、CorgiLib、Data Anchor 或月亮事件附属模组。
 

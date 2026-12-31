@@ -1,0 +1,19 @@
+{
+  "name": "Design Credits",
+  "category": "endbound_ember:lunar_events",
+  "icon": "minecraft:writable_book",
+  "sortnum": 99,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Thank you",
+      "text": "The Blood, Harvest, Blue and super-series event designs were inspired by Enhanced Celestials.$(br2)Thanks to Corgi Taco (CorgiTaco) and its contributors. These events are independently implemented in Endbound Ember.$(br2)Upstream code is LGPL-3.0. Its code, art and audio are not bundled here. This credit does not imply upstream endorsement."
+    },
+    {
+      "type": "patchouli:link",
+      "url": "https://github.com/CorgiTaco-MC/Enhanced-Celestials",
+      "link_text": "Enhanced Celestials",
+      "text": "Visit the original project to learn about its events and support its authors."
+    }
+  ]
+}

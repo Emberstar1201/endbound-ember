@@ -47,6 +47,8 @@ Endbound Ember 是一个面向 Minecraft 1.21.1 NeoForge 的原版拓展模组�
 
  ### 月亮事件与终界之书
 
+**月亮事件玩法致谢**：感谢 **Corgi Taco（CorgiTaco）及 Enhanced Celestials 的贡献者**。终界余烬的血月、丰收之月、蓝月及超级系列参考了 [Enhanced Celestials](https://github.com/CorgiTaco-MC/Enhanced-Celestials) 的玩法设计，并在本项目中独立实现。原项目代码使用 LGPL-3.0 许可；其代码、美术及音频资源未随本功能复制或打包。此致谢不代表原作者参与、授权背书或维护本项目。完整来源说明见[第三方致谢](THIRD-PARTY-NOTICES.md)。
+
 终界之书新增「月亮事件」分区，包含特殊月夜总览和七种月亮的独立条目，每种配有色调、相对尺寸的外观示意图，并说明效果、自然触发条件和光影兼容。示意图用于识别月亮，实际观感随月相、资源包与光影而变化。
 
 | 月亮 | 默认效果 |

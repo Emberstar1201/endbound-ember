@@ -92,6 +92,17 @@ for lang in ('zh_cn', 'zh_tw', 'zh_hk', 'en_us'):
              '默认符合条件的夜晚：血月、丰收之月、蓝月各 10%；超级月亮、超级血月、超级丰收之月、超级蓝月各 5%。超级系列仅限满月，共用 20 日间隔；全部特殊事件还共用 4 日间隔。$(br2)超级系列的倍率替换普通倍率，不重复叠加。只有普通超级月亮额外放宽史莱姆生成区域。')
     visuals = ('Each entry contains an original schematic illustration. Super moons have roughly twice the visible diameter.$(br2)Complementary Reimagined has a targeted adapter for procedural moon color and size. Other shader packs may draw their own moon and require separate support.$(br2)Server settings take priority over the default values shown in this guide.' if english else
                '各条目配有独立绘制的外观示意图，超级系列的可见直径约为普通月亮的两倍。$(br2)Complementary Reimagined 已定向适配程序化月亮的颜色与尺寸。其他光影若自行绘制月亮，可能需要单独适配。$(br2)服务器配置优先于本书列出的默认数值。')
+    credits = ('The Blood, Harvest, Blue and super-series event designs were inspired by Enhanced Celestials.$(br2)Thanks to Corgi Taco (CorgiTaco) and its contributors. These events are independently implemented in Endbound Ember.$(br2)Upstream code is LGPL-3.0. Its code, art and audio are not bundled here. This credit does not imply upstream endorsement.' if english else
+               '血月、丰收之月、蓝月及超级系列的玩法设计参考自 Enhanced Celestials。$(br2)感谢原作者 Corgi Taco（CorgiTaco）及其贡献者。终界余烬在自身框架中独立实现了这些事件。$(br2)原项目代码使用 LGPL-3.0 许可；本功能未复制或打包其代码、美术与音频。此致谢不代表原作者参与或为本项目背书。')
+    write(BOOK / lang / 'entries/lunar_credits.json', {
+        'name': 'Design Credits' if english else '玩法来源与致谢',
+        'category': 'endbound_ember:lunar_events', 'icon': 'minecraft:writable_book', 'sortnum': 99,
+        'pages': [
+            {'type': 'patchouli:text', 'title': 'Thank you' if english else '感谢原作者', 'text': credits},
+            {'type': 'patchouli:link', 'url': 'https://github.com/CorgiTaco-MC/Enhanced-Celestials',
+             'link_text': 'Enhanced Celestials',
+             'text': 'Visit the original project to learn about its events and support its authors.' if english else
+                     '点击下方按钮访问原项目，了解原版月亮事件，并支持原作者与贡献者。'}]})
     write(BOOK / lang / 'entries/lunar_overview.json', {
         'name': 'A Guide to Special Moons' if english else '特殊月夜指南', 'category': 'endbound_ember:lunar_events',
         'icon': 'minecraft:spyglass', 'sortnum': 0,
@@ -100,4 +111,4 @@ for lang in ('zh_cn', 'zh_tw', 'zh_hk', 'en_us'):
             ('Occurrence' if english else '出现规律', rules),
             ('Appearance' if english else '识别外观', visuals)]]})
 
-print('Generated 4 localized categories, 32 entries and 7 original illustrations.')
+print('Generated 4 localized categories, 36 entries (including credits) and 7 original illustrations.')

@@ -50,6 +50,8 @@ These are the main changes since the 1.4.0 test build last documented in this RE
 
 ### Lunar Events in the Endbound Book
 
+**Lunar event design credit:** Thanks to **Corgi Taco (CorgiTaco) and the Enhanced Celestials contributors**. The Blood, Harvest, Blue and super-series events draw on the gameplay design of [Enhanced Celestials](https://github.com/CorgiTaco-MC/Enhanced-Celestials) and are independently implemented here. The upstream code is licensed under LGPL-3.0; its code, art and audio are not copied or bundled with this feature. This acknowledgement does not imply upstream involvement, endorsement or maintenance. See [third-party notices](THIRD-PARTY-NOTICES.md).
+
 The Endbound Book now has a **Lunar Events** category, with an overview and seven illustrated entries. Each explains the moon's appearance, default effects and natural occurrence. Illustrations show color and relative size; actual visuals depend on moon phase, resource packs and shaders.
 
 | Moon | Default effects |
