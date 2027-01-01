@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bathhouse.1"
+      "text": "×月×日$(br)浴場已經停業了。我往池子裏扔了兩粒火星，打算舒舒服服泡一回。水汽剛冒頭，門口探進來個腦袋：“開了？”"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bathhouse.2"
+      "text": "×月×日·续记$(br)先是一個，然後三個。最後來了個拄拐的老太太，熟門熟路收起了門票。我光着腳在爐邊燒了整晚的水。散場她分我一半錢，説下月初八還來。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.1"
+      "text": "X/X$(br)The brass corridor gave me a headache. The girl ahead danced through the machinery and held out a hand. Left, right, turn."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.2"
+      "text": "X/X, continued$(br)First go I trod on her twice. Second go we reached the exit and she spun me right back. Were we lost? She leaned close and shouted, “I like this tune!”"
     }
   ]
 }

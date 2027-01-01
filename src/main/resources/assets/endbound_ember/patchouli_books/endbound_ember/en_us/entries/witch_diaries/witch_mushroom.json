@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_mushroom.1"
+      "text": "X/X$(br)Fog in the mushroom fields. Walking under a red cap for an umbrella when I heard little footsteps. Stopped. So did they."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_mushroom.2"
+      "text": "X/X, continued$(br)Bent to tie my shoe. A wet nose touched my cheek. A mooshroom calf had followed my umbrella! Held it low and went from herd to herd. A cow from the third came charging at me. Fright of my life."
     }
   ]
 }

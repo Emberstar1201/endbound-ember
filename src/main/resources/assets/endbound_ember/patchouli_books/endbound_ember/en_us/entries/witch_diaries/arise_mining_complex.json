@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_complex.1"
+      "text": "X/X$(br)The shift bell rope snapped. I rang it for them. Miners poured up and stood blinking at the sun. The foreman shouldered through. What time was it?"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_complex.2"
+      "text": "X/X, continued$(br)Oh. The underground clock was two hours fast. About to apologise when someone caught my sleeve. “Miss,” he whispered, “any chance you'll be back tomorrow?”"
     }
   ]
 }

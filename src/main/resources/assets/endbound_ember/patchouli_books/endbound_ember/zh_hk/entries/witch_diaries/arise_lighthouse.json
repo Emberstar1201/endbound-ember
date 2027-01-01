@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_lighthouse.1"
+      "text": "×月×日$(br)大中午，守燈人讓我幫忙把燈點起來。我説天這麼亮，誰看得見？他把我拉到背海的那扇窗前，讓我往山上看。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_lighthouse.2"
+      "text": "×月×日·续记$(br)過了一會兒，養老院二樓有面小鏡子閃了兩下。他也遮着燈回了兩下。老伴搬去山上以後，他倆還照舊每天約在飯前見一面。"
     }
   ]
 }

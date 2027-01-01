@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_village.1"
+      "text": "X/X$(br)At supper in the mushroom village I whispered to my neighbour, would this make me see little dancing people? He laid down his spoon gravely. “Depends on your constitution.”"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_village.2"
+      "text": "X/X, continued$(br)Third bite. Little figures dancing hand in hand outside. I clutched his arm. Off came their hats. “Dad, can we come in for supper yet?”"
     }
   ]
 }

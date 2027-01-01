@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.1"
+      "text": "×月×日$(br)風車轉得飛快，出粉口卻一粒麥子都沒有。我順著木槽往下爬，腳下一滑，跌進一屋子麵粉袋中間。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.2"
+      "text": "×月×日·续记$(br)屋裡有個麵包師，正在一袋一袋地把麵粉順著地道送出去。他認出我來，第一句話居然是：“上回教你的蜂蜜麵包，發起來了沒有？”"
     }
   ]
 }

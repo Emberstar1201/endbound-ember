@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_jungle_tree_house.1"
+      "text": "X/X$(br)The treehouse ladder ended halfway down. “Catch!” called a man above. I spread my arms, expecting him to jump. Caught a watermelon."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_jungle_tree_house.2"
+      "text": "X/X, continued$(br)Another. And another. At number eight I asked what he was doing. Flood coming. Can't let the melons get wet. I pointed at the rising water. Only then did he ask if I could swim."
     }
   ]
 }

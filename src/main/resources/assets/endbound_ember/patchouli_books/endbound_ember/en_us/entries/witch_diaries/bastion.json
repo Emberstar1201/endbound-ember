@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bastion.1"
+      "text": "X/X$(br)A piglin child ran off with my gold boots. Two bridges later I found a pair of little ones behind the blackstone, racing each other on one boot apiece."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bastion.2"
+      "text": "X/X, continued$(br)Both fell over at the sight of me. A grown-up made them give the boots back, with a nugget for my trouble. In the left boot, a crumpled drawing of me in hot pursuit. Barefoot."
     }
   ]
 }

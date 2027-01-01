@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.1"
+      "text": "X/X$(br)Dates ripe at the oasis. Couldn't thread a round one straight onto the gold string round my wrist. The water seller finally took the needle off me."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.2"
+      "text": "X/X, continued$(br)Whose custom was this? Mine, I said. For safe travels. She laughed, then ran after me down the road. Could I do one for her too? Her brother's first caravan leaves tomorrow."
     }
   ]
 }

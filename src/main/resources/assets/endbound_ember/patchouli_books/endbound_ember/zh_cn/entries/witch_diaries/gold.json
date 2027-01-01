@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.1"
+      "text": "×月×日$(br)我把那张穿在金线上的枣子带进了太阳神的殿堂。出来时线还在，枣没了。找了半天，闻见袖口一股子焦糖味。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.2"
+      "text": "×月×日·续记$(br)沙漠里那回死里逃生，我还真信它能保佑我。晚上把那根空线绕在腕子上，想了想，又给它打了个结。等到了有枣树的地方再说。"
     }
   ]
 }

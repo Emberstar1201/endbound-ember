@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yeti.1"
+      "text": "×月×日$(br)衝雪怪洞裏喊了一聲“喂”，回聲響了兩遍。覺得好玩，又喊了句“我餓了”。這回沒動靜。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yeti.2"
+      "text": "×月×日·续记$(br)走出十幾步，後背捱了重重一下。滾進雪堆的還有一條凍得硬邦邦的魚。我捂着背往回喊了句謝謝，立刻蹲下。第二條貼着帽尖飛過去了。"
     }
   ]
 }

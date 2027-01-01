@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yinyang.1"
+      "text": "X/X$(br)Set two bowls of water on the altar as the book said. “Who am I?” Last time I asked, long ago, there was silence. Today the bowl on the black stone tipped over."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yinyang.2"
+      "text": "X/X, continued$(br)A fox drinking under the altar startled and kicked over the other bowl too. “It's all right,” I told her. “I'm Xingying.” Had to laugh on my way back. I'd answered my own question."
     }
   ]
 }

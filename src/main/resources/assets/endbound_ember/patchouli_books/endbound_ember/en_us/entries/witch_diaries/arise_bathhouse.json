@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bathhouse.1"
+      "text": "X/X$(br)Bathhouse closed. Dropped two sparks into the pool for a private soak. First curl of steam and a head round the door. “Open again?”"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bathhouse.2"
+      "text": "X/X, continued$(br)One bather, then three. An old lady with a cane arrived and started taking tickets. Spent the evening barefoot tending the furnace. She split the takings with me. See you on the eighth next month, she said."
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_foundry.1"
+      "text": "X/X$(br)Found a small brass hand in the foundry. Every finger joint moved. Couldn't make it close into a fist. The little finger always stuck out."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_foundry.2"
+      "text": "X/X, continued$(br)Found another in the scrap at dusk, small enough to fit in its palm. Hooked the little fingers together. Click. A perfect fit. Who went to all that trouble to cast a pinky promise?"
     }
   ]
 }

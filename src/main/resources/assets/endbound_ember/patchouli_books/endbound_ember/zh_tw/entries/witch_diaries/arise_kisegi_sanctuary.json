@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_kisegi_sanctuary.1"
+      "text": "×月×日$(br)聖域的長廊裡總有腳步慢我一拍。走到盡頭，我忽然轉身。一個小姑娘沒剎住，腦門磕在我腰帶上。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_kisegi_sanctuary.2"
+      "text": "×月×日·续记$(br)她說地磚上的花紋不能踩，又怕自己踩錯，只好跟著我的腳印走。我倆低頭一看，我剛才那一步踩了個正著。她小聲說，跑吧。於是我倆跑了。"
     }
   ]
 }

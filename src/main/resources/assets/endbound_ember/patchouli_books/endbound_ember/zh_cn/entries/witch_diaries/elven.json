@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.elven.1"
+      "text": "×月×日$(br)精灵们请我坐在一截树枝上用餐。我怕压断，偷偷悬着身子，整顿饭都没敢松劲。吃到甜点，那根树枝忽然往上抬了抬。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.elven.2"
+      "text": "×月×日·续记$(br)主人轻声问我是不是座位太矮。我摇摇头。它又抬了抬，直到稳稳接住我才停。今晚缠在我鞋带上开花的小枝，大概也是它。"
     }
   ]
 }

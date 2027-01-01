@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.castle.1"
+      "text": "X/X$(br)The road through the white castle ends abruptly. A line of purple writing trails off down the wall. I camped under it to wait for the writer."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.castle.2"
+      "text": "X/X, continued$(br)Day three, rain blurred the words. Day four, someone waved from the opposite hill. I waved back. Too far to tell if the purple thing in his hand was a pen or an umbrella."
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.labyrinth.1"
+      "text": "×月×日$(br)牛头人追得我在迷宫里绕了两圈。第三回经过那口汤锅，它停了，拿斧柄指着墙上我画的箭头，低低地哞了一声。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.labyrinth.2"
+      "text": "×月×日·续记$(br)我居然听懂了它在嫌我烦。把那个画反了的箭头擦掉，往另一头跑，果然看见楼梯。出来以后才觉得饿。那锅汤真的好香。"
     }
   ]
 }

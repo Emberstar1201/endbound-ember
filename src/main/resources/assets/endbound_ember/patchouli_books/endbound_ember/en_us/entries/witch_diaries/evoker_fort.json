@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.evoker_fort.1"
+      "text": "X/X$(br)Spied a young evoker practising through the fort window. Seven attempts to turn a blue sheep red. The sheep was still blue. He was scarlet. I laughed out loud."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.evoker_fort.2"
+      "text": "X/X, continued$(br)The window flew open and I saw stars. By the time I got up rubbing my nose the sheep was red. He stood there with his arms folded and wouldn't shut the window till I clapped."
     }
   ]
 }

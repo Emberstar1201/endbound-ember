@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_graves.1"
+      "text": "X/X$(br)The staff kept falling over beside a witch's grave. Its tip tugged east. A dozen steps that way and it bucked out of my hands into the grass."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_graves.2"
+      "text": "X/X, continued$(br)A little stone under the weeds. A cat with one crooked ear carved on it. Laid the staff across the two graves. Looked back once from the gate. It stayed put."
     }
   ]
 }

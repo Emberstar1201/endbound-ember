@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_lighthouse.1"
+      "text": "X/X$(br)High noon and the keeper wanted the lamp lit. Who'd see it in this light? He took me to the landward window and pointed uphill."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_lighthouse.2"
+      "text": "X/X, continued$(br)A mirror flashed twice on the second floor of the nursing home. He shaded the lamp twice in return. Since his wife moved up the hill they still meet every day before lunch."
     }
   ]
 }

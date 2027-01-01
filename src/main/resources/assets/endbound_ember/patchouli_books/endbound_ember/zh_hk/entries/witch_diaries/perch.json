@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.perch.1"
+      "text": "×月×日$(br)樹梢上的吊牀睡起來很舒服，翻身的時候除外。我連人帶被子掉下去，掛在一根橫枝上。上頭有人點起了燈。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.perch.2"
+      "text": "×月×日·续记$(br)“睡不着？”她問。我説嗯。她也抱着被子爬下來，陪我在樹杈上看了半夜的月亮。直到天快亮了，我才把一條還纏在繩子裏的腿抽出來。"
     }
   ]
 }

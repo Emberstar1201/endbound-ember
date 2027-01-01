@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cherry.1"
+      "text": "×月×日$(br)櫻樹下那家的小姑娘託我把花吹到屋頂上。我費了好大勁才讓花瓣逆著風往上飄。樓上那扇關了幾天的窗終於推開了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cherry.2"
+      "text": "×月×日·续记$(br)她姐姐裹著被子探出頭，問今年怎麼花都開到二樓了。小姑娘藏在樹後，笑得直打嗝。我只好也躲過去，蹲著維持法術，兩條腿到現在還麻。"
     }
   ]
 }

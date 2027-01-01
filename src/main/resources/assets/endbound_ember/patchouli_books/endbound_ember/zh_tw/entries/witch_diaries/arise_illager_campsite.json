@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_campsite.1"
+      "text": "×月×日$(br)掠奪者把搶來的東西堆在營火後頭。我摸進去找村裡的賬本，沒找到，倒摸到一隻滾燙的小手。草堆底下藏著個發燒的孩子。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_campsite.2"
+      "text": "×月×日·续记$(br)我揹著他爬過壕溝，他伏在我耳邊，來來回回念些數字。到了村口才聽明白。誰家欠幾袋麥子，誰家還了幾塊布。賬本燒了，他怕他爹著急。"
     }
   ]
 }

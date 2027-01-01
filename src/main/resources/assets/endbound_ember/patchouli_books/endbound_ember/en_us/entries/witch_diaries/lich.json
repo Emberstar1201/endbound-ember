@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.lich.1"
+      "text": "X/X$(br)Surrounded by the lich's doubles I thought how nice it would be to have one of my own. One to keep travelling, one to go straight to Anahita."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.lich.2"
+      "text": "X/X, continued$(br)Too busy dodging spells to think it through till I sat down to dress my cuts. Why should the other me get to see her first? And if I went first she'd surely object. Never mind."
     }
   ]
 }

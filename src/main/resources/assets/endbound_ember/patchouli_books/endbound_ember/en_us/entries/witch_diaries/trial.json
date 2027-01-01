@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.trial.1"
+      "text": "X/X$(br)At the last door of the trial chambers the boy with the shield and I agreed to rush in on three. He went on one. A wind charge delivered him back just in time for three."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.trial.2"
+      "text": "X/X, continued$(br)He counted next. I jumped the gun too. It occurs to me we still don't know each other's names. We've mended each other's trousers, though."
     }
   ]
 }

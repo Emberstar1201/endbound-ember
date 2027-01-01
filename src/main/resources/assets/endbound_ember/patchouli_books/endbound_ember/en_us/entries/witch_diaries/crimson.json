@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.crimson.1"
+      "text": "X/X$(br)Knocking at the crimson cottage window woke me. An enormous snout against the glass with my washing line caught on it. One sock dangling on either side."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.crimson.2"
+      "text": "X/X, continued$(br)Negotiated through the glass. Bought back the left sock for a basket of fungi. The hoglin wouldn't part with the right. At dawn a white speck still bobbed in the distant woods."
     }
   ]
 }

@@ -1,7 +1,5 @@
 # Endbound Ember
 
-
-
 <p align="center">
   <img src="src/main/resources/logo_mod.png" alt="Endbound Ember Logo" width="100%">
 </p>
@@ -17,20 +15,36 @@
 
 Endbound Ember is a vanilla-expansion mod for Minecraft 1.21.1 NeoForge and the official remake of Enchant-expansion.
 
-**Current development version: 1.4.3 beta 1.0 (test build, not publicly available)** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
+**Current version: 1.4.3 beta 3.0 (public beta)** | **Mod icon:** `icon_mod.png` | **In-game menu banner:** `logo_mod.png`
 
-## 📦 Test Build and Release Status
+## 📦 Public Beta and Release Status
+
+> **1.4.3 beta 3.0 is now open for public testing. Feedback is welcome.**
+>
+> - Development and source updates continue throughout the beta.
+> - Use the public test JAR and restart after updating. Multiplayer clients and servers should use the same version.
+> - Content, balance, animations and compatibility may still change; this is not a stable release.
+> - Please include the version, reproduction steps, logs and relevant mod or shader information in bug reports.
+
+Independent meteors and meteor showers appear on clear Overworld nights, with separate configuration, cooldowns and `/embermeteor` admin commands. Inspired by the MIT-licensed Celestria and Stellar View designs, they mix swift white-blue streaks, longer cyan trails and rare warm fireballs with tiny visual fragments. Waves contain 4–8 staggered meteors by default (configurable, up to 12), with a shared falling direction for the night and meteors spread across a wide area of the surrounding sky. Appearance and timing are server-synchronized. Meteors coexist with special moons and use the standard particle pipeline for shader compatibility, without terrain damage or loot. See [meteor documentation and credits (Chinese)](docs/METEORS.md).
 
 All 109 Xingying ruin diaries are expanded: 12 core entries now have six pages and the other 97 have four, with dated headings and follow-up travel notes. Previously collected books update when they enter the player's inventory or are picked up, preserving collection progress. Books stored in chests update after being taken out.
 
-New: Xingying blessing maids support optional YSM hair and clothing physics. A loaded local original Xingying pack takes priority, preserving its outfits and Z-key wheel. Otherwise the mod exports and uses `config/yes_steve_model/custom/endbound_ember_xingying.zip`, whose controls cover the bundled older model's expressions, stockings, shoes, ears and tail, not outfits exclusive to newer packs. The owner requests selection through TLM's native server-synchronized process, respecting its model-change permission. Existing Xingying maids are eligible; other manually selected models are preserved. Without YSM, loaded assets or a compatible interface, Gecko remains the fallback. The adapter targets YSM 2.6.5; in-game physics and wheel behavior still need verification. This test build is not publicly released.
+New: Xingying blessing maids support optional YSM hair and clothing physics. A loaded local original Xingying pack takes priority, preserving its outfits and Z-key wheel. Otherwise the mod exports and uses `config/yes_steve_model/custom/endbound_ember_xingying.zip`, whose controls cover the bundled older model's expressions, stockings, shoes, ears and tail, not outfits exclusive to newer packs. The owner requests selection through TLM's native server-synchronized process, respecting its model-change permission. Existing Xingying maids are eligible; other manually selected models are preserved. Without YSM, loaded assets or a compatible interface, Gecko remains the fallback. The adapter targets YSM 2.6.5; in-game physics and wheel behavior still need verification.
 
-> **“Not publicly available” only means this test build has not had a public release yet. It does not mean development or maintenance has stopped, or that there is no playable build.**
->
-> - During the test period, **the source code continues to be updated and committed**. Fixes, mechanic changes and new content will keep arriving.
-> - Testers can still get a **playable test JAR** and do not need to build from source. After an update, replace the old JAR with the new build and restart the game completely.
-> - The limited release keeps room for changes: content, balance values, animations and compatibility may still change. The changelog records development progress, not final release content.
-> - A public release date has not been set. Until then, please do not redistribute the test JAR as a stable release.
+### New in beta 3.0
+
+- Zombie Girl camps: updated the base design and added a `_1` variant, selected with equal 50% weight for new camps. Both share population, loot, farmland protection and terrain handling. Existing camps are preserved.
+- Celestial effects: seven special moons plus independent meteor showers with varied appearances, staggered waves, server synchronization and Complementary compatibility.
+- Endbound Book: removed the lunar category in favor of the standalone guide; fixed LF control glyphs in witch diary pages.
+- Companion interaction: affection-stage memories and daily gifts remain available. Eligible gifts go to the owner's inventory first, then a nearby chest if needed, with an item and storage-location notification.
+
+### Updating and Trying the Beta
+
+- Requires Minecraft **1.21.1 / NeoForge**. Back up existing worlds before updating; look in previously unexplored areas for the updated camps and their variant.
+- `maximumMeteorsPerWave` now defaults to 8, with a maximum of 12. Existing configuration values are preserved; an older value of 3 does not automatically become 8.
+- Administrators can check lunar events with `/embermoon status` and test showers with `/embermeteor start`. Observe meteors outdoors on a clear night.
+- See the [meteor guide](docs/METEORS.md) and [lunar guide](docs/LUNAR_EVENTS.md) for Complementary compatibility details. Other shader packs and TaCZ night-vision scopes still need separate verification.
 
 ## ⚠️ Special Notice
 
@@ -44,15 +58,15 @@ New: Xingying blessing maids support optional YSM hair and clothing physics. A l
 
 > **Multiplayer server warning:** This mod changes and adds vanilla mechanics, including movement, block placement, combat, enchantments and trading. Server anti-cheat systems may flag these changes and issue warnings, kicks or bans. Members and assistant admins should check the server rules and test cautiously only in an environment where the mod is permitted. The server staff's rules take precedence.
 
-### 1.4.0 → 1.4.3 beta 1.0 Cumulative Changes (Not Publicly Available)
+### 1.4.0 → 1.4.3 beta 3.0 Cumulative Changes (Public Beta)
 
 These are the main changes since the 1.4.0 test build last documented in this README. Intermediate versions are grouped together; the original 1.4.0 notes remain below.
 
-### Lunar Events in the Endbound Book
+### Lunar Events
 
 **Lunar event design credit:** Thanks to **Corgi Taco (CorgiTaco) and the Enhanced Celestials contributors**. The Blood, Harvest, Blue and super-series events draw on the gameplay design of [Enhanced Celestials](https://github.com/CorgiTaco-MC/Enhanced-Celestials) and are independently implemented here. The upstream code is licensed under LGPL-3.0; its code, art and audio are not copied or bundled with this feature. This acknowledgement does not imply upstream involvement, endorsement or maintenance. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
-The Endbound Book now has a **Lunar Events** category, with an overview and seven illustrated entries. Each explains the moon's appearance, default effects and natural occurrence. Illustrations show color and relative size; actual visuals depend on moon phase, resource packs and shaders.
+Lunar event gameplay remains available, but the Lunar Events category has been removed from the Endbound Book. Effects, occurrence rules, configuration and test commands are documented below and in the detailed guide.
 
 | Moon | Default effects |
 | --- | --- |
@@ -66,22 +80,22 @@ The Endbound Book now has a **Lunar Events** category, with an overview and seve
 
 All super variants have approximately twice the ordinary moon diameter, naturally occur only on full moons, and share a minimum 20-world-day cooldown. All special events also share a 4-day cooldown. Super bonuses replace ordinary bonuses. Paid level fees round up to at least 1; enchanting requirements, power and lapis costs are unchanged. Server configuration can adjust defaults. See the [detailed guide](docs/LUNAR_EVENTS.md).
 
-This remains a private test build and is not publicly released.
+1.4.3 beta 3.0 is a public beta.
 
 > Lunar events now include Super Blood, Super Harvest and Super Blue Moons, with stronger effects and approximately twice the visible moon diameter, including the existing Complementary adapter. See the [lunar event guide](docs/LUNAR_EVENTS.md).
 
 > This test build removes Drowned Girls, their spawns and their separate spawn egg. Legacy entities and eggs migrate to Zombie Girls and their egg. Already cured Human Girls retain their identity and diary history. Combat, inventory, affection and daily gifts remain available for Zombie Girls and Human Girls. Drowned Girl mentions in older changelog entries describe previous versions.
 
-> The private test build includes standalone Blood, Harvest, Blue and Super Moon events with no additional dependencies. See the [lunar event guide (Chinese)](docs/LUNAR_EVENTS.md) for configuration and administrator test commands. This test build is not publicly released.
+> This version includes standalone Blood, Harvest, Blue and Super Moon events with no additional dependencies. See the [lunar event guide (Chinese)](docs/LUNAR_EVENTS.md) for configuration and administrator test commands. This version is available for public testing.
 
 #### Companion Combat AI Rework
 
 - Natural following: companions accelerate and sprint across larger gaps, then slow down near their owner. They stop around 2.25 blocks away and resume beyond 3.5 blocks to reduce jitter and pushing. Paths update periodically; safe teleporting remains for excessive distance or prolonged separation.
-- Eating visuals: zombie, drowned and human girls show vanilla-style hand-to-mouth motion, chewing, food particles and sounds after idle inventory eating or owner feeding. Duration follows the food's use time. Food still heals 8 health immediately; automatic meals wait for the current animation to finish. Combat, sleep or weapon use interrupts the pose. Weapons and off-hand ammunition stay in their real slots; visual food is never added to inventory.
+- Eating visuals: zombie and human girls show vanilla-style hand-to-mouth motion, chewing, food particles and sounds after idle inventory eating or owner feeding. Duration follows the food's use time. Food still heals 8 health immediately; automatic meals wait for the current animation to finish. Combat, sleep or weapon use interrupts the pose. Weapons and off-hand ammunition stay in their real slots; visual food is never added to inventory.
 
-- Taming food has changed. Zombie girls and drowned girls now require raw meat, including modded items in the common `c:foods/raw_meat` item tag. Rotten flesh still heals tamed girls but can no longer tame them. Human girls accept vanilla or modded items that provide food properties.
+- Taming food has changed. Zombie girls now require raw meat, including modded items in the common `c:foods/raw_meat` item tag. Rotten flesh still heals tamed girls but can no longer tame them. Human girls accept vanilla or modded items that provide food properties.
 
-- Zombie girls, drowned girls, and human girls now share targeting rules inspired by Touhou Little Maid's attack task. They acquire the nearest visible hostile. Neutral creatures become targets for self-defense or assistance with the owner's combat. Players, companion girls, maids, pets, and NPCs remain protected.
+- Zombie girls and human girls now share targeting rules inspired by Touhou Little Maid's attack task. They acquire the nearest visible hostile. Neutral creatures become targets for self-defense or assistance with the owner's combat. Players, companion girls, maids, pets, and NPCs remain protected.
 - One combat controller handles melee, bows, crossbows, tridents, and TaCZ guns, including pursuit, weapon changes, lost visibility, and cleanup. Companions abandon persistently hidden or unreachable targets and briefly delay retries. Following companions and camp guards respect the owner's combat area and camp boundaries respectively.
 - Ranged companions check their firing line, try safe lateral movement around friendly blockers, and may switch to a closer eligible enemy blocking the shot. Stay orders and sleep stop active combat.
 - Fixed reserve-arrow detection and ammunition consumption for crossbows. Offhand items can supply arrows and gun ammunition, and human girls now register ammunition pickup behavior. Corrected high-speed bow trajectory compensation and added recovery from orphaned reload states.
@@ -161,7 +175,7 @@ This remains a private test build and is not publicly released.
 - Radius, duration, cooldown, erosion per tick, and final multiplier can be adjusted in the common config with `stardustHaloVoidRadius`, `stardustHaloVoidDuration`, `stardustHaloVoidCooldown`, `stardustHaloVoidDps`, and `stardustHaloVoidFinalMultiplier`.
 - Rendered client-side with the ritual vector pipeline: multiple counter-rotating ground seal rings, and a spherical star mist built from the ritual's wide, low-opacity haze bands wrapped around the dome. The core reuses the Gravity Black Hole's dark sphere with its lens post-processing, surrounded by two counter-rotating accretion bands, orbital star shards and pulsing star glints drawn on the ritual vector layer. At the end the domain gathers into a single point and bursts outward as a spherical shock shell, radial rays, and a full-sphere scatter of star shards; all players see it in multiplayer.
 
-> Historical 1.4.0 test status: the TaCZ integration and IPN compatibility layer compiled but had not yet been tested in-game. The current development test build is not publicly available.
+> Historical 1.4.0 test status: the TaCZ integration and IPN compatibility layer compiled but had not yet been tested in-game. The current 1.4.3 beta 3.0 build is open for public testing.
 
 ### 1.3.3 Changelog
 

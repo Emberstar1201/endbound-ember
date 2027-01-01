@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.endshore.1"
+      "text": "X/X$(br)Heard surf on the End shore. Followed it till my toes hung over the edge. Only then did I realise the sound was behind me."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.endshore.2"
+      "text": "X/X, continued$(br)The seashell in my bag had cracked. Held it to my ear. Beyond the waves someone far away was selling grilled fish. I miss the coast. I want a fish so full of bones it takes both hands and the whole evening."
     }
   ]
 }

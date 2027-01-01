@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_igloo.1"
+      "text": "×月×日$(br)雪屋的燈罩上畫著個歪歪扭扭的太陽。點起燈，四壁就鋪滿金色。我認得這個畫法，連缺掉的那根光芒都一模一樣。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_igloo.2"
+      "text": "×月×日·续记$(br)我把燈罩拆下來，在裡頭找了半天，果然有一行小字：“別拆，裝回去很難。”是她的筆跡。現在燈罩放在膝蓋上。她說得對。"
     }
   ]
 }

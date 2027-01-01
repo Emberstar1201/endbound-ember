@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_shiraz_palace.1"
+      "text": "×月×日$(br)希拉兹宫的水池边有人替游客画像。我坐了半天，他一眼也没抬，一直盯着水面。偏有条鱼围着我的倒影游来游去。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_shiraz_palace.2"
+      "text": "×月×日·续记$(br)画好了。画上的我笑得好傻，头顶那圈星光里游着条金鱼。我说我没笑呀。他说鱼第一次从你鼻子底下钻过去的时候，你就笑成这样。"
     }
   ]
 }

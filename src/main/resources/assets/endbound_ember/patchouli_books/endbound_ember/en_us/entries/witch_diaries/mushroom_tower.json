@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mushroom_tower.1"
+      "text": "X/X$(br)Spores up my nose. Held out as long as I could, then sneezed over a whole row of mushrooms on the tower sill. A volley of sneezes came from below."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mushroom_tower.2"
+      "text": "X/X, continued$(br)A mushroom picker as dusty as me was glaring up. I opened my mouth to apologise. Sneezed again. He fled without his basket."
     }
   ]
 }

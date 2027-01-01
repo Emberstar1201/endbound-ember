@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mechanical_nest.1"
+      "text": "×月×日$(br)机械巢里有根雪白的羽毛，夹在齿轮中间。我一抽，整个架子轰隆隆转了起来。头顶张开一张铁嘴，冲着我嗷嗷叫。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mechanical_nest.2"
+      "text": "×月×日·续记$(br)慌乱中我把午饭扔了进去。它咔嚓咔嚓嚼完，肚子里掉出一颗圆滚滚的铁蛋。我在原地等了一会儿，没忍住，把晚饭也扔进去了。"
     }
   ]
 }

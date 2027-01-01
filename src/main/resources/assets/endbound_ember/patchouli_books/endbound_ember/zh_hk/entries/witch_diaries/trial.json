@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.trial.1"
+      "text": "×月×日$(br)試煉密室最後一扇門前，那個拿盾的男孩跟我約好，數到三就衝。我才喊了一，他已經衝了。風彈把他原路送回來，正好趕上三。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.trial.2"
+      "text": "×月×日·续记$(br)後來換他數。我也搶跑了。寫到這裏才想起來，我們倆到現在還不知道對方叫什麼。倒是互相給對方縫好了褲子。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_corsair.1"
+      "text": "×月×日$(br)海盗船升起黑旗时，渔夫抄起一把剪刀就往船头跑。我还没来得及拦，他已经把自家的渔网剪了个大口子。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_corsair.2"
+      "text": "×月×日·续记$(br)网底下钻出一群海豚，顶着小船往前窜。甩掉海盗好远，老头还在抹眼睛。我说网我赔。他说你赔什么，我找那条缺鳍的找了两年了。"
     }
   ]
 }

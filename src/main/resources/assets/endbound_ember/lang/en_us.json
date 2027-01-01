@@ -2368,5 +2368,15 @@
   "lunar.endbound_ember.super_blue": "Super Blue Moon",
   "lunar.endbound_ember.super_blood.help": "Super Blood Moon: a giant red moon, greater monster spawn capacity and no skipping the night by sleeping.",
   "lunar.endbound_ember.super_harvest.help": "Super Harvest Moon: a giant golden moon and a greater mature-crop produce multiplier.",
-  "lunar.endbound_ember.super_blue.help": "Super Blue Moon: a giant blue moon, Luck V, greater XP gains, lower anvil/enchanting level consumption and wider beacons."
+  "lunar.endbound_ember.super_blue.help": "Super Blue Moon: a giant blue moon, Luck V, greater XP gains, lower anvil/enchanting level consumption and wider beacons.",
+  "meteor.endbound_ember.started": "A meteor shower is crossing the night sky. Look up outdoors when the sky is clear.",
+  "meteor.endbound_ember.status": "Meteors: %s",
+  "meteor.endbound_ember.need_clear_night": "Set a clear night first: /time set midnight and /weather clear.",
+  "meteor.endbound_ember.disabled": "disabled",
+  "meteor.endbound_ember.shower": "meteor shower tonight (paused during rain)",
+  "meteor.endbound_ember.sporadic": "sporadic meteors on clear nights",
+  "meteor.endbound_ember.unavailable": "Meteors must be enabled; use the spawn command in the Overworld.",
+  "meteor.endbound_ember.spawned": "A meteor appeared high ahead. Look up approximately 60 degrees.",
+  "meteor.endbound_ember.burst": "A staggered group of meteors is about to cross the sky ahead. Look up.",
+  "meteor.endbound_ember.ended": "The meteor shower has ended. Occasional meteors may still appear."
 }

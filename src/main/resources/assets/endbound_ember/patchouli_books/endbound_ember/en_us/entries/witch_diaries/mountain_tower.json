@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mountain_tower.1"
+      "text": "X/X$(br)Halfway up the mountain tower a man was carrying his old mother to see the clouds below. I offered to fly her up. She gripped his collar and shook her head."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mountain_tower.2"
+      "text": "X/X, continued$(br)She was asleep when the mist cleared. He let her sleep. As a boy he'd ridden up on her back, he told me between breaths. Stories all the way up. He couldn't remember a single one to tell her."
     }
   ]
 }

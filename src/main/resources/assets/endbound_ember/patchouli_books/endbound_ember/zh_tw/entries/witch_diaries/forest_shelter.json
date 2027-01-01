@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.forest_shelter.1"
+      "text": "×月×日$(br)借宿樹洞，睡前拿鞋堵住漏風的窟窿。半夜有人敲鞋底。敲了三遍，我才敢把鞋抽回來。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.forest_shelter.2"
+      "text": "×月×日·续记$(br)一窩松鼠排著隊往裡鑽。最後那隻拖著條蓬鬆的大尾巴，徑直鑽進我袖子裡。早上翻身把它嚇跑了。我的袖口裡還藏著兩粒榛子。"
     }
   ]
 }

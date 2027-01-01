@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.camp.1"
+      "text": "X/X, field notes$(br)The girl on watch took my spare cup of tea. A minute later she brought it back untouched. Was someone sitting opposite me, she whispered?"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.camp.2"
+      "text": "X/X, field notes$(br)Someone used to, I said. She dragged her stool round to my side and drank her tea against my shoulder. At dawn I found a great hole in the cloak she'd tucked over us. That would explain my left knee."
     }
   ]
 }

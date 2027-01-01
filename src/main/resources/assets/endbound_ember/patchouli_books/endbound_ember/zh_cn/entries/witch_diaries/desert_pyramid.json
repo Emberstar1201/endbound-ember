@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.1"
+      "text": "???? ???$(br)今天差点死在一颗枣子手里。蹲在井口往下瞧的时候，它从胸袋里骨碌碌滚了出去。底下正中间，灰扑扑一块石质压力板。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.2"
+      "text": "???? ???$(br)我趴在沙里，半天没听见响。壮着胆子探头，那颗枣卡在砖缝里了。下去把它抠出来的时候手还在抖。舍不得吃了，拿线穿起来挂在包上吧。"
     }
   ]
 }

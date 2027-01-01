@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.troll.1"
+      "text": "×月×日$(br)巨魔洞口那點綠光，一挪過去就遠了幾步。我追得滿鞋是泥，終於一把扣住。手底下傳來一聲特別委屈的“吱”。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.troll.2"
+      "text": "×月×日·续记$(br)竟是隻頂著發光漿果的小老鼠。它逃掉的時候，漿果落在我手心裡。等了半天，它從石頭後探出半個腦袋。我把果子滾回去，它這才肯走。"
     }
   ]
 }

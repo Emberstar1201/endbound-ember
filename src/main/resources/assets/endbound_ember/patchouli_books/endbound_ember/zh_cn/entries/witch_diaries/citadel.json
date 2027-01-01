@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.citadel.1"
+      "text": "×月×日$(br)进赤墙之前花了一枚绿宝石买了件防火斗篷。穿着它走过第一道火墙，果然毫发无伤。我好高兴，还转了个圈。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.citadel.2"
+      "text": "×月×日·续记$(br)背包在斗篷外面。晚饭、地图、刚买的袜子，全没了。更可恨的是，那张写着“包退”的收据也在里面。"
     }
   ]
 }

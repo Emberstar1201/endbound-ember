@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.relic.1"
+      "text": "X/X$(br)On the last word of the old spell a shadow slowly rose on the sanctuary wall. My height. My hat. I held out my hand. It hesitated, then did the same."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.relic.2"
+      "text": "X/X, continued$(br)Warm where our palms met. When I was little… What am I writing? I was never little. When I first shaped my own fingers I spent ages imagining that very warmth."
     }
   ]
 }

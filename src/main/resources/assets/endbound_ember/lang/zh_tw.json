@@ -2368,5 +2368,15 @@
   "lunar.endbound_ember.super_blue": "超級藍月",
   "lunar.endbound_ember.super_blood.help": "超級血月：巨大的血紅月亮升起，怪物生成容量進一步增加，今晚無法透過睡眠跳過。",
   "lunar.endbound_ember.super_harvest.help": "超級豐收之月：巨大的金色月亮升起，成熟作物的指定產物獲得更高掉落倍率。",
-  "lunar.endbound_ember.super_blue.help": "超級藍月：巨大的藍色月亮升起，獲得幸運 V、更高經驗倍率、更低鐵砧與附魔等級消耗，以及更大信標範圍。"
+  "lunar.endbound_ember.super_blue.help": "超級藍月：巨大的藍色月亮升起，獲得幸運 V、更高經驗倍率、更低鐵砧與附魔等級消耗，以及更大信標範圍。",
+  "meteor.endbound_ember.started": "流星雨正在劃過夜空，晴天時可在露天處抬頭觀看。",
+  "meteor.endbound_ember.status": "流星狀態：%s",
+  "meteor.endbound_ember.need_clear_night": "請先設定晴朗夜晚：/time set midnight 和 /weather clear。",
+  "meteor.endbound_ember.disabled": "已關閉",
+  "meteor.endbound_ember.shower": "今夜流星雨（降雨時暫停）",
+  "meteor.endbound_ember.sporadic": "晴朗夜晚偶發流星",
+  "meteor.endbound_ember.unavailable": "請先啟用流星配置；單條流星測試需在主世界使用。",
+  "meteor.endbound_ember.spawned": "流星已在前方高空出現，請抬頭約 60 度觀察。",
+  "meteor.endbound_ember.burst": "一組流星即將錯峰劃過前方高空，請抬頭觀察。",
+  "meteor.endbound_ember.ended": "當晚流星雨已結束，仍可出現偶發流星。"
 }

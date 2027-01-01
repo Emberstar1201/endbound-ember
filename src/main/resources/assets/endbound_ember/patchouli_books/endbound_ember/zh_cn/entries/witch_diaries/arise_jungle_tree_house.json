@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_jungle_tree_house.1"
+      "text": "×月×日$(br)树屋的绳梯垂到一半就断了。上头有人探出头喊：“接住！”我张开双臂，以为他要跳。怀里落下来一只西瓜。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_jungle_tree_house.2"
+      "text": "×月×日·续记$(br)第二只，第三只。接到第八只，我终于问他到底在干什么。他说洪水要来了，瓜泡不得。我指了指越来越高的水。他这才想起来问我会不会游泳。"
     }
   ]
 }

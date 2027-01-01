@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_scorched_mines.1"
+      "text": "X/X$(br)Found a brass tag in the burnt mine. Back in town the innkeeper saw the number and shut up shop. Thought I was in trouble."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_scorched_mines.2"
+      "text": "X/X, continued$(br)He fetched a string of tags. One gap for mine. His father always wore his backwards, he said. They'd spelt his name wrong. Turned it over. I could still see the correction."
     }
   ]
 }

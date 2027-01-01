@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.1"
+      "text": "×月×日$(br)风车转得飞快，出粉口却一粒麦子都没有。我顺着木槽往下爬，脚下一滑，跌进一屋子面粉袋中间。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.2"
+      "text": "×月×日·续记$(br)屋里有个面包师，正在一袋一袋地把面粉顺着地道送出去。他认出我来，第一句话居然是：“上回教你的蜂蜜面包，发起来了没有？”"
     }
   ]
 }

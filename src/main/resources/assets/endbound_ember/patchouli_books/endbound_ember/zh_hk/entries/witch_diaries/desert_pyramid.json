@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.1"
+      "text": "???? ???$(br)今天差點死在一顆棗子手裏。蹲在井口往下瞧的時候，它從胸袋裏骨碌碌滾了出去。底下正中間，灰撲撲一塊石質壓力板。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.2"
+      "text": "???? ???$(br)我趴在沙裏，半天沒聽見響。壯着膽子探頭，那顆棗卡在磚縫裏了。下去把它摳出來的時候手還在抖。捨不得吃了，拿線穿起來掛在包上吧。"
     }
   ]
 }

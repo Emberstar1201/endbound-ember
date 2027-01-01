@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hedge.1"
+      "text": "×月×日$(br)在树篱里迷路，隔着叶子听见小孩喊“姐姐，往左！”我照做，撞见三只蜘蛛。他又喊“往右！”我掉进了水里。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hedge.2"
+      "text": "×月×日·续记$(br)好不容易爬出来，才看见那孩子骑在墙头，正指挥他姐姐从另一头走。姐弟俩见了我，一齐把脸憋得通红。我先笑的。"
     }
   ]
 }

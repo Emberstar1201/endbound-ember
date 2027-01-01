@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cafe.1"
+      "text": "×月×日$(br)女仆问我，蛋糕上想写什么。我说随便。她托着下巴想了好久，问今天是不是我的生日。我说我没过过生日。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cafe.2"
+      "text": "×月×日·续记$(br)她立刻跑去厨房。再出来，蛋糕上歪歪扭扭挤着“那就今天吧”。我把盘子转了几圈，舍不得下叉。最后奶油塌了，蜡油也滴在上头。甜得牙疼。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_fort.1"
+      "text": "×月×日$(br)要塞的箭窗窄得只能塞进去一只手。我在外面摸门闩，黑暗里忽然有只手握住了我。我吓得差点放出火来。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_fort.2"
+      "text": "×月×日·续记$(br)那只手领着我的指尖往左挪了两寸，碰到了插销。门一开，十几个村民一拥而出。最后出来的老头拍拍我：“下次往左摸。上次来救人的也摸错了。”"
     }
   ]
 }

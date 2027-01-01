@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_fishing_hut.1"
+      "text": "×月×日$(br)漁屋柱子上的水痕一年比一年高。我拿指頭量，船主在後面笑，問我見沒見過一條腿漲潮，另外三條腿不漲的。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_fishing_hut.2"
+      "text": "×月×日·续记$(br)他喊兒子來，往柱子前一站，最上面那道正貼著頭頂。孩子踮了一下腳，給我使眼色。我替他往上多劃了半指。他爹裝作沒看見。"
     }
   ]
 }

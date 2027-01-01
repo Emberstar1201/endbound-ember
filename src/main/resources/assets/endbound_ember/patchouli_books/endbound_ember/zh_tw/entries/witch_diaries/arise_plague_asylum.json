@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_plague_asylum.1"
+      "text": "×月×日$(br)療養院最靠窗的床板底下，刻著一張小小的月曆。一天一道劃痕，數到二十九就斷了。我躺上去試了一下，從這裡正好看得見一小塊天。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_plague_asylum.2"
+      "text": "×月×日·续记$(br)翻身時摸到床沿背面還有幾個字。很深，寫得很用力。“三十，回家。”我在那張床上又躺了一會兒，把這幾個字摸了好幾遍。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_conqueror.1"
+      "text": "X/X$(br)As the Conqueror's shadow crossed a wheat field a child below waved a flag frantically. One look through the glass and the captain ordered us to port. I braced for trouble."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_conqueror.2"
+      "text": "X/X, continued$(br)Our shadow swung round to cover a lunch table at the edge of the field. The captain's daughter planted her flag and called the family over to eat in the shade."
     }
   ]
 }

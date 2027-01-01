@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.portal.1"
+      "text": "×月×日$(br)废门只缺了一个角。刚补好，打火石还没掏出来，另一边先亮了。我跟迎面冲出来的人撞了个满怀，两个人一起滚进草里。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.portal.2"
+      "text": "×月×日·续记$(br)她躺了好一阵，抓着草根不肯放。我以为她摔疼了。她说，能不能再等一下，她已经想了两个月，下回闻见青草味一定要多闻一会儿。"
     }
   ]
 }

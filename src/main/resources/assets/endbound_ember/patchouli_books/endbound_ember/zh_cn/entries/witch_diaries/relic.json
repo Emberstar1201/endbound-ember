@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.relic.1"
+      "text": "×月×日$(br)圣所的旧咒文念到最后一句，石壁上慢慢浮出一道影子。和我一样高，也戴帽子。我伸出手，它迟疑了一下，也伸出来。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.relic.2"
+      "text": "×月×日·续记$(br)手掌贴住的地方热热的。小时候……瞧我写的，我哪有小时候。最初给自己捏出手指的时候，我花了好多工夫想象的，就是这个温度。"
     }
   ]
 }

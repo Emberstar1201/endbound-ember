@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.clocktower.1"
+      "text": "???? ???$(br)在钟塔底下试着写给阿娜希塔的信。第一张写“我很好”，第二张也写“我很好”。第三张开头写了句“我讨厌葡萄干”，居然一口气写到了背面。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.clocktower.2"
+      "text": "???? ???$(br)从前只要能吃就行，她大概不知道我还会挑嘴。我也是这半年才知道。信先不寄了。想当面告诉她，尤其想看她听说我学会做面包时的表情。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_outpost.1"
+      "text": "X/X$(br)A note at the outpost. “Xingying, supper's in the cupboard. Just one fish, mind.” No signature. Read it over and over. How many people even know my name?"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_outpost.2"
+      "text": "X/X, continued$(br)At dusk a boy came in calling for Xingying. A white cat under the cupboard answered. So did I. Xingying and I shared a fish for supper."
     }
   ]
 }

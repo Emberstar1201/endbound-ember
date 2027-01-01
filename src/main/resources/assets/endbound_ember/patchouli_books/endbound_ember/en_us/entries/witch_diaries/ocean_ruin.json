@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ocean_ruin.1"
+      "text": "X/X, field notes$(br)Found a potsherd engraved with a boat. Copied its sail on a melon-rind boat for the boy on shore. He studied it, then turned it upside down."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ocean_ruin.2"
+      "text": "X/X, field notes$(br)“That's a fish.” He drew a tail across the break in charcoal. Dived again tonight and found the other half under the same wall. Fine. A fish. I owe him three sweets tomorrow."
     }
   ]
 }

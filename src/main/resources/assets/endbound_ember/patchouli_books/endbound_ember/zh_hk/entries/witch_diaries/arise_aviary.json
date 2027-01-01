@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_aviary.1"
+      "text": "×月×日$(br)鳥舍裏跑掉一隻白鳥。看守急得團團轉，説它連飛都不會。我飛出去找，追到第三座山頭，那鳥還在我前頭。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_aviary.2"
+      "text": "×月×日·续记$(br)回來時我累得説不出話。看守指着我帽子上的白絨團，小心翼翼把它捧了下來。我要找的那隻一直趴在我頭頂。那我追的是誰家的？"
     }
   ]
 }

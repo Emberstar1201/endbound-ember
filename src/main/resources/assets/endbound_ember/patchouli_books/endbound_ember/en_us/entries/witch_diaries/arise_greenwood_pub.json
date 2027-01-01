@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_greenwood_pub.1"
+      "text": "X/X$(br)The bard at Greenwood sang about the Witch of Stardust. By verse two I'd had enough. When did I split the sea with a sword? I can't even fillet a fish properly."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_greenwood_pub.2"
+      "text": "X/X, continued$(br)I complained. Tell me the true story, then. When I finished he crossed out the sea and asked if the girl on watch ever got her cloak mended. Oh. I forgot to ask her."
     }
   ]
 }

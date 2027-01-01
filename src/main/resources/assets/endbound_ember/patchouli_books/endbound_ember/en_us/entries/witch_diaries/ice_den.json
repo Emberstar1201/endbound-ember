@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ice_den.1"
+      "text": "X/X$(br)A bundle of silk twitched in the den. Thinking it was a person I slashed it open. Out tumbled a very lively sheep. Headbutted me right in the stomach."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ice_den.2"
+      "text": "X/X, continued$(br)We rolled down the ice together. A crack behind us. Eight legs exactly where I'd been kneeling. All right, she saved me. She's chewing my scarf now. I'll let her have another minute."
     }
   ]
 }

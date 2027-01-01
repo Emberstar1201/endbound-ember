@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.1"
+      "text": "×月×日$(br)井边卖花的婆婆问我许了什么愿。我说没许，想要的东西已经有了。她笑眯眯地问是什么。我张了好几次嘴，觉得说出来未免太傻。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.2"
+      "text": "×月×日·续记$(br)我想活下去。以前单是把这几个字说出口，都有人说我犯了罪。婆婆听完，挑了枝还没开的花递给我。她说，明早起来看看，兴许是黄的。"
     }
   ]
 }

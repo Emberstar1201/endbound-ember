@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.1"
+      "text": "X/X$(br)The old flower seller by the well asked what I'd wished for. Nothing. I already had what I wanted. What was it, then? I opened my mouth several times. It sounded so silly."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.2"
+      "text": "X/X, continued$(br)I want to live. There was a time when saying that much was enough to be called a sinner. She picked out a flower still in bud and handed it to me. “Have a look in the morning. Might be yellow.”"
     }
   ]
 }

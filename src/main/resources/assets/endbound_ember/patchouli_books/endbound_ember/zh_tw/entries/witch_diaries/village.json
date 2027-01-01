@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.1"
+      "text": "×月×日$(br)說好借住一晚，今天已經是第六天。麵包師終於肯讓我揉麵。他說我往裡頭倒蜂蜜的架勢，像跟養蜂人有仇。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.2"
+      "text": "×月×日·续记$(br)第七爐出鍋，他掰了半個，沒吭聲，又掰了半個。我背過身去收拾圍裙，偷偷笑了好一會兒。阿娜希塔愛吃邊上那圈脆的，明天試試烤小一點。"
     }
   ]
 }

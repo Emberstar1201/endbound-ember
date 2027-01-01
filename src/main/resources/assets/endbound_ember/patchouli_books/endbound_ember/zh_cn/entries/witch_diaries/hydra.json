@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hydra.1"
+      "text": "×月×日$(br)隔着焦土数九头蛇的脑袋。数到第四个，旁边的猎人说我把同一颗数了两遍。我赌一顿晚饭，说那颗左边有块疤。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hydra.2"
+      "text": "×月×日·续记$(br)为看清那道疤，我俩往前挪了半步。现在帐篷没了，猎人的眉毛也没了。他一直管我要那顿饭。我说等你想起来锅飞到哪儿了再说。"
     }
   ]
 }

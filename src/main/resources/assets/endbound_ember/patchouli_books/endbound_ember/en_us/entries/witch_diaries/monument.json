@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.monument.1"
+      "text": "X/X$(br)Lost in the monument. Almost out of water breathing and not a dent in the wall after all that digging. I smashed my little bottle of glowstone dust in a fit."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.monument.2"
+      "text": "X/X, continued$(br)The dust drifted along the wall in one thin stream. Followed it right up through a hole in the roof. Back in the boat I found I was still biting the cork. Quite a set of teeth I've got."
     }
   ]
 }

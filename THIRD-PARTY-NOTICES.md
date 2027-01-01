@@ -1,9 +1,45 @@
 # 第三方组件与致谢
 
+## Celestria 与 Stellar View（流星视觉设计参考）
+
+- **Celestria**：Martin Prokoph（Motschen）/ TeamMidnightDust；[项目](https://github.com/TeamMidnightDust/Celestria)，[MIT 许可证](https://github.com/TeamMidnightDust/Celestria/blob/a42ffc8593c311357f6e9c94df3124e768a976d3/LICENSE)。查看提交 `a42ffc8593c311357f6e9c94df3124e768a976d3` 的 `ShootingStar`、`ShootingStarRenderer` 和 `ShootingStarPayload`，参考多种外观、大小/倾角变化以及服务端同步参数的设计。
+- **Stellar View**：Povstalec；[项目](https://github.com/Povstalec/StellarView)，[MIT 许可证](https://github.com/Povstalec/StellarView/blob/5b4f88de4ccf6a48cfbfae73832facc48e5a0251/LICENSE.txt)。查看提交 `5b4f88de4ccf6a48cfbfae73832facc48e5a0251` 的 `MeteorEffect`，参考带权重的流星类型、分层绘制与随生命周期变化的视觉设计。
+- 本项目的 `world/meteor` 与 `client/MeteorParticle` 按 Minecraft 1.21.1 / NeoForge 粒子流程独立实现，没有移植上述项目的源码、天空渲染代码或贴图，两个项目均不是运行依赖。流星贴图由本项目自行生成；随机波次、同夜统一方向与小光痕分叉为本项目新增设计。
+- 感谢上述作者。此处保留来源与原许可证以便追溯，不代表原作者参与、背书或维护终界余烬。
+
+以下分别为两项目原版权声明，均适用下列 MIT 许可文本：
+
+```text
+MIT License
+
+Copyright (c) 2022 Martin Prokoph
+Copyright (c) 2024 Povstalec
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
 ## Enhanced Celestials（月亮事件玩法参考）
 
 - 作者：Corgi Taco（CorgiTaco）及 Enhanced Celestials 贡献者；项目：<https://github.com/CorgiTaco-MC/Enhanced-Celestials>。
-- 感谢原作者对血月、丰收之月、蓝月及超级系列月亮事件的玩法设计。本致谢同时在 README 和终界之书「月亮事件」分区展示，不代表原作者参与、背书或维护终界余烬。
+- 感谢原作者对血月、丰收之月、蓝月及超级系列月亮事件的玩法设计。本致谢保留在 README 和随 JAR 分发的第三方声明中，不代表原作者参与、背书或维护终界余烬。
 - 参考项目代码许可为 LGPL-3.0。本项目依据血月、丰收之月、蓝月及超级月亮的玩法独立实现，未复制其代码、音频、贴图，也未打包其依赖库。
 - 终界余烬的月亮事件不需要 Enhanced Celestials、CorgiLib、Data Anchor 或月亮事件附属模组。
 

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.1"
+      "text": "X/X$(br)Windmill spinning furiously. Not a grain at the spout. Climbed down the chute, slipped and landed in a room piled high with flour sacks."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_windmill.2"
+      "text": "X/X, continued$(br)A baker was passing them down a tunnel one by one. He recognised me. Of all things to ask: “Did you ever get those honey rolls I showed you to rise?”"
     }
   ]
 }

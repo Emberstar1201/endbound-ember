@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.end_city.1"
+      "text": "???? ???$(br)被潛影貝打中的時候，我還在跟一隻扣不上蓋子的箱子較勁。等我飄到窗外，才看見塔尖掛著一樣白東西。是我三天前丟的襯裙。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.end_city.2"
+      "text": "???? ???$(br)我一直認定是那個跟了我一路的末影人偷的，見著他就護住包。剛才我把襯裙疊好，當著他的面鄭重道了歉。他抱走了我腳底下那塊磚。"
     }
   ]
 }

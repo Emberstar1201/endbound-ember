@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_village.1"
+      "text": "×月×日$(br)寨子里有匹掉了耳朵的木马，马腹底下刻着个“杏”字。山下那孩子趴在窗台上跟我比画过好多次，它的耳朵是怎么掉的。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_village.2"
+      "text": "×月×日·续记$(br)连夜把木马背下山，敲开她家门。她先摸了摸缺耳朵的地方，哇地哭出来，跑回屋里翻出一小块木头。原来这半年她一直揣着那只耳朵睡觉。"
     }
   ]
 }

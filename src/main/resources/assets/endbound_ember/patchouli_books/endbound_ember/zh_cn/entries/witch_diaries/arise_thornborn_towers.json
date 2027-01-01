@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_thornborn_towers.1"
+      "text": "×月×日$(br)荆棘塔上挂着一条红底白花的布。我一眼认出来，心里猛地一沉。沿着塔根找了好久，终于听见有人在骂那该死的风。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_thornborn_towers.2"
+      "text": "×月×日·续记$(br)小飞艇好端端停在背风处。船主探出头说，那块补丁旧了，他换了块新的。我抓着他袖子喘了好半天，才想起来自己连他叫什么都没问过。"
     }
   ]
 }

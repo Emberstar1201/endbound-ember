@@ -188,6 +188,9 @@ public class EndboundEmber {
                     () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                             .of(com.emberstar.endbounember.block.DisenchantmentTableBlockEntity::new, DISENCHANTMENT_TABLE.get()).build(null));
 
+    /** 流星：独立天象模块的拖尾粒子。 */
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> METEOR =
+            PARTICLE_TYPES.register("meteor", () -> new net.minecraft.core.particles.SimpleParticleType(true));
     /** 加速火把：持续加速半径内方块的随机刻与方块实体 */
     public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> ACCELERATOR_FLAME =
             PARTICLE_TYPES.register("accelerator_flame", () -> new net.minecraft.core.particles.SimpleParticleType(false));
@@ -1590,6 +1593,7 @@ public class EndboundEmber {
         modEventBus.addListener(com.emberstar.endbounember.world.DynamicOreCountPlacement::register);
         modEventBus.addListener(com.emberstar.endbounember.network.GirlInteractionPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.LunarStatePayload::register);
+        modEventBus.addListener(com.emberstar.endbounember.network.MeteorPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionHaloPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.CompanionTraitDisplayPayload::register);
         modEventBus.addListener(com.emberstar.endbounember.network.EternalSparkMarkPayload::register);
@@ -1660,6 +1664,10 @@ public class EndboundEmber {
         modContainer.registerConfig(ModConfig.Type.SERVER, com.emberstar.endbounember.world.lunar.LunarConfig.SPEC,
                 "endbound_ember-lunar-server.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, com.emberstar.endbounember.world.meteor.MeteorConfig.SPEC,
+                "endbound_ember-meteor-server.toml");
+        modContainer.registerConfig(ModConfig.Type.CLIENT, com.emberstar.endbounember.client.MeteorVisualConfig.SPEC,
+                "endbound_ember-meteor-client.toml");
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

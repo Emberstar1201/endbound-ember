@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.naga.1"
+      "text": "X/X$(br)When the naga smashed the third pillar I saw eggs in a crevice. Scooped up the whole nest and ran, that thing snapping at my heels round two wide turns."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.naga.2"
+      "text": "X/X, continued$(br)Over the courtyard wall. Counted the eggs. All there. Mother bird swooped down and pecked me hard. Her turn to chase me, then."
     }
   ]
 }

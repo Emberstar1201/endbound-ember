@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.quest.1"
+      "text": "X/X$(br)The quest ram circled me three times. Emptied my whole bag. All sixteen colours but pink. He kept nudging my head."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.quest.2"
+      "text": "X/X, continued$(br)Of course. The little flower on my hat was pink wool. Hated to unpick it. Afterwards he bowed his head for a long scratch. Ended up with enough coloured fluff on my hands for three flowers."
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_shiraz_palace.1"
+      "text": "X/X$(br)A portrait painter by the pool at Shiraz. He never looked up, just watched the water. A fish kept swimming round my reflection."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_shiraz_palace.2"
+      "text": "X/X, continued$(br)There I am on the paper, grinning like an idiot, a goldfish swimming in my halo. I protested I hadn't smiled. “First time that fish swam under your nose,” he said, “that's exactly how you looked.”"
     }
   ]
 }

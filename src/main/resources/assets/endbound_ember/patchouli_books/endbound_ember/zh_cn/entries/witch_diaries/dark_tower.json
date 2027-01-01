@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dark_tower.1"
+      "text": "×月×日$(br)黑暗高塔的红石灯闪三下，停一会儿，再闪两下。我试着跟着敲，隔壁墙里也敲了起来。我们断断续续聊了一宿，谁也听不懂谁。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dark_tower.2"
+      "text": "×月×日·续记$(br)天亮拆开木板，后面是只卡住的活塞。我把木刺挑掉，它就安静了。收拾东西时总觉得少了点什么，临走又在墙上敲了三下。"
     }
   ]
 }

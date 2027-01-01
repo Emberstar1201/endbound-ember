@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_scorched_mines.1"
+      "text": "×月×日$(br)焦黑的礦道里撿到一枚銅牌。帶回鎮上，酒館老闆一看號碼就把門關了。我以為自己闖了禍。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_scorched_mines.2"
+      "text": "×月×日·续记$(br)他從櫃枱底下翻出一串同樣的牌子，挨個數過去，留着個空當給我手裏這枚。他説他爹下井前總把牌子翻過來戴，嫌名字刻錯了。我翻過來看，果然塗改過。"
     }
   ]
 }

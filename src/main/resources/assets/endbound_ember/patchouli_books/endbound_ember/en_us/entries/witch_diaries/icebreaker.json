@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.icebreaker.1"
+      "text": "X/X$(br)The icebreaker's log ends at “17th. Wind turning…” On the back, a careful diagram of an unfinished chess game. Found the board in the captain's cabin, pieces frozen to the table."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.icebreaker.2"
+      "text": "X/X, continued$(br)Spent the afternoon thawing them. Made a move for White. Tonight the ship listed and the black king slid right off the table to my feet. Nobody's ever conceded to me so readily."
     }
   ]
 }

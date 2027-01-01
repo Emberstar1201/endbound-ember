@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.catacombs.1"
+      "text": "×月×日$(br)地下墓室的灯一齐亮了。石棺里坐起一排人，我退一步，他们就往前挪一步。我退到墙根，手肘碰落了一只铜铃。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.catacombs.2"
+      "text": "×月×日·续记$(br)铃响，他们齐刷刷躺了回去。我举着那只铃，倒着走了三条长廊。写到这儿才敢把手撒开。手心里压出了朵小花，原来铃柄上还刻着花。"
     }
   ]
 }

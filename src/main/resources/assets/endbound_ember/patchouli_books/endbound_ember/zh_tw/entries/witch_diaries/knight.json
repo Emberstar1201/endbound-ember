@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.knight.1"
+      "text": "×月×日$(br)跟著一隊空盔甲走過了要塞裡最黑的那段路。它們每過一個拐角都停一下。我也跟著停，免得被發現。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.knight.2"
+      "text": "×月×日·续记$(br)快到出口，最後那個忽然回頭，伸手把我歪掉的帽子扶正，順勢將我推了出去。門關上以前我聽見它吹了聲哨。原來每次停下都是在等我。"
     }
   ]
 }

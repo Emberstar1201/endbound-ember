@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.1"
+      "text": "×月×日$(br)亡靈船上有個骷髏守着舵，任我怎麼繞，它那顆腦袋總衝着我轉。我往左，它往左。我把帽子摘了，它居然也摘了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.2"
+      "text": "×月×日·续记$(br)我試着向它行了個禮。它彎下腰，腦袋骨碌碌滾到我腳邊。替它安回去的時候才看清，帽子裏縫着個小布袋，裝了滿滿一袋暈船藥。"
     }
   ]
 }

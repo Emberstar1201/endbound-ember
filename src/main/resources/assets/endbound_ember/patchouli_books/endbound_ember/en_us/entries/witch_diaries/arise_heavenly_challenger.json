@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_challenger.1"
+      "text": "X/X$(br)The Challenger was a hand short. I volunteered. Could I fly? Yes. Seasick? There aren't any waves up here, I said."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_challenger.2"
+      "text": "X/X, continued$(br)Clinging to the mast. Surviving by pretending I'm a stone buried very, very deep in the earth. The captain popped a slice of ginger into my mouth as she passed. Her first day she'd said the same thing."
     }
   ]
 }

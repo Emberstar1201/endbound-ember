@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yeti.1"
+      "text": "X/X$(br)Shouted hello into the yeti cave. Two echoes. Tried “I'm hungry!” Nothing."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yeti.2"
+      "text": "X/X, continued$(br)A dozen steps later something hit me hard in the back. A fish landed in the snow beside me, frozen solid. Shouted thanks and ducked. Second one grazed my hat."
     }
   ]
 }

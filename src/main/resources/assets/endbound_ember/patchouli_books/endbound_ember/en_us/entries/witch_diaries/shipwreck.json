@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.1"
+      "text": "X/X, field notes$(br)I hung a lamp off the stern before diving. When I squeezed out of the hold there were two lights, swaying in time. Hardly any air left."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.2"
+      "text": "X/X, field notes$(br)I swam left. My lamp took off, surprisingly fast. I chased it through a hole in the hull and up to the surface. Only got a good look after I'd thanked it half a dozen times. A glow squid."
     }
   ]
 }

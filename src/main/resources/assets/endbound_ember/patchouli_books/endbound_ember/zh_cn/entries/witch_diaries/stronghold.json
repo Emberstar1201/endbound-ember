@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.stronghold.1"
+      "text": "×月×日$(br)要塞书库里那本游记缺了最后一页。偏偏前一页写到船靠了岸，姑娘提着行李下了船，隔着人群一眼就看见……看见谁啊？"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.stronghold.2"
+      "text": "×月×日·续记$(br)我搬着梯子找了半宿。在另一本书里翻出那一页，有人拿它做了书签。她看见了自己的船，正在离岸。行李拿错了。我现在气得睡不着。"
     }
   ]
 }

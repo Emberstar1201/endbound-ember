@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.silver.1"
+      "text": "×月×日$(br)白石殿里那位女武神每次打落我的剑，都会等我捡起来。到第五次，我索性坐在地上，说手疼。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.silver.2"
+      "text": "×月×日·续记$(br)她也坐下了，给我看她掌心里一排老茧。我们聊了好久，聊到她头一回握剑，居然砍伤了自己的翅膀。这段她让我别往外说。日记应该不算吧？"
     }
   ]
 }

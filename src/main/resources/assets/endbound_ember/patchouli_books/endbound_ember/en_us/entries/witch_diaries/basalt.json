@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.basalt.1"
+      "text": "X/X$(br)Bet the smith I could mend my cloak clasp with starfire. He put down his hammer and settled on the basalt to enjoy the show."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.basalt.2"
+      "text": "X/X, continued$(br)A perfect weld. Right to the anvil. We took turns with the saw. He kept glancing up at me. “Go on, laugh.” Nearly sawed his thumb off."
     }
   ]
 }

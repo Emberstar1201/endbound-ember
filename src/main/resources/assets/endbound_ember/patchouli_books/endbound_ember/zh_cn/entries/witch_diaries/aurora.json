@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.aurora.1"
+      "text": "×月×日$(br)在极光宫里走散了。我朝冰墙那头喊，那边也有人喊。我俩隔着墙一块往左走，一块往右走，最后一块急得跺脚。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.aurora.2"
+      "text": "×月×日·续记$(br)找来的同伴问我，跟自己的倒影吵什么呢。我正要辩解，冰墙那头的我却先把食指竖在唇边。我把话咽了回去。今晚不太想照镜子。"
     }
   ]
 }

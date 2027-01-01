@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_rider.1"
+      "text": "X/X$(br)Everyone aboard the Rider knows a clever knot that comes loose with one tug. Practised all afternoon. Tied up my luggage with my prettiest one and showed the mate."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_rider.2"
+      "text": "X/X, continued$(br)“Know why it's called a quick release?” Just then the wind caught the loose end. Tonight the entire crew saw me chasing my underwear through the clouds."
     }
   ]
 }

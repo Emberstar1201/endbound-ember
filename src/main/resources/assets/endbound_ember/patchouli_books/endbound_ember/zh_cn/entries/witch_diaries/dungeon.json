@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dungeon.1"
+      "text": "×月×日$(br)牢门里面有人敲三下，我在外头回了三下。如此陪他敲了半个钟头，才把锈死的锁弄开。里头只有一根松动的水管。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dungeon.2"
+      "text": "×月×日·续记$(br)我一屁股坐在地上，骂了那管子足足五分钟。隔壁墙后怯生生传来一句：“能不能也开一下我这间？”天哪。刚才那些话全叫人听去了。"
     }
   ]
 }

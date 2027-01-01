@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hedge.1"
+      "text": "X/X$(br)Lost in the hedges. A child called through the leaves, “Sis, left!” Three spiders. “Right!” Fell in the water."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hedge.2"
+      "text": "X/X, continued$(br)Climbed out to find him astride the wall, directing his actual sister at the other end. Both went purple trying to keep straight faces. I laughed first."
     }
   ]
 }

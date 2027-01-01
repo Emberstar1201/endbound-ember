@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.1"
+      "text": "X/X$(br)An extra name at every change of guard at Kayra. On my third supper run the veteran calling the roll set a bowl on the battlements and told me to wait."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.2"
+      "text": "X/X, continued$(br)A crow missing a toe flapped up and plunged headfirst into the bowl. The veteran ticked the name off solemnly. Longer service than most men on the wall."
     }
   ]
 }

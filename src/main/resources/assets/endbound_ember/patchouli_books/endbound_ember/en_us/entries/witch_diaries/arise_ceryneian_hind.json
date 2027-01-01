@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_ceryneian_hind.1"
+      "text": "X/X$(br)Took shelter beneath the enormous Hind in the woods. Somebody lowered a rope with an empty bucket tied to the end."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_ceryneian_hind.2"
+      "text": "X/X, continued$(br)Put an apple in. Up it went. Down it came, neatly peeled, with a little knife beside it. By the time the rain stopped I'd shared half a bag of apples with someone I never saw."
     }
   ]
 }

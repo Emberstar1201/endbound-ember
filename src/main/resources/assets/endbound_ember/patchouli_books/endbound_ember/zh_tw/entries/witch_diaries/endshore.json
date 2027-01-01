@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.endshore.1"
+      "text": "×月×日$(br)末地的岸邊傳來潮聲。我循著聲音走，走到鞋尖懸空，才發覺那聲音一直在我身後。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.endshore.2"
+      "text": "×月×日·续记$(br)包裡那隻從海邊撿來的螺殼裂了。我把它湊近耳朵，除了浪，還有誰在很遠的地方叫賣烤魚。好久沒回海邊了。忽然好想吃一條刺很多、得兩隻手慢慢拆的魚。"
     }
   ]
 }

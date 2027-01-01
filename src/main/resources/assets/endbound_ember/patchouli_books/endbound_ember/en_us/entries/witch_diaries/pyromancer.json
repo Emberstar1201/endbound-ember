@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.pyromancer.1"
+      "text": "X/X$(br)The fire mage claimed he could set his oven to the very degree. Perfect, I said. May I bake some biscuits? First batch burnt. He rolled up his sleeves and ordered me out."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.pyromancer.2"
+      "text": "X/X, continued$(br)A knock long past midnight. There he stood with batch nine, half his beard gone, asking if I was awake. We ate the lot sitting on the stairs. For the record, batch nine was lovely."
     }
   ]
 }

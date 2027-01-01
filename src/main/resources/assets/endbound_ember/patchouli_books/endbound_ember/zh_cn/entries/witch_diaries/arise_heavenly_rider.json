@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_rider.1"
+      "text": "×月×日$(br)“驭风者”号上人人都会打那种一拉就开的结。我练了一下午，特意拿最漂亮的一个系住行李，拍给大副看。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_rider.2"
+      "text": "×月×日·续记$(br)他问我，知道为什么叫一拉就开吗？话音刚落，风卷着绳头一扯。今晚全船的人都看见我在云里追内衣了。"
     }
   ]
 }

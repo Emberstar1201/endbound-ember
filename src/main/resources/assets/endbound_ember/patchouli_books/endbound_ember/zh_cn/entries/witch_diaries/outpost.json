@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.1"
+      "text": "×月×日$(br)我把前哨站的笼子打开，铁傀儡闷头就往塔里冲。我追在后头喊，出口在这边！它一拳砸穿了墙。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.2"
+      "text": "×月×日·续记$(br)墙那边还有个笼子，里面挤着三只小小的蓝家伙。回村路上它们轮流往我手里塞木棍。我捡了一路，到村口才想起，开锁时我给过它们一根。"
     }
   ]
 }

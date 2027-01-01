@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.jungle_temple.1"
+      "text": "X/X, field notes$(br)The parrot over the lintel does a fine impression of me sighing. All afternoon I worked the three levers. A sigh from me, a sigh from her."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.jungle_temple.2"
+      "text": "X/X, field notes$(br)“Your turn,” I snapped. She climbed down for a seed at my feet. Looking down after her I saw a draught stirring the vines. The hidden room! All that way round when it was right behind me."
     }
   ]
 }

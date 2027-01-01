@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bastion.1"
+      "text": "×月×日$(br)小猪灵拿了我的金靴子就跑。我光着脚追过两座桥，追到一堆黑石后面，看见它和另外一只小的各穿一只，正比赛单脚跳。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bastion.2"
+      "text": "×月×日·续记$(br)我一露头，两只都摔了。大的猪灵过来，按着它们把靴子还我，又塞给我一块金粒。左靴里还有张皱巴巴的纸，画的是我光脚追它们的样子。"
     }
   ]
 }

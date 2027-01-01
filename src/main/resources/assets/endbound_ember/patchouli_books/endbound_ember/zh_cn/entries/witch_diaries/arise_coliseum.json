@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_coliseum.1"
+      "text": "×月×日$(br)竞技场空着。我站在正中央，假装周围坐满了人，大声宣布：“本届冠军，星尘魔女，星荧！”还像模像样地鞠了个躬。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_coliseum.2"
+      "text": "×月×日·续记$(br)最上排传来稀稀落落的掌声。一个扫地的老伯，脚边卧着条狗。老伯说他在这儿干了四十年，头一次看见冠军自己报幕。"
     }
   ]
 }

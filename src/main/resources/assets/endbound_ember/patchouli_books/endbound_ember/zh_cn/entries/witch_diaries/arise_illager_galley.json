@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_galley.1"
+      "text": "×月×日$(br)混上桨船时，舱底的人都低着头，跟着鼓点划。我缩在最后一排解锁链，刚解开第三副，鼓声停了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_galley.2"
+      "text": "×月×日·续记$(br)前排有个人咳了一声。接着是第二个、第三个，整舱咳得惊天动地。我趁着这阵响动砸开了剩下的锁。上岸以后，那伙人互相打招呼都学咳嗽。"
     }
   ]
 }

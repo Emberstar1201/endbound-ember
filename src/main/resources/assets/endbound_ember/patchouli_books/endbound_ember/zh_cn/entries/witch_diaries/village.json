@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.1"
+      "text": "×月×日$(br)说好借住一晚，今天已经是第六天。面包师终于肯让我揉面。他说我往里头倒蜂蜜的架势，像跟养蜂人有仇。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.2"
+      "text": "×月×日·续记$(br)第七炉出锅，他掰了半个，没吭声，又掰了半个。我背过身去收拾围裙，偷偷笑了好一会儿。阿娜希塔爱吃边上那圈脆的，明天试试烤小一点。"
     }
   ]
 }

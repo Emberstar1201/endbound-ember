@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.naga.1"
+      "text": "×月×日$(br)娜迦撞斷第三根柱子時，我看見石頭縫裡有一窩鳥蛋。也不知怎麼想的，抄起整個窩就跑。那東西貼著我的鞋跟拐了兩個大彎。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.naga.2"
+      "text": "×月×日·续记$(br)翻出庭院，低頭數了數，一顆沒少。鳥媽媽從樹上俯衝下來，狠狠啄了我一下。好，換她追我了。"
     }
   ]
 }

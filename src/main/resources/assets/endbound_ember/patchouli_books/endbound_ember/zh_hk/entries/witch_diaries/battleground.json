@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.battleground.1"
+      "text": "×月×日$(br)兩個老頭在戰場上為了半截旗杆吵起來，都説那是自己隊裏的。我幫忙把埋在土裏的那頭挖出來，上面刻着兩個名字。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.battleground.2"
+      "text": "×月×日·续记$(br)一個説旗是搶來的，另一個説放屁，分明是你拿一雙幹襪子換的。後面的話我沒聽清。他倆越走越遠，一人抬一頭，吵得路邊的馬直甩耳朵。"
     }
   ]
 }

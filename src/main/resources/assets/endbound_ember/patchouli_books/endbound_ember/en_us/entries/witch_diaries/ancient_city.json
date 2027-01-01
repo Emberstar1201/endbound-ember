@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ancient_city.1"
+      "text": "X/X, field notes$(br)Something down in that city called me in Anahita's voice. A soft “Xingying.” I had my mouth open to answer when I thought how she'd really greet me down there."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ancient_city.2"
+      "text": "X/X, field notes$(br)She'd haul me out by the collar, set me on my feet and scold me by my full name. I don't have a surname. In a temper she makes one up. I waited till I was outside to laugh. My palms were soaking."
     }
   ]
 }

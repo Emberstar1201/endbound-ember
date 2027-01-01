@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_conqueror.1"
+      "text": "×月×日$(br)“征服者”號的影子一過麥田，底下就有個小孩拼命揮旗。船長拿望遠鏡瞧了瞧，下令向左轉。我還以為出了什麼大事。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_conqueror.2"
+      "text": "×月×日·续记$(br)船影在麥田邊上兜了個圈，恰好蓋住一張鋪著午飯的桌子。船長的女兒把旗往地上一插，招呼一家人來陰涼裡吃飯。"
     }
   ]
 }

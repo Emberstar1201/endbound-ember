@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.knight.1"
+      "text": "X/X$(br)Followed a patrol of empty armour through the darkest part of the stronghold. They paused at every turn. I stopped too, hoping to go unnoticed."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.knight.2"
+      "text": "X/X, continued$(br)At the exit the last one turned, straightened my hat and gave me a push through the door. Heard a whistle as it closed. All those stops. They'd been waiting for me."
     }
   ]
 }

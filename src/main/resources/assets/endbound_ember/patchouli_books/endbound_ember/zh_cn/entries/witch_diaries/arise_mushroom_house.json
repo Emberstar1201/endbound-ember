@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_house.1"
+      "text": "×月×日$(br)蘑菇屋的窗上贴着一张招租的纸，底下写着“包早饭，雨天请自备梯子”。租金便宜，我付了三天的钱。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_house.2"
+      "text": "×月×日·续记$(br)昨晚一场大雨。今早推门出去，脚下空了好一截。那朵蘑菇一夜长高了两尺。房东在下面举着煎蛋，问我要几分熟。"
     }
   ]
 }

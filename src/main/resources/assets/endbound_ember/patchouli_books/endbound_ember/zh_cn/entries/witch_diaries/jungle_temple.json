@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.jungle_temple.1"
+      "text": "???? ???$(br)门楣上那只鹦鹉学我叹气，学得很像。三根拉杆来来回回拨了一个下午，我叹一声，它就回一声。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.jungle_temple.2"
+      "text": "???? ???$(br)临走我赌气说了句“你来”。它顺着藤爬下来，低头去啄我脚边的瓜子。我跟着一低头，瞧见墙角有风，把藤叶往外吹。密室就在背后。我绕了好远的路。"
     }
   ]
 }

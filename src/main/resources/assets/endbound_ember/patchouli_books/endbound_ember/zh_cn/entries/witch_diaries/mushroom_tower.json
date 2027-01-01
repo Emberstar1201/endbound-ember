@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mushroom_tower.1"
+      "text": "×月×日$(br)孢子飘进鼻子里，忍了好久，一个喷嚏把窗台上那排蘑菇全吹倒了。塔底下也传来一串喷嚏。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mushroom_tower.2"
+      "text": "×月×日·续记$(br)探头一看，底下有个跟我一样灰头土脸的采菇人，正仰头瞪我。我想道歉，刚张嘴又打了一个。他拔腿就跑，连筐都没拿。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_giant_mushroom.1"
+      "text": "X/X$(br)Napped under a giant mushroom. Woke in a world gone white. Spores everywhere except for a neat outline of me on the ground."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_giant_mushroom.2"
+      "text": "X/X, continued$(br)A little round hollow beside the outline. In my dream something furry had curled against my neck and purred very loudly. Touched the spot. Still warm."
     }
   ]
 }

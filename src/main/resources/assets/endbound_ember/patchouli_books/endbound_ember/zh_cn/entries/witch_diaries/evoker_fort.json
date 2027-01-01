@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.evoker_fort.1"
+      "text": "×月×日$(br)趴在窗外偷看一个小唤魔者练习。他要把蓝羊变红，试了七次，羊没变，倒是把自己染得通红。我笑出了声。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.evoker_fort.2"
+      "text": "×月×日·续记$(br)窗户砰地推开，撞得我眼冒金星。等我摸着鼻子爬起来，羊已经红了。他抱着胳膊站在窗边，非等我拍完手才肯关窗。"
     }
   ]
 }

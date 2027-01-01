@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.1"
+      "text": "×月×日$(br)我把前哨站的籠子開啟，鐵傀儡悶頭就往塔裡衝。我追在後頭喊，出口在這邊！它一拳砸穿了牆。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.2"
+      "text": "×月×日·续记$(br)牆那邊還有個籠子，裡面擠著三隻小小的藍傢伙。回村路上它們輪流往我手裡塞木棍。我撿了一路，到村口才想起，開鎖時我給過它們一根。"
     }
   ]
 }

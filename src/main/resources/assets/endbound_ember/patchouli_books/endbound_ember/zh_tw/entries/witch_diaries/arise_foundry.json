@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_foundry.1"
+      "text": "×月×日$(br)鑄造廠裡翻出一隻小小的銅手。五根手指能屈能伸，我擺弄半天，怎麼也沒法讓它握成拳。小指頭總翹在外面。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_foundry.2"
+      "text": "×月×日·续记$(br)傍晚在廢料堆裡找到了另一隻，大小剛夠放進它掌心。兩根小指一勾，咔噠，嚴絲合縫。誰會費這麼大工夫，鑄一對拉鉤的手呢？"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_abandoned_temple.1"
+      "text": "×月×日$(br)廢廟的供碗裡積了半碗雨。我剛伸手去端，樑上掉下來一隻鞋。再抬頭，一個逃課的小姑娘正拼命往回縮腳。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_abandoned_temple.2"
+      "text": "×月×日·续记$(br)她說村裡人以為這裡鬧鬼，求我別拆穿。我答應了。下午村長託我來除鬼，定金是兩塊西瓜。我倆一人一塊，坐在樑上等到天黑。"
     }
   ]
 }

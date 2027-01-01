@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_mines.1"
+      "text": "×月×日$(br)廢礦裡那些發亮的蘑菇，一碰就滅。我順著鐵軌摸進去，回頭一看，來時的路黑得一點光都不剩。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_mines.2"
+      "text": "×月×日·续记$(br)我蹲著不敢動。過了好一陣，遠處亮了一朵，接著又一朵，一路亮到我腳邊。最後一朵上站著只蝸牛。天知道我等它挪開等了有多久。"
     }
   ]
 }

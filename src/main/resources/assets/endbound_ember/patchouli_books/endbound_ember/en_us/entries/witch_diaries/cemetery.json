@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cemetery.1"
+      "text": "X/X$(br)An old woman asked me to read a letter. Bad eyes, she said. Louder, please. At “Dad, I'm doing well in town,” I noticed fresh ink bleeding through the paper."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cemetery.2"
+      "text": "X/X, continued$(br)She'd written it herself today. Her dad used to scold her for mumbling every time she came home. What if he couldn't hear this time either? I read it again. Loud enough to bring the sexton running."
     }
   ]
 }

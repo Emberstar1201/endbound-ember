@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.basalt.1"
+      "text": "×月×日$(br)跟鐵匠打賭，説用星火也能焊好斗篷扣。他把錘子一擱，往玄武岩上一坐，擺明了等着看笑話。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.basalt.2"
+      "text": "×月×日·续记$(br)釦子焊得很牢。連同砧板一起。我倆只好輪流鋸，他鋸一陣就抬頭瞟我一眼。我説您笑吧。他笑得差點鋸到手。"
     }
   ]
 }

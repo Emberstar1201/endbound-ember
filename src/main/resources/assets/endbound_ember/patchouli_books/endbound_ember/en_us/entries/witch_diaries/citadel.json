@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.citadel.1"
+      "text": "X/X$(br)Paid an emerald for a fireproof cloak outside the citadel. Stepped through the first wall of flame without a scratch. I was so pleased I did a little twirl."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.citadel.2"
+      "text": "X/X, continued$(br)My pack was outside the cloak. Supper, map, brand new socks, all gone. Worst of all, so was the receipt promising my money back."
     }
   ]
 }

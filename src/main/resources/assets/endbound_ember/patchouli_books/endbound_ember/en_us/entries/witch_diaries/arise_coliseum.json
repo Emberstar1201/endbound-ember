@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_coliseum.1"
+      "text": "X/X$(br)An empty arena. I stood in the middle, imagined a full house and bellowed, “Our champion, Xingying, Witch of Stardust!” Took a very fine bow."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_coliseum.2"
+      "text": "X/X, continued$(br)Thin applause from the top row. An old sweeper with a dog at his feet. Forty years on the job, he said. First champion he'd ever seen announce herself."
     }
   ]
 }

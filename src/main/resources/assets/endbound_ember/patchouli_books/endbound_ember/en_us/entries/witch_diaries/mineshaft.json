@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mineshaft.1"
+      "text": "X/X, field notes$(br)My cart came back. I'd sent it downhill with a torch. Now there was a heel of bread beside it. I tore off a scrap, wrote “Anyone there?” and gave it a push."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mineshaft.2"
+      "text": "X/X, field notes$(br)Two trips later I got a shaky map of the junctions. Found the miner squatting there sharpening his pencil. His first words to me: “Miss, why on earth do you put north at the bottom?”"
     }
   ]
 }

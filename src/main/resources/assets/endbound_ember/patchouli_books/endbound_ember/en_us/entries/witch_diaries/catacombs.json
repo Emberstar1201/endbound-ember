@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.catacombs.1"
+      "text": "X/X$(br)All the lamps came on in the crypt. A row of figures sat up in their coffins. A step forward for every step I took back. My elbow knocked a brass bell off the wall."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.catacombs.2"
+      "text": "X/X, continued$(br)One ring and down they all went. I backed through three galleries clutching that bell. Only just let go. There's a tiny flower pressed into my palm. Never noticed the engraving."
     }
   ]
 }

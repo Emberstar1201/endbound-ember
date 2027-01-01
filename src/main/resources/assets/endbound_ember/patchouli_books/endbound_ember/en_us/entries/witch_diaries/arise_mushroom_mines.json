@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_mines.1"
+      "text": "X/X$(br)The glowing mushrooms in the mine go dark when touched. Felt my way along the rails. Looked back. Not a speck of light where I'd been."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_mines.2"
+      "text": "X/X, continued$(br)Crouched very still. Eventually one lit in the distance, then another, all the way back to my boots. A snail stood on the last one. I thought he'd never move."
     }
   ]
 }

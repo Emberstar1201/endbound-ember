@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ice_den.1"
+      "text": "×月×日$(br)洞裏那團蛛絲動了一下。我以為裹着人，手忙腳亂割開，滾出來一頭活蹦亂跳的羊。它照着我肚子就是一下。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ice_den.2"
+      "text": "×月×日·续记$(br)我跟它一塊滾下冰坡。後頭傳來咔嚓一聲，八條腿扎進我剛才跪着的地方。好吧，算它救了我。它現在還在嚼我那條圍巾，我讓它再嚼一會兒。"
     }
   ]
 }

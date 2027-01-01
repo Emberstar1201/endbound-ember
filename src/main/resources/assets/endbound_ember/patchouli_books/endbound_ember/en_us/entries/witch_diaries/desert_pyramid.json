@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.1"
+      "text": "X/X, field notes$(br)Nearly done in by a date today. Leaned over the temple shaft and out it rolled from my pocket. One grey pressure plate waiting at the bottom."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.desert_pyramid.2"
+      "text": "X/X, field notes$(br)I lay flat in the sand. Nothing. Peered down at last. The date had wedged in a crack. My fingers shook digging it out. Can't quite bring myself to eat it. I'll string it on my bag."
     }
   ]
 }

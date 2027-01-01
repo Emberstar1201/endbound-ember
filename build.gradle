@@ -99,7 +99,9 @@ neoForge {
             client()
             if (providers.gradleProperty('lunarIrisTest').isPresent()) {
                 gameDirectory = project.file('build/lunar-iris-client')
-                systemProperty 'endbound.lunarSmokeTest', 'true'
+                systemProperty 'endbound.lunarSmokeTest', providers.gradleProperty('meteorTest').isPresent() || providers.gradleProperty('shaderLanguageTest').isPresent() ? 'false' : 'true'
+                systemProperty 'endbound.meteorSmokeTest', providers.gradleProperty('meteorTest').isPresent() ? 'true' : 'false'
+                systemProperty 'endbound.shaderLanguageTest', providers.gradleProperty('shaderLanguageTest').isPresent() ? 'true' : 'false'
                 programArgument '--quickPlaySingleplayer'
                 programArgument 'LunarCompatTest'
                 programArgument '--width'

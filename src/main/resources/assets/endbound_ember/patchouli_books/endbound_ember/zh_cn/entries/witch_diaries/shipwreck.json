@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.1"
+      "text": "???? ???$(br)潜下去时我在船尾挂了盏灯。等从底舱钻出来，远远望见两盏，一左一右，晃得一模一样。我的气已经快用完了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.2"
+      "text": "???? ???$(br)我朝左边游。那盏灯忽然游得比我还快。我追着它穿过船舷的破洞，浮上去喘了好一阵。刚才回头看清了，发光鱿鱼。亏我还跟它说了好几声谢谢。"
     }
   ]
 }

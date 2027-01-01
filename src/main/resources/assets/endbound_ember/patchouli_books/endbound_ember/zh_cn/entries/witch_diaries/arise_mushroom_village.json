@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_village.1"
+      "text": "×月×日$(br)菌伞村的晚饭端上来，我悄悄问邻座，这个吃了会看见小人跳舞吗？他把勺子放下，神情严肃，说看体质。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_village.2"
+      "text": "×月×日·续记$(br)吃到第三口，窗外果真有几个小人手拉手转起圈来。我吓得去抓他的胳膊。那群小人忽然掀开帽子，冲他喊：“爹，可以吃饭了吗？”"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_small_blimp.1"
+      "text": "X/X$(br)The little blimp sprang a leak. Its owner was about to sacrifice his shirt. I cut off half my skirt instead. White flowers on red. You can spot that patch on the grey envelope for miles."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_small_blimp.2"
+      "text": "X/X, continued$(br)Two days later a girl chased me through the market pointing at my skirt. “Mum! Look! Here's the other half of that dress in the sky!”"
     }
   ]
 }

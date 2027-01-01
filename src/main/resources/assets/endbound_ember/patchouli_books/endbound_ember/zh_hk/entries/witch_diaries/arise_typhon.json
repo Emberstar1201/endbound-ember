@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_typhon.1"
+      "text": "×月×日$(br)站在堤豐腳下，仰頭連頂都看不見。同行的姑娘堅持要繞它一圈，數數有多少步。我負責記，每一百步在紙上點個點。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_typhon.2"
+      "text": "×月×日·续记$(br)數到一半，她忽然問我，等見到阿娜希塔，第一句要説什麼。我想了好久，想好了回頭找她。她也停着，捧着紙等我的答案。完了，都忘了數到哪兒了。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.camp.1"
+      "text": "???? ???$(br)守夜的姑娘端走了我多煮的那杯茶。過了一會兒，她又原封不動地端回來，小聲問我，對面那個位置，是不是有人坐？"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.camp.2"
+      "text": "???? ???$(br)我説以前有。她想了想，連人帶凳子挪到我這邊來，挨着我把茶喝了。天亮才發現，昨晚我們倆蓋的是她那件破了個大洞的斗篷。難怪左膝冷得要命。"
     }
   ]
 }

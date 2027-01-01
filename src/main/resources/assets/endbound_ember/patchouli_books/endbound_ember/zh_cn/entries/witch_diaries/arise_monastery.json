@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_monastery.1"
+      "text": "×月×日$(br)修道院的老钟比钟塔那口低了半个音。我听着别扭，借了梯子爬上去调。底下正在唱歌的人跟着我一齐跑了调。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_monastery.2"
+      "text": "×月×日·续记$(br)指挥把我叫下来，让我去最后一排站着。那支歌唱到第三遍，我也能跟上了。原来低下去的那个音，正好是给我这样唱不上去的人留的。"
     }
   ]
 }

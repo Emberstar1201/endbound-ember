@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_thornborn_towers.1"
+      "text": "X/X$(br)Red cloth with white flowers snagged high on the thorn tower. Recognised it at once. My stomach dropped. Searched round the base till I heard someone cursing the wind."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_thornborn_towers.2"
+      "text": "X/X, continued$(br)The little blimp tucked safely out of the wind. He'd replaced the old patch, the pilot said. I stood there clutching his sleeve, catching my breath. I didn't even know his name."
     }
   ]
 }

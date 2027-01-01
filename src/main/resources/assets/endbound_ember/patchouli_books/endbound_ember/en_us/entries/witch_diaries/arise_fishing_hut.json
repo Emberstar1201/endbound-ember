@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_fishing_hut.1"
+      "text": "X/X$(br)Higher tide marks every year on the fishing hut post. The boatman laughed. Ever seen a tide climb one leg of a hut and leave the other three dry?"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_fishing_hut.2"
+      "text": "X/X, continued$(br)Called his son over. Top mark just level with his head. The boy rose on tiptoe and winked at me. I added half a finger's width. His father looked the other way."
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.lich.1"
+      "text": "×月×日$(br)巫妖的分身围住我时，我忽然想到，要是我也能分出一个来就好了。一个继续往前走，一个立刻动身去找阿娜希塔。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.lich.2"
+      "text": "×月×日·续记$(br)后来忙着躲法球，没空再想。刚才包扎时又想起来了。凭什么让另一个我先见她？换成我先走，另一个肯定也不答应。算了。"
     }
   ]
 }

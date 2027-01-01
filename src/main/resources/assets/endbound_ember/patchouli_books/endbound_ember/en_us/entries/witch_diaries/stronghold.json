@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.stronghold.1"
+      "text": "X/X$(br)The last page of a travelogue was missing from the stronghold library. The girl stepped ashore with her bags and there, across the crowd, she saw… WHO?"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.stronghold.2"
+      "text": "X/X, continued$(br)Half a night lugging a ladder about. Found the page tucked in another book as a bookmark. She saw her own ship sailing away. She'd taken the wrong bags. I'm too cross to sleep."
     }
   ]
 }

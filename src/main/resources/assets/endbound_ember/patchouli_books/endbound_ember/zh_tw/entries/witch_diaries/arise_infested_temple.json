@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_infested_temple.1"
+      "text": "×月×日$(br)進神廟前我往牆縫裡插了根白羽毛，好認路。回來的時候，那根羽毛正在走廊上健步如飛。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_infested_temple.2"
+      "text": "×月×日·续记$(br)我追上去一看，底下好大一隻蠹蟲。它一頭鑽進牆裡，整面牆都跟著動了起來。後來我也跑得很快。現在寫字，耳朵裡還全是那種沙沙聲。"
     }
   ]
 }

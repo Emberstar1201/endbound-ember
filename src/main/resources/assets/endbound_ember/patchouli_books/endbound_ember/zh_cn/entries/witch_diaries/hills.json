@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hills.1"
+      "text": "×月×日$(br)空心山里滴滴答答，我把杯子搁在下面接水，睡了一觉。醒来杯里半滴水也没有，倒是多了五颗小石子。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hills.2"
+      "text": "×月×日·续记$(br)装睡。过了一会儿，一只小地精蹑手蹑脚走近，隔着三步往杯里丢了第六颗。洞顶上挤了七八个脑袋，眼巴巴盯着它。没投中。我替它捡起来放进去了。"
     }
   ]
 }

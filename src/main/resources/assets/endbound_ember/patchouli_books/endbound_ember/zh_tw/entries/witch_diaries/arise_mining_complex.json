@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_complex.1"
+      "text": "×月×日$(br)礦場交班鈴斷了繩，我替他們敲了一回。底下呼啦啦湧上來好多人，見著太陽，一個個都愣了。領班擠到前頭問，現在幾點？"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_complex.2"
+      "text": "×月×日·续记$(br)糟了。地底下那座鐘快了兩個時辰。我正想賠罪，有人一把拉住我，小聲說：“姑娘，明天還來嗎？”"
     }
   ]
 }

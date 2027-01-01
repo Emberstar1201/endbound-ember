@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mansion.1"
+      "text": "???? ???$(br)这宅子里有六间一模一样的卧室。我每搜完一间，就把枕头竖起来。走进第七间，枕头竖着。走进第八间，有人正把枕头放平。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mansion.2"
+      "text": "???? ???$(br)那个举斧头的和我互相瞪了一会儿。他先看了看枕头，又看了看我。我实在忍不住，说了句对不起。现在我在屋顶，他还在底下砍梯子。"
     }
   ]
 }

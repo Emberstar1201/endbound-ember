@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.forest_shelter.1"
+      "text": "X/X$(br)Bedded down in a hollow tree. Plugged a draught with my shoe. At midnight someone knocked on the sole. Took three knocks for me to dare pull it out."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.forest_shelter.2"
+      "text": "X/X, continued$(br)A family of squirrels filed in. The last one trailed a glorious tail straight up my sleeve. I rolled over at dawn and scared him off. Two hazelnuts in my cuff."
     }
   ]
 }

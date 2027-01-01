@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.soulvalley.1"
+      "text": "X/X$(br)Voices in the soul sand. One came clear. “How did you get out?” The faster I walked the more urgently it asked."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.soulvalley.2"
+      "text": "X/X, continued$(br)I sat and told it everything I could remember about waking in the void. The blue fire burned low. When I stood again all was quiet underfoot. I wonder which part sounded hopeful."
     }
   ]
 }

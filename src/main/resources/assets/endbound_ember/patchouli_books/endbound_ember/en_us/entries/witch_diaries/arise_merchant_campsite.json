@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.1"
+      "text": "X/X$(br)Chased a pedlar down the road with the scales he'd left in camp. No good, he said. Weighed one coin three times. Three different answers."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.2"
+      "text": "X/X, continued$(br)Took the pan apart. Baby mice, eyes barely open, shifting the needle this way and that. The pedlar came back with a saucer of milk. Didn't want the scales, he said. Would like the saucer back."
     }
   ]
 }

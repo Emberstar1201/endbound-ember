@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.1"
+      "text": "×月×日$(br)黄铜走廊的机关响得人头疼。前面那姑娘却踩着拍子跳过去，回头把手伸给我。她说，左脚，右脚，转。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.2"
+      "text": "×月×日·续记$(br)第一趟踩了她两回。第二趟已经到了出口，她还拉着我往回转。我说咱们是不是走错了。她凑近了大声说：“我喜欢这支曲子！”"
     }
   ]
 }

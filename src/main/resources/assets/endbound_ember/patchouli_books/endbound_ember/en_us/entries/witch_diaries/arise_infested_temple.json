@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_infested_temple.1"
+      "text": "X/X$(br)Marked the temple entrance with a white feather in a crack. On my way back the feather was marching briskly down the corridor."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_infested_temple.2"
+      "text": "X/X, continued$(br)Caught up. An enormous silverfish underneath. It ducked into the wall. The whole wall started moving. I moved pretty briskly myself then. Still hear that rustle as I write."
     }
   ]
 }

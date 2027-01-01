@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.igloo.1"
+      "text": "X/X, field notes$(br)Every so often the villager in the cellar hummed two notes. The zombie next door clawed the bars in reply. Such a racket I nearly dropped the golden apple."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.igloo.2"
+      "text": "X/X, field notes$(br)When the cure took, two notes came back. Exactly in tune. They kept humming through the bars and I sat on the ladder bawling. They must have thought I was ill too."
     }
   ]
 }

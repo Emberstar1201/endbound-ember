@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.1"
+      "text": "×月×日$(br)井邊賣花的婆婆問我許了什麼願。我說沒許，想要的東西已經有了。她笑眯眯地問是什麼。我張了好幾次嘴，覺得說出來未免太傻。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_wishing_well.2"
+      "text": "×月×日·续记$(br)我想活下去。以前單是把這幾個字說出口，都有人說我犯了罪。婆婆聽完，挑了枝還沒開的花遞給我。她說，明早起來看看，興許是黃的。"
     }
   ]
 }

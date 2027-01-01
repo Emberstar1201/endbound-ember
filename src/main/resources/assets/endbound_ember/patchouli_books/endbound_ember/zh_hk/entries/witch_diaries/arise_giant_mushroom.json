@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_giant_mushroom.1"
+      "text": "×月×日$(br)在大蘑菇底下睡了個午覺。醒來四周一片白，地上全是孢子，身邊整整齊齊留着一個我的人形。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_giant_mushroom.2"
+      "text": "×月×日·续记$(br)奇怪的是，人形邊上還有個小小的圓坑。剛才夢裏有隻毛茸茸的東西蜷在我頸窩，呼嚕打得很響。摸了摸脖子，還熱着。"
     }
   ]
 }

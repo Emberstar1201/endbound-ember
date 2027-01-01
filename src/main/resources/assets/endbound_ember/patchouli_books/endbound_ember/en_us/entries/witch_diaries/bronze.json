@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bronze.1"
+      "text": "X/X$(br)No answer at the stone door under the clouds. A block beside it had eyes. I leaned in for a look. So did it. Nearly made a mural of me."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bronze.2"
+      "text": "X/X, continued$(br)It chased me till my pick nearly broke. Outside, someone asked what colour its eyes were. Blue. How could I be so sure? They were about this far from my nose."
     }
   ]
 }

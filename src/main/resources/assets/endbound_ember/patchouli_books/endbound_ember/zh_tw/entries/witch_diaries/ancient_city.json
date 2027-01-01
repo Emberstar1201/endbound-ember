@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ancient_city.1"
+      "text": "???? ???$(br)下面那座城裡，有東西學阿娜希塔叫我。很輕的一聲“星熒”。我已經張開嘴了，舌尖碰到牙齒，忽然想起她要是知道我在這兒，會怎麼叫。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ancient_city.2"
+      "text": "???? ???$(br)她會扯著我的領子把我往外拖，等我站穩了，再連名帶姓地罵我。嗯，我沒有姓。她氣急了會現編一個。爬出洞口才敢笑，笑著笑著手心全溼了。"
     }
   ]
 }

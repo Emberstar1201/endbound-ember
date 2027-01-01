@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.retreat.1"
+      "text": "X/X$(br)Sign on the hermit's door: “No visitors. Especially witches.” Took off my hat. Before I could knock a voice said, “Better take off the halo too.”"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.retreat.2"
+      "text": "X/X, continued$(br)How did she know? A little mirror slid under the door. Oh. Bright. That explains the moths. Half an hour of advice on keeping bugs away. We even had tea, one on each side of the door."
     }
   ]
 }

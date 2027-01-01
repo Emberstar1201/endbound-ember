@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.1"
+      "text": "×月×日$(br)綠洲邊的棗樹熟了。我挑了一顆圓的，往腕上那根金線裏穿，總是穿歪。賣水的姑娘看不下去，把針要了過去。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.2"
+      "text": "×月×日·续记$(br)她問這是哪兒的風俗。我説是我自己的，保平安。她笑得好大聲，等我走遠了又追上來，問能不能也替她穿一顆。她弟弟明天頭一回跟商隊出門。"
     }
   ]
 }

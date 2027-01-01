@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mangrove.1"
+      "text": "X/X$(br)Extraordinarily low door on that mangrove cottage. Hit my head going in, then again coming out. My hostess very kindly gave me a salve for the swelling."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mangrove.2"
+      "text": "X/X, continued$(br)At high tide she paddled up, ducked once and glided through the doorway. Looked back over her shoulder. “Why do you keep using the window?”"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.giants.1"
+      "text": "×月×日$(br)巨人家的门槛太高，我只好坐在下头吃午饭。吃到一半，头顶掉下来一粒面包屑。比我手里的面包大。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.giants.2"
+      "text": "×月×日·续记$(br)我把果酱抹在上头，托着星光送回桌面。上面安静了好久。然后落下来第二粒。这次还跟着一粒小小的盐。原来他嫌甜。"
     }
   ]
 }

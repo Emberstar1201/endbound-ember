@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.monument.1"
+      "text": "×月×日$(br)海底神殿里迷了路，水肺药水快见底，挖了半天的墙连条缝都没有。我急得把装萤石粉的瓶子摔了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.monument.2"
+      "text": "×月×日·续记$(br)粉末散开，贴着墙慢慢往一个方向走。我跟过去，竟从上头那个洞钻出来了。回到船上，才发现自己一直咬着瓶塞。牙印好深。"
     }
   ]
 }

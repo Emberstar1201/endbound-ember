@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_small_blimp.1"
+      "text": "×月×日$(br)小飞艇漏了气，船主急得要拿身上的衬衣去堵。我剪了半幅裙摆给他。红底白花，补在灰扑扑的气囊上，老远就看得见。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_small_blimp.2"
+      "text": "×月×日·续记$(br)过了两天，集市上有个小姑娘追着我跑，指着我的裙子喊：“娘！快看，天上那条裙子还有一半在这里！”"
     }
   ]
 }

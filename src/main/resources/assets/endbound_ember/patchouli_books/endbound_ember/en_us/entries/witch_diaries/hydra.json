@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hydra.1"
+      "text": "X/X$(br)Counting hydra heads across the scorched ground. At four the hunter said I'd counted one twice. I bet supper I hadn't. That one had a scar on the left."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hydra.2"
+      "text": "X/X, continued$(br)We edged closer to check. Now we're short a tent and both his eyebrows. He keeps asking for supper. As soon as he remembers where the pot landed."
     }
   ]
 }

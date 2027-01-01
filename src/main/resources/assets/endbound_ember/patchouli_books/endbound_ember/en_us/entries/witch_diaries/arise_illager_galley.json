@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_galley.1"
+      "text": "X/X$(br)Stowed away on a galley. Heads down below, oars keeping time with the drum. I worked on the chains in the last row. Three locks open when the drumming stopped."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_galley.2"
+      "text": "X/X, continued$(br)A cough in front. Another. Soon the whole hold was coughing fit to burst. Enough noise to smash the other locks. Ashore they greeted each other with little coughs."
     }
   ]
 }

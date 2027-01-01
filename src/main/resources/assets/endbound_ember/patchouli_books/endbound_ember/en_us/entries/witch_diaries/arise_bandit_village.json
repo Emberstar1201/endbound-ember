@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_village.1"
+      "text": "X/X$(br)Found a wooden horse in the stockade. One ear missing. “Apricot” carved underneath. The child down the hill had shown me a dozen times just how that ear came off."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_village.2"
+      "text": "X/X, continued$(br)Carried it down overnight. At the door she touched the broken stump, burst into tears and ran for a scrap of wood. She'd been sleeping with that ear in her hand for six months."
     }
   ]
 }

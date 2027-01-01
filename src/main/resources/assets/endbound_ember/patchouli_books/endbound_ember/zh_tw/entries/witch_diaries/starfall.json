@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starfall.1"
+      "text": "×月×日$(br)星落的時候，花園裡的人都閉上了眼睛。我也閉上，嘴裡順順當當唸了半句“希望她還活著”。唸到這裡忽然愣住。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starfall.2"
+      "text": "×月×日·续记$(br)好久以前就用不著許這個願了。睜開眼，最後一顆星已經落完。好在花叢裡還滾著一顆小的。我趕緊趴下去，衝它說：“見面那天，別下雨。”"
     }
   ]
 }

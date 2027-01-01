@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_system.1"
+      "text": "×月×日$(br)第三次在岔口看見自己畫的星星，我認命地坐下，準備在地下過夜。鞋跟碰到一塊石子。石子滾了兩下，自己拐了個彎。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mining_system.2"
+      "text": "×月×日·续记$(br)原來鐵軌是斜的。我放了輛空礦車，跟着它一路小跑，終於看見了井口。回頭想想，我畫了三顆星星，怎麼知道那回看見的是哪一顆？"
     }
   ]
 }

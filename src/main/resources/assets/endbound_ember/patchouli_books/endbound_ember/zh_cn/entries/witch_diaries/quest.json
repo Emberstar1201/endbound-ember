@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.quest.1"
+      "text": "×月×日$(br)任务羊绕着我转了三圈。我把包底翻了个遍，十六种颜色，偏偏缺了粉红。它用鼻子一个劲儿拱我的脑袋。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.quest.2"
+      "text": "×月×日·续记$(br)我早该想起来，帽檐那朵小花是拿粉红羊毛扎的。拆的时候挺心疼。它吃完把头低下来，让我摸了好久，摸得满手都是彩毛。够扎三朵了。"
     }
   ]
 }

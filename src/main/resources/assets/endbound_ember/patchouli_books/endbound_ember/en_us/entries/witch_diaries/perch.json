@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.perch.1"
+      "text": "X/X$(br)The hammock in the canopy is lovely until you turn over. Fell out, blankets and all. Landed across a branch. A lamp came on overhead."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.perch.2"
+      "text": "X/X, continued$(br)“Can't sleep?” I agreed. She climbed down with her quilt and we watched the moon half the night. Almost dawn before I got my leg out of the ropes without her noticing."
     }
   ]
 }

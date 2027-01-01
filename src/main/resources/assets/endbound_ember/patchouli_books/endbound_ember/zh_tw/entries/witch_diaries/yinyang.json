@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yinyang.1"
+      "text": "×月×日$(br)我在陰陽壇上擺了兩碗水，照書裡說的，問了一句“我是誰”。好多年前我問過一回，什麼都沒聽見。今天剛問完，黑石上那碗就翻了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.yinyang.2"
+      "text": "×月×日·续记$(br)躲在壇下喝水的小狐狸嚇了一跳，一腳又蹬翻了白石上那碗。我忙說沒事沒事，我叫星熒。回去路上越想越覺得好笑。我自己答上來了。"
     }
   ]
 }

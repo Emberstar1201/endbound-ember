@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.end_city.1"
+      "text": "X/X, field notes$(br)A shulker hit me while I was wrestling a chest shut. Floating past the window I saw something white on the spire. The petticoat I lost three days ago!"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.end_city.2"
+      "text": "X/X, field notes$(br)I'd been clutching my bag every time I saw that enderman, quite certain he'd stolen it. Folded my petticoat and gave him a formal apology. He took the block I was standing on."
     }
   ]
 }

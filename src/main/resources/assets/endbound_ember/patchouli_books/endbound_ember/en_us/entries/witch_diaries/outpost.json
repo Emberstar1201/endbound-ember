@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.1"
+      "text": "X/X$(br)I opened the cage and the iron golem charged straight into the outpost. “Wrong way!” I shouted after him. He put a fist through the wall."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.outpost.2"
+      "text": "X/X, continued$(br)Another cage behind it. Three tiny blue creatures huddled inside. They took turns bringing me sticks all the way home. Only at the village gate did I remember giving them one while picking the lock."
     }
   ]
 }

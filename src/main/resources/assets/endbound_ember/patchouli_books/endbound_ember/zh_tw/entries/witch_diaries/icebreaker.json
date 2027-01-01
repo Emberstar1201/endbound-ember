@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.icebreaker.1"
+      "text": "×月×日$(br)破冰船的航海日誌只寫到“十七日，風向轉”。翻到背面，密密麻麻畫著一盤沒下完的棋。我在船長室找到了棋盤，棋子全凍在桌上。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.icebreaker.2"
+      "text": "×月×日·续记$(br)花了一下午化冰，替白方走了一步。夜裡船身歪了，黑王順著桌面一路滑到我腳邊。頭一回有人這麼痛快地向我認輸。"
     }
   ]
 }

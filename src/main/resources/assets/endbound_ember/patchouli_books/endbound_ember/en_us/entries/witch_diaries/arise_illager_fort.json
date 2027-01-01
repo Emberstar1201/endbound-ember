@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_fort.1"
+      "text": "X/X$(br)One hand just fits through the fort's arrow slit. Feeling about for the bolt when a hand caught mine in the dark. I nearly let off a fireball."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_fort.2"
+      "text": "X/X, continued$(br)It guided my fingers two inches left. The bolt! A dozen villagers poured out. The last man patted my arm. “Left next time. Last fellow who came to rescue us got it wrong too.”"
     }
   ]
 }

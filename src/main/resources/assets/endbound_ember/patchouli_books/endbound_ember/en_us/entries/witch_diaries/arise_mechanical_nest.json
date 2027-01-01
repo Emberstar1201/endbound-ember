@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mechanical_nest.1"
+      "text": "X/X$(br)A white feather between the gears of the mechanical nest. Pulled it. The whole frame rumbled to life. An iron beak opened above me and squawked for all it was worth."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mechanical_nest.2"
+      "text": "X/X, continued$(br)In a panic I threw in my lunch. Crunch, crunch. A round iron egg dropped out of its belly. Waited a little. Couldn't resist. In went supper too."
     }
   ]
 }

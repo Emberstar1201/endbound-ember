@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_graves.1"
+      "text": "×月×日$(br)墓边的法杖倒在路当中，扶起来又倒。我蹲下来看，杖尖一个劲地往东偏。往东走了十来步，它从我手里挣出去，扑通栽进草丛。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_graves.2"
+      "text": "×月×日·续记$(br)拨开草，底下还有一块很小的碑，刻着一只歪耳朵的猫。我把法杖横放在两座坟之间。走出墓园回头看了一眼。这回没动。"
     }
   ]
 }

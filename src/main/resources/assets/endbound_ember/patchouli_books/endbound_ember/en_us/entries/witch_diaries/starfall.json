@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starfall.1"
+      "text": "X/X$(br)Everyone in the garden closed their eyes as the stars fell. I closed mine. “Please let her still be alive…” The old words came so easily I startled myself."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starfall.2"
+      "text": "X/X, continued$(br)It's been ages since I needed that wish. By the time I looked up the sky was empty. One tiny star still rolled among the flowers. Got down on my stomach. “No rain the day we meet, please.”"
     }
   ]
 }

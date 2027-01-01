@@ -87,7 +87,8 @@ public final class FixedTemplateStructure extends Structure {
                 QuartPos.fromBlock(surfaceY - 1), QuartPos.fromBlock(centerZ), context.randomState().sampler());
         if (!validBiome(centerBiome)) return Optional.empty();
 
-        var templateSize = context.structureTemplateManager().get(this.template)
+        ResourceLocation selectedTemplate = CAMP_TEMPLATE.equals(this.template) ? CampTemplates.choose(context.random()) : this.template;
+        var templateSize = context.structureTemplateManager().get(selectedTemplate)
                 .map(StructureTemplate::getSize).orElse(null);
         if (templateSize == null || templateSize.getX() <= 0
                 || templateSize.getY() <= 0 || templateSize.getZ() <= 0) return Optional.empty();
@@ -132,7 +133,7 @@ public final class FixedTemplateStructure extends Structure {
         }
         return Optional.of(new GenerationStub(new BlockPos(centerX, surfaceY, centerZ),
                 pieces -> pieces.addPiece(new FixedTemplateStructurePiece(context.structureTemplateManager(),
-                        this.template, origin))));
+                        selectedTemplate, origin))));
     }
 
     // STRUCTURE_STARTS 阶段查不到邻区块的实际起点；用原版相同的种子、选权与生物群系验证重算布局，

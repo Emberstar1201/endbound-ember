@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.igloo.1"
+      "text": "???? ???$(br)地窖裏那個村民隔一會兒就要哼兩聲。隔壁籠子裏的殭屍村民聽見了，就去撓鐵欄。吵得我拿金蘋果的手都滑了一下。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.igloo.2"
+      "text": "???? ???$(br)藥終於起效的時候，那邊也哼了兩聲。一模一樣的調子。兩個傢伙隔着鐵欄哼來哼去，我坐在梯子上哭得一塌糊塗。他們一定以為我也病了。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cherry.1"
+      "text": "X/X$(br)A little girl asked me to blow cherry petals up onto her roof. Hard work against the wind. At last an upstairs window, closed for days, opened."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cherry.2"
+      "text": "X/X, continued$(br)Her sister leaned from the upstairs window in a quilt. How had the blossoms reached the second floor? The little one hid behind the tree, laughing. I crouched beside her to keep the spell going; my legs still ache."
     }
   ]
 }

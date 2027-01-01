@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.1"
+      "text": "X/X$(br)A skeleton at the wheel of the ghost ship kept turning its skull to follow me. Left. Right. I took my hat off. So did it."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_undead_pirate_ship.2"
+      "text": "X/X, continued$(br)Tried a bow. It bent at the waist and its head rolled to my feet. Putting it back I noticed a pouch sewn inside its hat. Stuffed to bursting with seasickness pills."
     }
   ]
 }

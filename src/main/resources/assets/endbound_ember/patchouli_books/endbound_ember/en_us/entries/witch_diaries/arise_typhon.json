@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_typhon.1"
+      "text": "X/X$(br)Couldn't see the top of Typhon from its foot. My companion wanted to pace all the way round. My job was a dot on paper every hundred steps."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_typhon.2"
+      "text": "X/X, continued$(br)Halfway she asked what I'd say first when I saw Anahita. Took me ages. Turned to tell her. She'd stopped too, holding the paper, waiting for my answer. Neither of us knew the count."
     }
   ]
 }

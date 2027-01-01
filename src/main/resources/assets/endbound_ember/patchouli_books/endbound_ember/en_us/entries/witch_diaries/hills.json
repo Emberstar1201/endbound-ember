@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hills.1"
+      "text": "X/X$(br)Dripping in the hollow hill. Put my cup out to catch water and took a nap. Woke to five little stones in a bone-dry cup."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.hills.2"
+      "text": "X/X, continued$(br)Pretended to sleep. A goblin crept up and tossed a sixth from three paces. Seven or eight little heads peered down from above. Missed. I slipped it into the cup for him."
     }
   ]
 }

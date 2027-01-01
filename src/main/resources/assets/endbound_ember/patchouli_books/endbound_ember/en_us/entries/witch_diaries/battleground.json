@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.battleground.1"
+      "text": "X/X$(br)Two old men on the battlefield quarrelling over half a flagpole. Both claimed it for their company. I dug out the buried end. Two names carved there."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.battleground.2"
+      "text": "X/X, continued$(br)One said he'd captured it. “Rubbish, you traded me a pair of dry socks!” I missed the rest. They went off carrying an end each, arguing loud enough to make the horses flick their ears."
     }
   ]
 }

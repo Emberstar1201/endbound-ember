@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.clocktower.1"
+      "text": "X/X, field notes$(br)Tried writing to Anahita under the clocktower. First sheet: “I'm well.” Second: “I'm well.” Began the third with “I hate raisins” and wrote right over the back."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.clocktower.2"
+      "text": "X/X, field notes$(br)We used to eat whatever we could get. She won't know I'm picky. I only found out this year myself. I'll tell her in person. I want to see her face when she hears I can bake."
     }
   ]
 }

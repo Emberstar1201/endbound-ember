@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_towers.1"
+      "text": "×月×日$(br)潛進山賊塔，正撞見兩個守夜的為了湯裏該不該放鹽吵架。一個把勺子遞過來：“你嘗。”我接了。淡的。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_bandit_towers.2"
+      "text": "×月×日·续记$(br)我説放一點吧。他們還真放了。等我從吊橋這頭走到那頭，背後才傳來好大一聲：“剛才那女的是誰？”"
     }
   ]
 }

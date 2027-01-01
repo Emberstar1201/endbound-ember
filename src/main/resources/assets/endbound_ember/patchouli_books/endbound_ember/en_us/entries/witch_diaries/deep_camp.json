@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.deep_camp.1"
+      "text": "X/X$(br)Camp above the clouds, everyone waiting out the wind. A song each from home, someone suggested. My turn came. I couldn't seem to let go of my cup."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.deep_camp.2"
+      "text": "X/X, continued$(br)The girl beside me took it and tapped the rim with a spoon. I knew that tune. My clocktower plays it just before the hour. “So we're from the same place?” she asked. In a way, I suppose."
     }
   ]
 }

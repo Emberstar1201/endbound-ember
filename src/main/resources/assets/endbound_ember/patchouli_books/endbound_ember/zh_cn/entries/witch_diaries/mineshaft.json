@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mineshaft.1"
+      "text": "???? ???$(br)矿车自己回来了。早上推它下坡的时候，车里只有一盏火把。现在火把旁边多了一块啃过的面包。我撕了张纸，写上“还有人吗”，又推了一把。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mineshaft.2"
+      "text": "???? ???$(br)等了两趟，送回来一张歪歪扭扭的岔路图。找到那个矿工时，他正蹲着削铅笔。见到我的第一句话是：“姑娘，你画的北怎么朝下啊？”"
     }
   ]
 }

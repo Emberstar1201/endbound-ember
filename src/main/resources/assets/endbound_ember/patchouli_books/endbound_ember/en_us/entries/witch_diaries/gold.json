@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.1"
+      "text": "X/X$(br)I wore my lucky date on its gold thread into the sun god's hall. Came out with just the thread. Spent ages searching before I noticed my cuff smelled of burnt sugar."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.2"
+      "text": "X/X, continued$(br)After that close call in the desert I'd started believing it really kept me safe. Wound the bare thread round my wrist tonight. Tied an extra knot. It'll do till I find a date palm."
     }
   ]
 }

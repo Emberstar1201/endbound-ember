@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.deep_camp.1"
+      "text": "×月×日$(br)云上的营地挤满了等风停的人。有人提议各唱一首家乡的歌。轮到我，所有人都看着我。我好像忘了松开手里的杯子。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.deep_camp.2"
+      "text": "×月×日·续记$(br)旁边的姑娘接过去，拿勺子敲起杯沿。我认得这个调子，钟塔整点前也会响这几声。唱完她问我，原来咱们是同乡？我说，大概算吧。"
     }
   ]
 }

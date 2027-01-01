@@ -56,8 +56,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @EventBusSubscriber(modid = EndboundEmber.MODID)
 public final class ZombieGirlCampEvents {
     private static final ResourceLocation CAMP = FixedTemplateStructure.CAMP_TEMPLATE;
-    private static final ResourceLocation CAMP_RESOURCE = ResourceLocation.fromNamespaceAndPath(
-            EndboundEmber.MODID, "structure/zombie_girl_camp.nbt");
     /** 出生点营地目标区块偏移，保持在出生点附近。 */
     private static final int SPAWN_CAMP_CHUNK_OFFSET = 5;
     private static final int SPAWN_CAMP_MIN_Y = 60;
@@ -142,7 +140,8 @@ public final class ZombieGirlCampEvents {
         LevelChunk loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
         if (loaded == null) return false;
         if (ZombieGirlCampSavedData.get(level).hasGenerated(chunk)) return true;
-        StructureTemplate template = loadTemplate(level);
+        RandomSource appearanceRandom = RandomSource.create(level.getSeed() ^ chunk.toLong());
+        StructureTemplate template = loadTemplate(level, CampTemplates.choose(appearanceRandom));
         if (template == null) return false;
         Vec3i size = template.getSize();
         int x = chunk.getMiddleBlockX();
@@ -304,13 +303,19 @@ public final class ZombieGirlCampEvents {
     /** 从 StructureManager 或资源包中加载营地模板，失败时返回 null。 */
     @Nullable
     private static StructureTemplate loadTemplate(ServerLevel level) {
-        StructureTemplate template = level.getStructureManager().get(CAMP).orElse(null);
+        return loadTemplate(level, CAMP);
+    }
+
+    @Nullable
+    private static StructureTemplate loadTemplate(ServerLevel level, ResourceLocation selected) {
+        StructureTemplate template = level.getStructureManager().get(selected).orElse(null);
         if (template != null) {
             return template;
         }
-        Optional<Resource> resource = level.getServer().getResourceManager().getResource(CAMP_RESOURCE);
+        ResourceLocation resourceId = ResourceLocation.fromNamespaceAndPath(selected.getNamespace(), "structure/" + selected.getPath() + ".nbt");
+        Optional<Resource> resource = level.getServer().getResourceManager().getResource(resourceId);
         if (resource.isEmpty()) {
-            EndboundEmber.LOGGER.error("[营地生成] 结构模板 {} 加载失败：ResourceManager 中不存在 {}", CAMP, CAMP_RESOURCE);
+            EndboundEmber.LOGGER.error("[营地生成] 结构模板 {} 加载失败：ResourceManager 中不存在 {}", selected, resourceId);
             return null;
         }
 
@@ -333,7 +338,7 @@ public final class ZombieGirlCampEvents {
      * 与自然生成共用同一套模板加载与收尾逻辑，并写入存档记录避免同区块重复生成。
      */
     public static boolean placeCampAt(ServerLevel level, BlockPos center) {
-        StructureTemplate template = loadTemplate(level);
+        StructureTemplate template = loadTemplate(level, CampTemplates.choose(level.getRandom()));
         if (template == null) {
             return false;
         }

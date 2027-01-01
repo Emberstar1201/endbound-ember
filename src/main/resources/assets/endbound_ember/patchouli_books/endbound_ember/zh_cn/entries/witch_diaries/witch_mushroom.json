@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_mushroom.1"
+      "text": "×月×日$(br)蘑菇原野上起了雾。我撑着采来的红蘑菇当伞，走了好久，背后总有细细的脚步声。我停，它也停。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_mushroom.2"
+      "text": "×月×日·续记$(br)蹲下系鞋带，忽然有个湿鼻子挨过来。一只小哞菇。它跟着我那把伞走了一路。我把伞放低些，领着它挨个牛群去认。第三群里有头母牛朝我奔过来，吓死我了。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.1"
+      "text": "×月×日$(br)绿洲边的枣树熟了。我挑了一颗圆的，往腕上那根金线里穿，总是穿歪。卖水的姑娘看不下去，把针要了过去。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.oasis.2"
+      "text": "×月×日·续记$(br)她问这是哪儿的风俗。我说是我自己的，保平安。她笑得好大声，等我走远了又追上来，问能不能也替她穿一颗。她弟弟明天头一回跟商队出门。"
     }
   ]
 }

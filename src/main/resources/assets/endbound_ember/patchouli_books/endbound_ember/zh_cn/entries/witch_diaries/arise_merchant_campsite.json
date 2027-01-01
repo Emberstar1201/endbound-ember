@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.1"
+      "text": "×月×日$(br)商队收营，地上剩了杆秤。我追出去老远，货郎说秤不准，扔了。我不信，拿一枚金币称了三次，三次分量都不一样。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.2"
+      "text": "×月×日·续记$(br)坐下来拆秤盘，里面藏着一小窝刚睁眼的老鼠。难怪指针一会儿往左一会儿往右。那货郎又赶回来了，手上端着一碟牛奶。他说秤他不要，盘子得还他。"
     }
   ]
 }

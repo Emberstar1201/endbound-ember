@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dungeon.1"
+      "text": "X/X$(br)Three knocks inside a cell. I knocked three times back. Kept it company for half an hour while I worked the rusty lock. Inside, one loose water pipe."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dungeon.2"
+      "text": "X/X, continued$(br)Sat down hard and spent five minutes swearing at that pipe. A timid voice through the wall: “Could you open mine as well?” Oh dear. He heard every word."
     }
   ]
 }

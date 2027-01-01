@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.1"
+      "text": "×月×日$(br)商隊收營，地上剩了桿秤。我追出去老遠，貨郎說秤不準，扔了。我不信，拿一枚金幣稱了三次，三次分量都不一樣。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_merchant_campsite.2"
+      "text": "×月×日·续记$(br)坐下來拆秤盤，裡面藏著一小窩剛睜眼的老鼠。難怪指標一會兒往左一會兒往右。那貨郎又趕回來了，手上端著一碟牛奶。他說秤他不要，盤子得還他。"
     }
   ]
 }

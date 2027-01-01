@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_campsite.1"
+      "text": "X/X$(br)Felt through the loot behind the raiders' fire for the village ledger. Found a burning little hand instead. A feverish boy hidden under the straw."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_illager_campsite.2"
+      "text": "X/X, continued$(br)He kept whispering numbers as I carried him across the ditch. Only at the village gate did I catch on. Who owed wheat, who'd paid in cloth. They'd burnt the ledger. He was worried about his dad."
     }
   ]
 }

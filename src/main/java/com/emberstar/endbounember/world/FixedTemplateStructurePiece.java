@@ -84,7 +84,8 @@ public final class FixedTemplateStructurePiece extends TemplateStructurePiece im
                 .setKnownShape(true)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
         // 营地需要埋入世界地基，单独跳过最底层会挖空地基的空气层
-        if (CAMP_TEMPLATE.equals(template)) {
+        if (CampTemplates.isCamp(template)) {
+            settings.setIgnoreEntities(true);
             settings.addProcessor(IGNORE_BURIED_AIR);
         }
         return settings;
@@ -96,7 +97,7 @@ public final class FixedTemplateStructurePiece extends TemplateStructurePiece im
     }
 
     private boolean isCampTemplate() {
-        return CAMP_TEMPLATE.equals(this.makeTemplateLocation());
+        return CampTemplates.isCamp(this.makeTemplateLocation());
     }
 
     @Override

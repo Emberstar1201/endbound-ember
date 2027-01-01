@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.1"
+      "text": "X/X$(br)I asked for one night. It's day six. The baker finally let me knead. Says I pour honey like I've got a grudge against the beekeeper."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.village.2"
+      "text": "X/X, continued$(br)Batch seven. He broke off half a roll. Said nothing. Took the other half. I hid my grin in my apron. Anahita likes the crunchy edges. Smaller rolls tomorrow, I think."
     }
   ]
 }

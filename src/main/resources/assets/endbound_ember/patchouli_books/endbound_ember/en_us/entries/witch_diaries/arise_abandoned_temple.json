@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_abandoned_temple.1"
+      "text": "X/X$(br)Half a bowl of rain on the abandoned altar. Reached for it. A shoe fell from the rafters. Looked up to see a little truant hastily withdrawing her foot."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_abandoned_temple.2"
+      "text": "X/X, continued$(br)The village thought the place haunted. Would I keep quiet? I agreed. That afternoon the mayor hired me to drive out the ghost. Advance payment, two slices of melon. One each. We sat in the rafters till dark."
     }
   ]
 }

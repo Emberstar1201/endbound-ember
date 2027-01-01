@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mountain_tower.1"
+      "text": "×月×日$(br)在山塔半腰碰見一個揹著老母親上樓的男人。老太太說想瞧一眼雲海。我說能帶她飛上去，她攥緊兒子的衣領，不肯。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mountain_tower.2"
+      "text": "×月×日·续记$(br)霧散的時候她已經睡著了。兒子也不叫她，靠著欄杆慢慢喘氣。他說小時候娘揹他爬過這座塔，講了一路的故事，他想了半天，一則也沒想起來。"
     }
   ]
 }

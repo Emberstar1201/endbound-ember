@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.fortress.1"
+      "text": "X/X, field notes$(br)Hiding from blazes under the bridge when a hand reached down. “Quick!” I grabbed it. Only at the top did I see the bucket of lava in his other hand."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.fortress.2"
+      "text": "X/X, field notes$(br)He'd been about to pour it over the edge when he spotted me. We sat on the steps considering this. After a while he got up and put the bucket a very long way away."
     }
   ]
 }

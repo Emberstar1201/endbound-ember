@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.castle.1"
+      "text": "×月×日$(br)白城尽头的路断得很突然。墙上留了一行紫色的字，没写完，最后一笔拖得老长。我在底下支起帐篷，等那个写字的人回来。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.castle.2"
+      "text": "×月×日·续记$(br)第三天，雨把字冲花了。第四天，有人从对面山坡朝我挥手。我挥了回去。隔得太远，看不清他手里那支紫色的东西，究竟是笔还是把伞。"
     }
   ]
 }

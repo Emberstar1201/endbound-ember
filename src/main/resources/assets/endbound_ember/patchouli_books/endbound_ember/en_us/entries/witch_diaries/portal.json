@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.portal.1"
+      "text": "X/X$(br)I'd barely fitted the missing corner when the portal lit from the other side. A woman came hurtling through and knocked us both into the grass."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.portal.2"
+      "text": "X/X, continued$(br)She lay there clutching the roots. I thought I'd hurt her. Could we wait just a minute, she asked. She'd spent two months promising herself a good long smell of grass if she ever got the chance."
     }
   ]
 }

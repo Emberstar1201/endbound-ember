@@ -66,6 +66,7 @@ public class EndboundEmberClient {
 
     @SubscribeEvent
     static void registerParticleProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(EndboundEmber.METEOR.get(), com.emberstar.endbounember.client.MeteorParticle.Provider::new);
         registerFlameParticle(event, EndboundEmber.ACCELERATOR_FLAME.get(), "accelerator_flame_64");
         registerFlameParticle(event, EndboundEmber.FLAME_OF_THE_TORCH_0.get(), "flame_of_the_torch_0_64");
         registerFlameParticle(event, EndboundEmber.FLAME_OF_THE_TORCH_1.get(), "flame_of_the_torch_1_64");

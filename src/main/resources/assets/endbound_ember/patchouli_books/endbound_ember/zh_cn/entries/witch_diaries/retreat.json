@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.retreat.1"
+      "text": "×月×日$(br)隐居的小屋门口挂着块牌子：“谢绝访客，尤其是魔女。”我踮脚把帽子摘了，正琢磨要不要敲门，门里有人说：“光环也摘了才像话。”"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.retreat.2"
+      "text": "×月×日·续记$(br)我问她怎么知道我在外头。门底下递出来一面小镜子。好亮。难怪一路上那么多飞蛾。她隔着门给我讲了半个钟头怎么避虫，茶也是隔着门喝的。"
     }
   ]
 }

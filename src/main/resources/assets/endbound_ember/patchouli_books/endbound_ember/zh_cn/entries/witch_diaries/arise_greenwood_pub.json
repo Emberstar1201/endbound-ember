@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_greenwood_pub.1"
+      "text": "×月×日$(br)酒馆的吟游诗人唱了一首关于星尘魔女的歌。第二段我就听不下去了。我什么时候一剑劈开过海？我连鱼骨头都剔不干净。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_greenwood_pub.2"
+      "text": "×月×日·续记$(br)我去找他理论。他说那你讲讲真的。等我讲完，他把海那段划掉，问我那天守夜的姑娘，后来有没有补好她那件斗篷。糟糕，忘了问她。"
     }
   ]
 }

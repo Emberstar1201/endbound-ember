@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.1"
+      "text": "×月×日$(br)我把那張穿在金線上的棗子帶進了太陽神的殿堂。出來時線還在，棗沒了。找了半天，聞見袖口一股子焦糖味。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.gold.2"
+      "text": "×月×日·续记$(br)沙漠裏那回死裏逃生，我還真信它能保佑我。晚上把那根空線繞在腕子上，想了想，又給它打了個結。等到了有棗樹的地方再説。"
     }
   ]
 }

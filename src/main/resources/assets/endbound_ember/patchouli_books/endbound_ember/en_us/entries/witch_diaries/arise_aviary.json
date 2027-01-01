@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_aviary.1"
+      "text": "X/X$(br)A white bird escaped the aviary. The keeper was frantic. It couldn't even fly. I went after it. Three peaks later the bird was still ahead of me."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_aviary.2"
+      "text": "X/X, continued$(br)Got back too winded to speak. The keeper gently lifted a ball of white fluff off my hat. His bird had been riding on my head. Whose on earth was I chasing?"
     }
   ]
 }

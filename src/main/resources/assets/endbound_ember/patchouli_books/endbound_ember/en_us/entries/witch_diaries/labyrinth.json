@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.labyrinth.1"
+      "text": "X/X$(br)A minotaur chased me twice round the maze. Third time past the soup pot he stopped, pointed his axe handle at my chalk arrow and gave a low moo."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.labyrinth.2"
+      "text": "X/X, continued$(br)Even I could tell he was fed up. Rubbed out the backwards arrow, ran the other way and found the stairs. Only felt hungry once I was out. That soup smelled so good."
     }
   ]
 }

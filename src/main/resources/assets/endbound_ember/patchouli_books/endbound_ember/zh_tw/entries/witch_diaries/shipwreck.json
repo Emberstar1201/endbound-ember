@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.1"
+      "text": "???? ???$(br)潛下去時我在船尾掛了盞燈。等從底艙鑽出來，遠遠望見兩盞，一左一右，晃得一模一樣。我的氣已經快用完了。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.shipwreck.2"
+      "text": "???? ???$(br)我朝左邊遊。那盞燈忽然遊得比我還快。我追著它穿過船舷的破洞，浮上去喘了好一陣。剛才回頭看清了，發光魷魚。虧我還跟它說了好幾聲謝謝。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_ceryneian_hind.1"
+      "text": "×月×日$(br)林子裏那頭“牝鹿”大得沒邊。我走到它肚子底下躲雨，有人從上頭垂了根繩子，末端繫着一隻空桶。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_ceryneian_hind.2"
+      "text": "×月×日·续记$(br)我往桶裏放了個蘋果。桶升上去，過了一會兒又落下來，蘋果削好了皮，旁邊多了把小刀。雨停以前，我跟上頭那個素未謀面的人吃掉了半袋蘋果。"
     }
   ]
 }

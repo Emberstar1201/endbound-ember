@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.silver.1"
+      "text": "X/X$(br)Every time the valkyrie knocked my sword away she waited for me to pick it up. The fifth time I sat down. My hand hurt."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.silver.2"
+      "text": "X/X, continued$(br)She sat too and showed me her calluses. We talked till she let slip she'd nicked her own wing the first time she held a sword. She swore me to secrecy. Does a diary count?"
     }
   ]
 }

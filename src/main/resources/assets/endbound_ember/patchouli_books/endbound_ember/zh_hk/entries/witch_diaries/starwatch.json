@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starwatch.1"
+      "text": "×月×日$(br)守塔人讓我在觀測簿上簽名。我翻到前一頁，看見他連着七晚記下“東南方一顆新星，貼地而行，時明時暗”。日期正是我沿着山路繞圈的那幾天。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.starwatch.2"
+      "text": "×月×日·续记$(br)我問第八晚怎麼沒寫。他説星星不見了，挺叫人掛心的。我把帽檐抬高一點。他慢慢摘下眼鏡，擦了好久，末了問我：“那你可找到路了？”"
     }
   ]
 }

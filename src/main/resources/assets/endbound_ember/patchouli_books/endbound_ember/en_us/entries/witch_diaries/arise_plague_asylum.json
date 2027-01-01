@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_plague_asylum.1"
+      "text": "X/X$(br)A calendar carved under the bed nearest the asylum window. A stroke a day, ending at twenty-nine. I lay down. You could see one small square of sky from there."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_plague_asylum.2"
+      "text": "X/X, continued$(br)Turning over, my fingers found words cut deep on the back of the rail. “Thirty. Home.” I lay there a little longer, tracing them over and over."
     }
   ]
 }

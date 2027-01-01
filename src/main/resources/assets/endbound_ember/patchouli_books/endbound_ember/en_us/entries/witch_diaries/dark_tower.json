@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dark_tower.1"
+      "text": "X/X$(br)The dark tower lights blinked three times, paused, then twice. I tapped along. Something tapped back inside the wall. Chatted all night without understanding a word."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.dark_tower.2"
+      "text": "X/X, continued$(br)Pulled off a plank in the morning. A jammed piston. I picked out a splinter and it fell silent. Packing felt oddly lonely. Tapped three times before I left."
     }
   ]
 }

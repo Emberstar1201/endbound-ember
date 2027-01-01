@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ocean_ruin.1"
+      "text": "???? ???$(br)撈上來一塊刻了小船的陶片。我照着上面的帆，拿吃剩的瓜皮給岸邊那孩子做了條小船。他端詳半天，把船倒扣過來。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.ocean_ruin.2"
+      "text": "???? ???$(br)“這是魚。”他拿炭條在陶片缺口處添了條尾巴。晚上我又潛了一趟，在同一堵牆下翻到另一半。好吧，魚。明天得去把賭輸的三顆糖送過去。"
     }
   ]
 }

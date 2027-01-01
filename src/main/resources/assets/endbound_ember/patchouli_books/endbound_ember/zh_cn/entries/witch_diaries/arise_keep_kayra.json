@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.1"
+      "text": "×月×日$(br)凯拉堡换岗时总要多喊一个名字。头两次我没敢问。第三次替他们送夜宵，点名的老兵把碗往墙垛上一搁，示意我等着。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_keep_kayra.2"
+      "text": "×月×日·续记$(br)城下扑棱棱飞上来一只缺了脚趾的乌鸦，一头扎进碗里。老兵在名册上郑重地打了个勾。它服役的年头比城楼上好些人都长。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cemetery.1"
+      "text": "×月×日$(br)替一个老婆婆念信。她说眼睛花了，看不清，又要我念大声些。念到“爹，我在城里过得很好”，我才留意到信纸背面全是新鲜的墨。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cemetery.2"
+      "text": "×月×日·续记$(br)她今天亲手写的。她说年轻时一回村就挨爹骂，说她讲话像蚊子，怕这回他又听不清。我从头念了一遍。这回挺响，连守墓的都过来了。"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.crimson.1"
+      "text": "×月×日$(br)借宿绯红林，半夜被敲窗声惊醒。窗外一张大脸，长鼻子上挂着我的晾衣绳。绳上两只袜子，正好一边一只。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.crimson.2"
+      "text": "×月×日·续记$(br)隔着玻璃跟那头疣猪兽商量了半天，用一筐菌换回了左脚那只。右脚的它死活不松口。天亮往窗外一瞧，远处林子里一点白，还在动。"
     }
   ]
 }

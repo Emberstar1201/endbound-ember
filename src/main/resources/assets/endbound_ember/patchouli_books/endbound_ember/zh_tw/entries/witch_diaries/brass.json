@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.1"
+      "text": "×月×日$(br)黃銅走廊的機關響得人頭疼。前面那姑娘卻踩著拍子跳過去，回頭把手伸給我。她說，左腳，右腳，轉。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.brass.2"
+      "text": "×月×日·续记$(br)第一趟踩了她兩回。第二趟已經到了出口，她還拉著我往回轉。我說咱們是不是走錯了。她湊近了大聲說：“我喜歡這支曲子！”"
     }
   ]
 }

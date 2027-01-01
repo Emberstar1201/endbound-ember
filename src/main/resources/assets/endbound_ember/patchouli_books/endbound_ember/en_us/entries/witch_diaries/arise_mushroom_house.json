@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_house.1"
+      "text": "X/X$(br)A room to let in the mushroom house. “Breakfast included. Bring a ladder in wet weather.” Cheap. Paid for three days."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_mushroom_house.2"
+      "text": "X/X, continued$(br)Heavy rain last night. Stepped out this morning into thin air. The mushroom had grown two feet overnight. My landlady held up a frying pan from below. How did I like my eggs?"
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.fortress.1"
+      "text": "???? ???$(br)躲烈焰人時縮在橋洞底下，頭頂忽然伸下來一隻手。那人喊“快”，我連臉都沒瞧清就抓住了。爬上去才發現他另一隻手裡還提著一桶岩漿。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.fortress.2"
+      "text": "???? ???$(br)他原來打算從橋上往下澆，低頭瞧見我，硬生生收住了。我倆坐在臺階上，各自想了想差一點發生的事。後來他把桶放到很遠很遠的地方才回來坐。"
     }
   ]
 }

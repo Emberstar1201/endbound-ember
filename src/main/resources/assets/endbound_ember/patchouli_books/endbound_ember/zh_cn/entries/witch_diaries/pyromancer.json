@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.pyromancer.1"
+      "text": "×月×日$(br)火法师说他的炉温能控到一度之内。我说那正好，借我烤盘饼。第一盘焦了。他把袖子一卷，把我赶出了厨房。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.pyromancer.2"
+      "text": "×月×日·续记$(br)后半夜听见敲门声。他端着第九盘站在外头，胡子短了半截，问我还醒着没有。我们蹲在楼梯上吃完了整盘。第九盘很好吃。这个得写下来。"
     }
   ]
 }

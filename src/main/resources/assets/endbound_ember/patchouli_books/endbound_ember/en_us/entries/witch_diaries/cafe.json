@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cafe.1"
+      "text": "X/X$(br)The maid asked what I wanted written on my cake. Anything. She thought a while. Was it my birthday? I told her I'd never had one."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.cafe.2"
+      "text": "X/X, continued$(br)She dashed into the kitchen. Came back with “Today, then!” in wobbly icing. I kept turning the plate, reluctant to cut it. The cream sagged and candle wax dripped on top. My teeth still ache."
     }
   ]
 }

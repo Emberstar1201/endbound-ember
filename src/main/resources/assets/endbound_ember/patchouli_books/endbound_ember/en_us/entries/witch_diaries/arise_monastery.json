@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_monastery.1"
+      "text": "X/X$(br)The monastery bell was half a note below my clocktower's. It bothered me. Borrowed a ladder to tune it. The whole choir below went off key with me."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_monastery.2"
+      "text": "X/X, continued$(br)The conductor called me down and put me in the back row. Third time through I could sing along. That low note was just right for those of us who can't quite reach."
     }
   ]
 }

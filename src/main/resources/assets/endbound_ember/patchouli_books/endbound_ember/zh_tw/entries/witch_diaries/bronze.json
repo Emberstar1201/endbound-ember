@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bronze.1"
+      "text": "×月×日$(br)雲下那扇石門怎麼敲都不開。旁邊的石塊長著眼睛，我湊過去瞧，它也湊過來。差一點就把我壓成了貼在門上的一張畫。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.bronze.2"
+      "text": "×月×日·续记$(br)一路被它追著撞，鎬子都快敲斷了。好容易逃出來，同行的人問我裡面那雙眼睛什麼顏色。藍的。問我為什麼記這麼清楚。因為離我的鼻尖只有這麼遠。"
     }
   ]
 }

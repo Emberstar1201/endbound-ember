@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_challenger.1"
+      "text": "×月×日$(br)“挑战者”号起航时少了一名水手。我自告奋勇。船长问我会不会飞。我点头。会不会晕船？我说，天上又没浪。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.arise_heavenly_challenger.2"
+      "text": "×月×日·续记$(br)现在我正抱着桅杆，靠想象自己是一块埋在地下很深很深的石头活着。船长路过，往我嘴里塞了片姜。她说她头一天也这么嘴硬。"
     }
   ]
 }

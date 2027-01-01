@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.elven.1"
+      "text": "X/X$(br)The elves offered me a branch to sit on at dinner. Afraid I'd snap it, I hovered a little all through the meal. At dessert the branch rose."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.elven.2"
+      "text": "X/X, continued$(br)Was the seat too low? my host asked. I shook my head. It rose again till I was sitting snugly on it. I suspect that little flowering twig round my shoelace tonight is the same fellow."
     }
   ]
 }

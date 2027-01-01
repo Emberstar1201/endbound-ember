@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_outpost.1"
+      "text": "×月×日$(br)哨站的桌上有张便条：“星荧，晚饭在柜子里。只许吃一条。”没署名。我翻来覆去看了好多遍。世上有几个人知道我叫星荧？"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.witch_outpost.2"
+      "text": "×月×日·续记$(br)黄昏来了个男孩，张嘴就喊星荧。柜子底下钻出一只白猫，叫了一声。我也应了一声。今晚我跟星荧分了条鱼。"
     }
   ]
 }

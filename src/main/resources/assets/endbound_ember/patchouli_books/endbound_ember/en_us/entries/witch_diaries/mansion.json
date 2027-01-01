@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mansion.1"
+      "text": "X/X, field notes$(br)Six identical bedrooms. I stood the pillows on end as I searched each one. In the seventh the pillow was upright. In the eighth someone was laying it flat."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mansion.2"
+      "text": "X/X, field notes$(br)The fellow with the axe stared at me. Looked down at the pillow. Back at me. I couldn't help it. I said sorry. I'm up on the roof now. He's still chopping away at the ladder."
     }
   ]
 }

@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.aurora.1"
+      "text": "X/X$(br)Got separated in the aurora palace. I called through the ice. Someone called back. We tried going left together, then right, then stamping our feet in frustration."
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.aurora.2"
+      "text": "X/X, continued$(br)My friends found me. Why was I arguing with my reflection? I opened my mouth to explain. On the other side of the ice I put a finger to my lips. Kept quiet. No mirrors tonight."
     }
   ]
 }

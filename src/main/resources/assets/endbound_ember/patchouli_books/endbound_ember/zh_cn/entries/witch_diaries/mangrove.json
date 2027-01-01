@@ -8,11 +8,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mangrove.1"
+      "text": "×月×日$(br)红树林里那间小屋的门矮得出奇。我头一回进去撞了头，第二回出来又撞了一次。屋主人很客气地送了我一小瓶消肿药。"
     },
     {
       "type": "patchouli:text",
-      "text": "book.endbound_ember.sorceress_diary.mangrove.2"
+      "text": "×月×日·续记$(br)傍晚涨潮，她划着船，一低头就从门楣底下滑了进去。临进去还回头问我：“你怎么老走窗户？”"
     }
   ]
 }
