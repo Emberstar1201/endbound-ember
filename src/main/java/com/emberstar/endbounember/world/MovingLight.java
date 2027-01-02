@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -70,6 +72,19 @@ public final class MovingLight {
         }
     }
 
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        for (Placement placement : PLACEMENTS.values()) {
+            removeLight(placement);
+        }
+        PLACEMENTS.clear();
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PLACEMENTS.clear();
+    }
+
     /** 优先放在脚下，脚下被占住（例如站在高草里）时改放头部高度。 */
     private static BlockPos findTarget(ServerLevel level, ServerPlayer player, BlockPos ownPos) {
         BlockPos feet = player.blockPosition();
@@ -94,6 +109,11 @@ public final class MovingLight {
     private static void clear(ServerPlayer player) {
         Placement placement = PLACEMENTS.remove(player.getUUID());
         if (placement == null) return;
+        removeLight(placement);
+    }
+
+    private static void removeLight(Placement placement) {
+        if (!placement.level().isLoaded(placement.pos())) return;
         // 只回收自己放下的光源，玩家在那里另放了方块就不动
         if (placement.level().getBlockState(placement.pos()).is(Blocks.LIGHT)) {
             placement.level().setBlock(placement.pos(), Blocks.AIR.defaultBlockState(), 3);
